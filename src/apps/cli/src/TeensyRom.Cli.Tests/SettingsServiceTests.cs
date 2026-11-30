@@ -57,4 +57,24 @@ public class SettingsServiceTests
 
         saved.Should().NotContainAny("DefaultComPort", "BannedFiles", "BannedDirectories", "WatchDirectoryLocation", "HasIndexed");
     }
+
+    /// <summary>A type only a <c>$type</c> in the file could ask for.</summary>
+    public sealed class TypeNamedTarget : TeensyTarget { }
+
+    [Fact]
+    public void Deserialize_FileNamingATypeWithDollarType_IgnoresTheTypeName()
+    {
+        var json = $$"""
+            {
+              "FileTargets": [
+                { "$type": "{{typeof(TypeNamedTarget).AssemblyQualifiedName}}", "Type": 0, "FilterType": 2, "DisplayName": "SID", "Extension": ".sid" }
+              ]
+            }
+            """;
+
+        var settings = SettingsService.Deserialize(json);
+
+        settings!.FileTargets.Should().ContainSingle().Which.Should().BeOfType<TeensyTarget>()
+            .Which.DisplayName.Should().Be("SID");
+    }
 }
