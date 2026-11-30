@@ -114,7 +114,7 @@ cli/
 | Kind | `trom update` |
 |------|---------------|
 | Release (packaged, outside a Homebrew `Cellar`) | Replaces the install in place, as below |
-| Homebrew (packaged, path has a `/Cellar/` segment) | Stops the engine, runs `<prefix>/bin/brew update` and `brew upgrade teensyrom-suite`, verifies `<prefix>/bin/trom --version`, restarts the engine. Says so when Homebrew doesn't offer the new version yet |
+| Homebrew (packaged, path has a `/Cellar/` segment) | Stops the engine, runs `<prefix>/bin/brew update` and `brew upgrade teensyrom-suite`, verifies `<prefix>/bin/trom --version`, restarts the engine. Says so when Homebrew doesn't offer the new version yet, or when it refuses the upgrade because the tap isn't trusted |
 | Source | Refused, pointing to `docs/contributing.md` |
 | Unknown (no packaged or source engine found) | Refused, pointing to the releases page |
 
@@ -124,7 +124,7 @@ cli/
 
 **Newer-engine guard**: a packaged `trom` never replaces a running engine that is newer than itself; it says to start `trom` again. This protects menus left open across an update.
 
-**Homebrew**: `ApplyAsync` stops the engine, runs `brew update` and `brew upgrade teensyrom-suite` (output streamed to stderr), reads `<prefix>/bin/trom --version`, and starts the engine again through `<prefix>/bin/trom` even when brew failed (brew leaves whatever it linked). It fails with "Homebrew doesn't offer … yet" when the installed version is not newer than before.
+**Homebrew**: `ApplyAsync` stops the engine, runs `brew update` and `brew upgrade teensyrom-suite` (output streamed to stderr), reads `<prefix>/bin/trom --version`, and starts the engine again through `<prefix>/bin/trom` even when brew failed (brew leaves whatever it linked). It fails with "Homebrew doesn't offer … yet" when the installed version is not newer than before. When Homebrew refuses `brew upgrade` because the tap isn't trusted, the failure names the tap from Homebrew's line and the `brew trust --tap <tap>` command and asks to run `trom update` again; `trom` never trusts a tap itself.
 
 **Platform**: `PlatformRid.Current` maps the OS and `RuntimeInformation.ProcessArchitecture` to `win-x64`, `osx-x64`, `osx-arm64`, `linux-x64` or `linux-arm64`; any other combination has no package, and `trom update` says so.
 
