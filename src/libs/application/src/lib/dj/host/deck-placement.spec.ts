@@ -146,4 +146,43 @@ describe('DeckPlacement', () => {
     expect(placement.placement()).toBe('sender');
     expect(logInfo).toHaveBeenCalledWith(LogType.Midi, expect.stringContaining('next start'));
   });
+
+  describe('the helper under decks placed on it', () => {
+    beforeEach(() => {
+      access.set('granted');
+      sender.set('up');
+      settle();
+    });
+
+    it('is down from the failure until the sender is up again, through every reopen', () => {
+      expect(placement.helper()).toBe('up');
+
+      sender.set('down');
+      settle();
+      expect(placement.helper()).toBe('down');
+
+      sender.set('opening');
+      settle();
+      expect(placement.helper()).toBe('down');
+
+      sender.set('up');
+      settle();
+      expect(placement.helper()).toBe('up');
+    });
+
+    it('stays up for decks that run on this page, whatever the sender does', () => {
+      configure();
+      access.set('granted');
+      sender.set('unavailable');
+      settle();
+
+      sender.set('up');
+      settle();
+      sender.set('down');
+      settle();
+
+      expect(placement.placement()).toBe('in-process');
+      expect(placement.helper()).toBe('up');
+    });
+  });
 });

@@ -11,14 +11,16 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { DetectedBeatGrid } from '@sidablist/analysis';
-import type { DeckCommand, DeckUpdate, DjReport, DjRequest } from '@sidablist/dj';
+import { buildStopPacket } from '@sidablist/asid';
+import type { DeckCommand, DeckPicture, DeckUpdate, DjReport, DjRequest } from '@sidablist/dj';
 import type { Playable, ResolveOptions, TuneIdentity, TuneReference } from '@sidablist/tunes';
 import {
+  ALERT_SERVICE,
   FILE_CONTENT_SERVICE,
   midiPortDeviceToken,
   type FileContent,
 } from '@teensyrom-nx/domain';
-import { logError, logWarn } from '@teensyrom-nx/utils';
+import { logError, logInfo, logWarn, LogType } from '@teensyrom-nx/utils';
 import { installDeckBench } from '../bench/deck-bench';
 import { PressOrigin } from '../bench/press-origin';
 import { DeviceStore } from '../../device/device-store';
@@ -37,6 +39,7 @@ import { BEAT_GRID_STORE, ENGINE_TIME, MIDI_ACCESS, TUNE_INSERTER, TUNE_RESOLVER
 import { clampLookaheadMs } from '../sender/deck-send-route';
 import { DECK_SLOTS, type Slot } from '../slot';
 import { DeckPlacement } from './deck-placement';
+import { DeckRebuild, backMessage, type DeckMemory, type RebuiltDeck } from './deck-rebuild';
 import { DeckReports } from './deck-reports';
 import {
   DJ_DESK_FACTORY,
@@ -85,6 +88,10 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function isSlot(deck: string): deck is Slot {
+  return DECK_SLOTS.some((slot) => slot === deck);
+}
+
 function sameOutput(a: DeckOutputRequest | null, b: DeckOutputRequest): boolean {
   return (
     a !== null &&
@@ -117,6 +124,11 @@ function detectedKeyOf(index: {
  *
  * Until the placement is decided there is no desk: the latest load request and output of each deck
  * wait for it, and a press is dropped and logged.
+ *
+ * When the timing helper fails under decks placed on it, the host drops the desk and the decks are
+ * silent: it sends each bound cartridge one ASID stop through the page's own MIDI and keeps what it
+ * knows of each deck. Once the helper is up again it makes a new desk and rebuilds the decks in it
+ * (`DeckRebuild`). Until that finishes there is no desk, as before the placement.
  */
 @Injectable({ providedIn: 'root' })
 export class DeckHost implements OnDestroy {
@@ -145,6 +157,22 @@ export class DeckHost implements OnDestroy {
   private desk: DjDesk | null = null;
   private stopReports: (() => void) | null = null;
   private started = false;
+
+  /** Set from the helper's failure until the rebuild finishes: what the host knew of each deck. */
+  private recovery: Record<Slot, DeckMemory> | null = null;
+  /** The new desk and its rebuild, from the helper's return until the rebuild finishes. */
+  private rebuilding: {
+    readonly desk: DjDesk;
+    readonly rebuild: DeckRebuild;
+    readonly stopReports: () => void;
+  } | null = null;
+  /** Each deck's latest picture and update position since its latest load, kept for a rebuild. */
+  private readonly pictures: Record<Slot, DeckPicture | null> = { A: null, B: null };
+  private readonly positions: Record<Slot, number | null> = { A: null, B: null };
+  /** The `load` last sent to each deck's desk whose `loaded` has not come. */
+  private readonly inFlight: Record<Slot, DeckCommand | null> = { A: null, B: null };
+  /** The history the wave feed last asked each deck to keep. */
+  private readonly keepCapacities: Record<Slot, number> = { A: 0, B: 0 };
 
   /** Bumped by every load and subtune switch: one that finds a newer number has been overtaken. */
   private readonly generations: Record<Slot, number> = { A: 0, B: 0 };
@@ -182,6 +210,10 @@ export class DeckHost implements OnDestroy {
       effect(() => {
         const requests = DECK_SLOTS.map((slot) => this.outputFor(slot));
         untracked(() => DECK_SLOTS.forEach((slot, i) => this.setOutput(slot, requests[i])));
+      });
+      effect(() => {
+        const helper = this.placement.helper();
+        untracked(() => (helper === 'down' ? this.helperFailed() : this.helperBack()));
       });
     });
   }
@@ -348,6 +380,9 @@ export class DeckHost implements OnDestroy {
    *  quietly, returning false, while there is no desk: the screen asks before the placement is
    *  decided on every normal start, and a reading changes nothing. */
   request(request: DjRequest): boolean {
+    if (request.kind === 'keep-deliveries' && isSlot(request.deck)) {
+      this.keepCapacities[request.deck] = request.capacity;
+    }
     const desk = this.desk;
     desk?.send(request);
     return desk !== null;
@@ -402,6 +437,136 @@ export class DeckHost implements OnDestroy {
     this.stopReports = null;
     this.desk?.dispose();
     this.desk = null;
+    this.dropRebuilding();
+  }
+
+  /** The helper failed: silences the cartridges, drops the desk and keeps what it knew of each deck. */
+  private helperFailed(): void {
+    const live = this.desk?.placement === 'sender' ? this.desk : this.rebuilding?.desk ?? null;
+    if (live === null) {
+      return;
+    }
+    this.silenceCartridges();
+    if (this.rebuilding !== null) {
+      this.dropRebuilding();
+      return;
+    }
+    this.recovery = { A: this.memoryOf('A'), B: this.memoryOf('B') };
+    for (const slot of DECK_SLOTS) {
+      if (this.inFlight[slot] !== null) {
+        this.waitingLoads[slot] = this.inFlight[slot];
+        this.inFlight[slot] = null;
+      }
+    }
+    this.stopReports?.();
+    this.stopReports = null;
+    this.desk = null;
+    try {
+      live.dispose();
+    } catch (error) {
+      logWarn(`DeckHost: the failed desk did not close cleanly: ${describeError(error)}`);
+    }
+  }
+
+  private memoryOf(slot: Slot): DeckMemory {
+    return {
+      picture: this.pictures[slot],
+      position: this.positions[slot],
+      keepCapacity: this.keepCapacities[slot],
+    };
+  }
+
+  /** One ASID stop to each bound cartridge, straight through the page's MIDI: closing the helper
+   *  sends the C64s nothing, so a gated voice would otherwise keep sounding. */
+  private silenceCartridges(): void {
+    const stopped = new Set<string>();
+    for (const slot of DECK_SLOTS) {
+      const portId = this.outputs[slot]?.cartridge?.portId;
+      if (portId === undefined || stopped.has(portId)) {
+        continue;
+      }
+      stopped.add(portId);
+      try {
+        this.midiAccess.outputPortFor(portId)?.send(buildStopPacket());
+      } catch (error) {
+        logWarn(`DeckHost: the stop to ${portId} was not sent: ${describeError(error)}`);
+      }
+    }
+  }
+
+  /** Ends a rebuild in progress and closes its desk. `recovery` stays set. */
+  private dropRebuilding(): void {
+    const rebuilding = this.rebuilding;
+    if (rebuilding === null) {
+      return;
+    }
+    this.rebuilding = null;
+    rebuilding.rebuild.cancel();
+    rebuilding.stopReports();
+    try {
+      rebuilding.desk.dispose();
+    } catch (error) {
+      logWarn(`DeckHost: the new desk did not close cleanly: ${describeError(error)}`);
+    }
+  }
+
+  /** The helper is up again: a new desk over its new port, then the decks rebuilt in it. */
+  private helperBack(): void {
+    const memory = this.recovery;
+    if (memory === null || this.rebuilding !== null) {
+      return;
+    }
+    let desk: DjDesk;
+    try {
+      desk = this.deskFactory('sender', this.tuneBytes.fetchTune);
+    } catch (error) {
+      logError(`DeckHost: the sender desk could not be made again: ${describeError(error)}`);
+      return;
+    }
+    const rebuild = new DeckRebuild({
+      desk,
+      store: this.store,
+      memory,
+      outputs: this.outputs,
+      waitingLoads: this.waitingLoads,
+    });
+    const stopReports = desk.onReport((report) => this.receive(report));
+    this.rebuilding = { desk, rebuild, stopReports };
+    rebuild.run().then(
+      (rebuilt) => this.finishRebuild(rebuild, rebuilt),
+      (error: unknown) => logError(`DeckHost: the rebuild failed: ${describeError(error)}`)
+    );
+  }
+
+  /** Makes the rebuilt desk the one the host drives, sends the loads made meanwhile and says which
+   *  decks are back. Does nothing when the helper failed again meanwhile. */
+  private finishRebuild(rebuild: DeckRebuild, rebuilt: readonly RebuiltDeck[]): void {
+    const rebuilding = this.rebuilding;
+    if (rebuilding?.rebuild !== rebuild) {
+      return;
+    }
+    const { desk } = rebuilding;
+    this.stopReports = rebuilding.stopReports;
+    this.rebuilding = null;
+    this.recovery = null;
+    this.desk = desk;
+    for (const slot of DECK_SLOTS) {
+      desk.send({ kind: 'describe', deck: slot });
+    }
+    for (const slot of DECK_SLOTS) {
+      const waiting = this.waitingLoads[slot];
+      this.waitingLoads[slot] = null;
+      if (waiting !== null) {
+        this.inFlight[slot] = waiting;
+        desk.send(waiting);
+      }
+    }
+    // Resolved here so a host that never has to recover needs no alerts.
+    const alerts = this.injector.get(ALERT_SERVICE);
+    for (const deck of rebuilt) {
+      alerts.info(backMessage(deck));
+    }
+    logInfo(LogType.Midi, `DeckHost: the decks are back in the timing helper`);
   }
 
   private createDesk(placement: DeskPlacement): void {
@@ -447,13 +612,43 @@ export class DeckHost implements OnDestroy {
   /** Lands a report in the store, then hands it to the listeners. A fault in either is logged and
    *  goes no further, so it can never reach the package that made the report. */
   private receive(report: DjReport): void {
+    if (this.rebuilding !== null && report.kind === 'picture') {
+      // A deck half rebuilt would overwrite what the rebuild still has to read from the store; the
+      // pictures it is asked for when the rebuild finishes show the decks as they are.
+      return;
+    }
     try {
+      this.remember(report);
       this.reports.apply(report);
       for (const listener of this.listening) {
         listener(report);
       }
     } catch (error) {
       logError(`DeckHost: handling a ${report.kind} report failed: ${describeError(error)}`);
+    }
+  }
+
+  /** Keeps what a rebuild would need of the deck the report is about. */
+  private remember(report: DjReport): void {
+    const slot = DECK_SLOTS.find((candidate) => candidate === report.deck);
+    if (slot === undefined) {
+      return;
+    }
+    switch (report.kind) {
+      case 'update':
+        this.positions[slot] = report.position;
+        return;
+      case 'picture':
+        this.pictures[slot] = report;
+        return;
+      case 'loaded':
+        this.pictures[slot] = null;
+        this.positions[slot] = null;
+        this.inFlight[slot] = null;
+        return;
+      case 'load-failed':
+        this.inFlight[slot] = null;
+        return;
     }
   }
 
@@ -483,7 +678,7 @@ export class DeckHost implements OnDestroy {
     const changed = !sameOutput(this.outputs[slot], output);
     this.outputs[slot] = output;
     if (changed) {
-      this.desk?.setOutput(slot, output);
+      (this.desk ?? this.rebuilding?.desk)?.setOutput(slot, output);
     }
   }
 
@@ -511,6 +706,10 @@ export class DeckHost implements OnDestroy {
     const generation = ++this.generations[slot];
     const { status } = this.store.decks()[slot];
     this.waitingLoads[slot] = null;
+    this.inFlight[slot] = null;
+    this.pictures[slot] = null;
+    this.positions[slot] = null;
+    this.rebuilding?.rebuild.abandon(slot);
     this.reports.loadStarted(slot);
     if (this.desk !== null && (status === 'playing' || status === 'paused')) {
       this.desk.send({ kind: 'stop', deck: slot });
@@ -803,6 +1002,7 @@ export class DeckHost implements OnDestroy {
     if (this.desk === null) {
       this.waitingLoads[slot] = command;
     } else {
+      this.inFlight[slot] = command;
       this.desk.send(command);
     }
   }
