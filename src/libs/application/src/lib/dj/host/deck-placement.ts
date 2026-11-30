@@ -24,7 +24,9 @@ const WILL_NOT_COME_UP: readonly SenderHealthState[] = ['unavailable', 'off', 'p
  * grant; otherwise on this page. A page with no other local name, or without MIDI access, runs
  * them here at once. Until MIDI is granted or refused the decision waits.
  *
- * A change of the switch after the decision is saved as today and applies at the next start.
+ * A change of the switch after the decision is saved as today and applies at the next start. The
+ * decks that run in the helper follow it for the rest of the session: `helper` says whether it is
+ * carrying them.
  */
 @Injectable({ providedIn: 'root' })
 export class DeckPlacement {
@@ -35,11 +37,16 @@ export class DeckPlacement {
   private readonly injector = inject(Injector);
 
   private readonly decided = signal<DeskPlacement | null>(null);
+  private readonly helperCarrying = signal<'up' | 'down'>('up');
   private started = false;
   private deadline: ReturnType<typeof setTimeout> | null = null;
 
   /** The placement once it is decided; null until then. */
   readonly placement: Signal<DeskPlacement | null> = this.decided.asReadonly();
+
+  /** For decks that run in the helper: `down` from the moment it fails until it is `up` again, and
+   *  `up` otherwise. Never `down` for decks that run on this page. */
+  readonly helper: Signal<'up' | 'down'> = this.helperCarrying.asReadonly();
 
   /** Starts watching for the decision, once. Further calls change nothing. */
   start(): void {
@@ -93,6 +100,23 @@ export class DeckPlacement {
     this.decided.set(placement);
     logInfo(LogType.Midi, `DeckPlacement: the decks run ${placement}: ${why}`);
     this.watchSwitch(placement);
+    if (placement === 'sender') {
+      this.watchHelper();
+    }
+  }
+
+  /** Follows the helper's health, holding `down` through every attempt to reopen until it is up. */
+  private watchHelper(): void {
+    runInInjectionContext(this.injector, () => {
+      effect(() => {
+        const state = this.supervisor.state();
+        untracked(() => {
+          if (state === 'down' || state === 'up') {
+            this.helperCarrying.set(state);
+          }
+        });
+      });
+    });
   }
 
   /** Logs a change of the timing helper's switch for the rest of the session. */

@@ -27,6 +27,14 @@ import {
   type SenderHealthState,
 } from './sender-health';
 
+/** The timing helper has not come back once the failure and five reopens have each ended in `down`. */
+const NOT_BACK_AT_DOWN_ENTRY = 6;
+
+const FAILED_ALERT =
+  'The timing helper failed and is restarting. The decks are silent until it is back.';
+const NOT_BACK_ALERT =
+  'The timing helper has not come back. The decks stay silent and it keeps trying.';
+
 /**
  * Runs the timing helper: feeds the health machine what the link reports and the clock reads, and
  * carries out the machine's commands in the order it gives them. It holds no rules of its own —
@@ -36,6 +44,11 @@ import {
  * It does not place the decks: `DeckPlacement` decides once where they run, and from then on the
  * machine's `route` commands move nothing. The DJ's switch only takes effect at the next start
  * once that is decided; before it, the switch still closes or opens the helper.
+ *
+ * Decks placed on the helper stay on it when it fails: the supervisor tells the DJ so, counts the
+ * machine's entries into `down` to say when it has not come back, and the host restarts the decks
+ * once the helper is `up`. The machine's own `down` and `back` alerts are never shown: they promise
+ * reduced timing and restored timing, which only decks that move between paths could have.
  *
  * With no `ASID_SENDER_LINK` provided there is nothing to supervise: `start` does nothing and the
  * decks run on the mixer page.
@@ -52,6 +65,8 @@ export class SenderSupervisor {
   private readonly health = new SenderHealth();
   private readonly healthState = signal<SenderHealthState>('idle');
   private started = false;
+  /** The machine's entries into `down` since the decks last had the helper up, in a helper session. */
+  private downEntries = 0;
   /** True once the saved settings have been applied; the sender does not open before. */
   private readonly settingsReady = signal(false);
 
@@ -120,7 +135,9 @@ export class SenderSupervisor {
     } else {
       logInfo(
         LogType.Midi,
-        `ASID sender: switch recorded as ${on ? 'on' : 'off'}; the decks keep their placement until the next start`
+        `ASID sender: switch recorded as ${
+          on ? 'on' : 'off'
+        }; the decks keep their placement until the next start`
       );
     }
     this.persistence.scheduleSave();
@@ -144,10 +161,36 @@ export class SenderSupervisor {
   }
 
   private feed(event: SenderHealthEvent): void {
+    const before = this.health.state;
     const commands = this.health.handle(event, performance.now());
     this.healthState.set(this.health.state);
     for (const command of commands) {
       this.carryOut(command);
+    }
+    this.noteTransition(before, this.health.state);
+  }
+
+  /** In a helper session, tells the DJ about the failure and, once, that it has not come back. A
+   *  count of entries into `down` rather than a timer: the machine's attempt count is private. */
+  private noteTransition(from: SenderHealthState, to: SenderHealthState): void {
+    if (to === 'up') {
+      this.downEntries = 0;
+      return;
+    }
+    if (
+      to !== 'down' ||
+      from === 'down' ||
+      this.injector.get(DeckPlacement).placement() !== 'sender'
+    ) {
+      return;
+    }
+    this.downEntries++;
+    if (this.downEntries === 1) {
+      logWarn('SenderSupervisor: the timing helper failed; the decks are silent until it is back');
+      this.alertService.warning(FAILED_ALERT);
+    } else if (this.downEntries === NOT_BACK_AT_DOWN_ENTRY) {
+      logWarn('SenderSupervisor: the timing helper has not come back; still trying');
+      this.alertService.warning(NOT_BACK_ALERT);
     }
   }
 
@@ -172,7 +215,9 @@ export class SenderSupervisor {
       this.run(command);
     } catch (error) {
       logWarn(
-        `SenderSupervisor: ${command.kind} failed — ${error instanceof Error ? error.message : String(error)}`
+        `SenderSupervisor: ${command.kind} failed — ${
+          error instanceof Error ? error.message : String(error)
+        }`
       );
     }
   }
@@ -208,7 +253,9 @@ export class SenderSupervisor {
       ?.selfTest(() => !this.anyDeckPlaying())
       .catch((error: unknown) => {
         logWarn(
-          `SenderSupervisor: own-thread test failed to run — ${error instanceof Error ? error.message : String(error)}`
+          `SenderSupervisor: own-thread test failed to run — ${
+            error instanceof Error ? error.message : String(error)
+          }`
         );
         return 'aborted' as const;
       })
@@ -218,15 +265,14 @@ export class SenderSupervisor {
   private alert(alert: 'down' | 'back' | 'unavailable'): void {
     switch (alert) {
       case 'down':
-        this.alertService.warning(
-          'Timing helper stopped. Playing with reduced timing while it recovers.'
-        );
-        return;
       case 'back':
-        this.alertService.info('Timing helper is back. Full timing restored.');
+        // Decks on this page never used the helper, and decks in it are told by `noteTransition`
+        // and by the host's rebuild.
         return;
       case 'unavailable':
-        this.alertService.warning("Timing helper isn't available here. Playing with standard timing.");
+        this.alertService.warning(
+          "Timing helper isn't available here. Playing with standard timing."
+        );
         return;
     }
   }

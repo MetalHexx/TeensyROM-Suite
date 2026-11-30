@@ -11,7 +11,11 @@ import { ASID_SENDER_LINK, MIDI_ACCESS, MIDI_SETTINGS_REPOSITORY } from '../port
 import type { IMidiSettingsRepository, SendSettingsRecord } from '../ports';
 import { DjStore } from '../dj-store';
 import { MidiSettingsPersistence } from '../midi-settings-persistence';
-import { ENGINE_TEST_PROVIDERS, FakeSenderLink, fakeMidiAccess } from '../testing/deck-runtime-fakes';
+import {
+  ENGINE_TEST_PROVIDERS,
+  FakeSenderLink,
+  fakeMidiAccess,
+} from '../testing/deck-runtime-fakes';
 import {
   SENDER_LOOKAHEAD_CEILING_MS,
   SENDER_LOOKAHEAD_FLOOR_MS,
@@ -46,7 +50,13 @@ describe('SenderSupervisor', () => {
     repository = {
       load: async () => {
         await holdLoad;
-        return { controllers: [], mappings: [], deckBindings: [], deckSettings: [], send: savedSend };
+        return {
+          controllers: [],
+          mappings: [],
+          deckBindings: [],
+          deckSettings: [],
+          send: savedSend,
+        };
       },
       save: async () => undefined,
     };
@@ -198,29 +208,66 @@ describe('SenderSupervisor', () => {
   });
 
   describe('the alerts', () => {
-    it('warns that the helper stopped once the grace has passed, and says when it is back', async () => {
+    it('tells a helper session the decks are silent as soon as the helper fails, grace or not', async () => {
       await bringUp();
-      elapse(START_GRACE_MS);
+      placement.set('sender');
 
       fail();
-      expect(alertService.warning).toHaveBeenCalledExactlyOnceWith(
-        'Timing helper stopped. Playing with reduced timing while it recovers.'
-      );
 
+      expect(alertService.warning).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('decks are silent')
+      );
+      expect(alertService.info).not.toHaveBeenCalled();
+    });
+
+    it('says once that the helper has not come back, after the failure and five failed retries', async () => {
+      await bringUp();
+      placement.set('sender');
+
+      fail();
+      elapse(25_000);
+      expect(alertService.warning).toHaveBeenCalledTimes(1);
+
+      elapse(120_000);
+      expect(alertService.warning).toHaveBeenCalledTimes(2);
+      expect(alertService.warning).toHaveBeenLastCalledWith(
+        expect.stringContaining('has not come back')
+      );
+      elapse(120_000);
+      expect(alertService.warning).toHaveBeenCalledTimes(2);
+      expect(alertService.info).not.toHaveBeenCalled();
+    });
+
+    it('counts the failures again once the helper has been up', async () => {
+      await bringUp();
+      placement.set('sender');
+      fail();
       elapse(1000);
       frameLoads();
       expect(supervisor.state()).toBe('up');
-      expect(alertService.info).toHaveBeenCalledExactlyOnceWith(
-        'Timing helper is back. Full timing restored.'
-      );
-    });
-
-    it('stays quiet about a helper that fails while the app is still starting', async () => {
-      await bringUp();
 
       fail();
 
+      expect(alertService.warning).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays quiet about a helper that fails or comes up late under decks on this page', async () => {
+      await startSettled();
+      placement.set('in-process');
+      elapse(START_GRACE_MS + 20_000);
+      while (supervisor.state() !== 'opening') {
+        elapse(TICK_MS);
+      }
+
+      frameLoads();
+      elapse(TICK_MS);
+      link.settleSelfTest('passed');
+      await settle();
+      expect(supervisor.state()).toBe('up');
+      fail();
+
       expect(alertService.warning).not.toHaveBeenCalled();
+      expect(alertService.info).not.toHaveBeenCalled();
     });
 
     it('warns that the helper is not available when the own-thread test fails', async () => {
