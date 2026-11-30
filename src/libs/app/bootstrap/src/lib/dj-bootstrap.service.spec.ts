@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
+  DeckHost,
   DeckMemoryKeeper,
   DeckService,
   DjSets,
   MidiControllers,
   MidiInputRouter,
-  MixerApplier,
   SenderSupervisor,
 } from '@teensyrom-nx/application';
 import { logWarn } from '@teensyrom-nx/utils';
@@ -19,7 +19,7 @@ vi.mock('@teensyrom-nx/utils', async (importOriginal) => {
 
 describe('DjBootstrapService', () => {
   let hydrateMock: ReturnType<typeof vi.fn>;
-  let installMock: ReturnType<typeof vi.fn>;
+  let hostStartMock: ReturnType<typeof vi.fn>;
   let keeperInstallMock: ReturnType<typeof vi.fn>;
   let mappingsHydrateMock: ReturnType<typeof vi.fn>;
   let routerStartMock: ReturnType<typeof vi.fn>;
@@ -31,7 +31,7 @@ describe('DjBootstrapService', () => {
       providers: [
         DjBootstrapService,
         { provide: DeckService, useValue: { hydrate: hydrateMock } },
-        { provide: MixerApplier, useValue: { install: installMock } },
+        { provide: DeckHost, useValue: { start: hostStartMock } },
         { provide: DeckMemoryKeeper, useValue: { install: keeperInstallMock } },
         { provide: MidiControllers, useValue: { hydrate: mappingsHydrateMock } },
         { provide: MidiInputRouter, useValue: { start: routerStartMock } },
@@ -44,7 +44,7 @@ describe('DjBootstrapService', () => {
 
   beforeEach(() => {
     hydrateMock = vi.fn().mockResolvedValue(undefined);
-    installMock = vi.fn();
+    hostStartMock = vi.fn();
     keeperInstallMock = vi.fn();
     mappingsHydrateMock = vi.fn().mockResolvedValue(undefined);
     routerStartMock = vi.fn();
@@ -75,7 +75,7 @@ describe('DjBootstrapService', () => {
     expect(hydrateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('init constructs the service (building both runtimes via DeckService) and calls hydrate', () => {
+  it('init calls the deck service hydrate', () => {
     const service = configure();
 
     service.init();
@@ -83,23 +83,34 @@ describe('DjBootstrapService', () => {
     expect(hydrateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('init installs the mixer applier exactly once', () => {
+  it('init starts the host exactly once', () => {
     const service = configure();
 
     service.init();
 
-    expect(installMock).toHaveBeenCalledTimes(1);
+    expect(hostStartMock).toHaveBeenCalledTimes(1);
   });
 
-  it('init installs the memory keeper exactly once, after the mixer applier', () => {
+  it('init installs the memory keeper exactly once, after the host starts', () => {
     const service = configure();
 
     service.init();
 
     expect(keeperInstallMock).toHaveBeenCalledTimes(1);
-    expect(installMock.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(hostStartMock.mock.invocationCallOrder[0]).toBeLessThan(
       keeperInstallMock.mock.invocationCallOrder[0]
     );
+  });
+
+  it('keeps the start-up order: keeper, supervisor, bindings, then the library', () => {
+    const service = configure();
+
+    service.init();
+
+    const order = [keeperInstallMock, startMock, hydrateMock, setsHydrateMock].map(
+      (mock) => mock.mock.invocationCallOrder[0]
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it('a throwing keeper install logs a warning, never throws, and still hydrates', () => {
@@ -116,15 +127,15 @@ describe('DjBootstrapService', () => {
     expect(hydrateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('a throwing mixer install logs a warning, never throws, and still hydrates', () => {
-    installMock.mockImplementationOnce(() => {
+  it('a throwing host start logs a warning, never throws, and still hydrates', () => {
+    hostStartMock.mockImplementationOnce(() => {
       throw new Error('no effects');
     });
     const service = configure();
 
     expect(() => service.init()).not.toThrow();
 
-    expect(vi.mocked(logWarn)).toHaveBeenCalledWith('DjBootstrap: mixer install failed — no effects');
+    expect(vi.mocked(logWarn)).toHaveBeenCalledWith('DjBootstrap: host failed to start — no effects');
     expect(hydrateMock).toHaveBeenCalledTimes(1);
   });
 

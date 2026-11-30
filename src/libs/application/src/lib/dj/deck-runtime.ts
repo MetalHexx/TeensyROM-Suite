@@ -44,7 +44,6 @@ import type { Slot } from './slot';
 import { DeliveryProbe } from './bench/delivery-probe';
 import { PressOrigin } from './bench/press-origin';
 import { PressProbe, type PressKind } from './bench/press-probe';
-import { installDeckBench } from './bench/deck-bench';
 import { DeckSendRoute, tickSourceOf } from './sender/deck-send-route';
 
 /** How many seconds of play a tune's register record covers beyond the longest position the
@@ -153,21 +152,6 @@ export class DeckRuntime {
   private readonly probes = new Map<Slot, DeliveryProbe>();
   /** Each slot's press probe — dev builds only, read through the console bench. */
   private readonly pressProbes = new Map<Slot, PressProbe>();
-
-  constructor() {
-    if (isDevMode()) {
-      installDeckBench(() =>
-        [...this.slots].map(([slot, { player, sink, clock }]) => ({
-          slot,
-          player,
-          sink,
-          clock,
-          probe: this.requireProbe(slot),
-          presses: this.requirePressProbe(slot),
-        }))
-      );
-    }
-  }
 
   /** Builds this slot's engine bundle, once. A second call is a no-op — the sink, the player, the
    *  clock and the replay threads are never rebuilt for a slot already built. Each clock keeps one

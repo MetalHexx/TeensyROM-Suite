@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { inject, signal } from '@angular/core';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { ReplayRunner } from '@sidablist/core';
-import { ENGINE_TEST_PROVIDERS, FakeDeckClock } from './testing/deck-runtime-fakes';
+import { ENGINE_TEST_PROVIDERS } from './testing/deck-runtime-fakes';
+import { FakeDeckHost } from './testing/fake-deck-host';
 import { InMemorySetStore, InMemoryTuneMemoryStore } from '@sidablist/tunes';
 import type { TuneReference } from '@sidablist/tunes';
 import {
@@ -14,17 +14,15 @@ import {
 import { logError } from '@teensyrom-nx/utils';
 import { DeviceStore } from '../device/device-store';
 import { DeckMemoryKeeper } from './deck-memory-keeper';
-import { DeckRuntime } from './deck-runtime';
-import { DeckSpeed } from './deck-speed';
+import { PressOrigin } from './bench/press-origin';
+import { DeckHost } from './host/deck-host';
+import { DeckTempo } from './host/deck-tempo';
 import { DjStore, HOME_DECK_PANEL, type DeckHolding, type DeckMixerSettings } from './dj-store';
 import type { LoadSource } from './load-source';
 import { decodeRowSettings, type DeckRowSettings } from './loops/row-settings-codec';
 import {
   DJ_LIBRARY_STATE_REPOSITORY,
-  FRAME_CLOCK_FACTORY,
   MIDI_ACCESS,
-  REGISTER_RECORDER_FACTORY,
-  REPLAY_RUNNER_FACTORY,
   SET_STORE,
   TUNE_INSERTER,
   BEAT_GRID_STORE,
@@ -58,17 +56,13 @@ const fakeMidiAccess: IMidiAccess = {
   outputPortFor: () => null,
 };
 
-const idleReplay: ReplayRunner = {
-  run: () => Promise.reject(new Error('replay is not exercised here')),
-  dispose: (): void => undefined,
-};
 
 const WRITE_DELAY_MS = 250;
 
 describe('DeckMemoryKeeper', () => {
   let keeper: DeckMemoryKeeper;
   let sets: DjSets;
-  let speed: DeckSpeed;
+  let speed: DeckTempo;
   let store: InstanceType<typeof DjStore>;
   let memoryStore: InMemoryTuneMemoryStore;
   let tunes: number;
@@ -108,15 +102,16 @@ describe('DeckMemoryKeeper', () => {
     TestBed.flushEffects();
   }
 
-  /** Mirrors the speed controls into the store, as `DeckService` does after every change; the
-   *  voices stay as they are unless given. */
+  /** Mirrors the voices into the store, as the deck's report does; the speed controls reach the
+   *  store through the fake host, the way the deck's picture would show them. */
   function reflectSpeed(slot: Slot, voices = store.decks()[slot].voices): void {
+    const deck = store.decks()[slot];
     store.setDeckEngineControls({
       slot,
-      speed: speed.faderValue(slot),
-      faderSpeed: speed.faderValue(slot),
-      nudging: speed.isNudging(slot),
-      nudgeHeld: speed.nudgeHeld(slot),
+      speed: deck.speed,
+      faderSpeed: deck.faderSpeed,
+      nudging: deck.nudging,
+      nudgeHeld: deck.nudgeHeld,
       varispeed: false,
       voices,
     });
@@ -156,22 +151,17 @@ describe('DeckMemoryKeeper', () => {
         { provide: TUNE_INSERTER, useValue: { insert: vi.fn() } },
         { provide: TUNE_RESOLVER, useValue: { resolve: vi.fn() } },
         { provide: DeviceStore, useValue: { usableDevices: signal<Device[]>([]) } },
-        { provide: FRAME_CLOCK_FACTORY, useValue: (): FakeDeckClock => new FakeDeckClock() },
         ...ENGINE_TEST_PROVIDERS,
-        { provide: REPLAY_RUNNER_FACTORY, useValue: (): ReplayRunner => idleReplay },
         {
-          provide: REGISTER_RECORDER_FACTORY,
-          useValue: () => ({ record: () => Promise.resolve(null), dispose: () => undefined }),
+          provide: DeckHost,
+          useFactory: () => new FakeDeckHost(inject(DjStore), inject(PressOrigin)),
         },
         { provide: MIDI_ACCESS, useValue: fakeMidiAccess },
       ],
     });
     store = TestBed.inject(DjStore);
     sets = TestBed.inject(DjSets);
-    speed = TestBed.inject(DeckSpeed);
-    const runtime = TestBed.inject(DeckRuntime);
-    runtime.build('A');
-    runtime.build('B');
+    speed = TestBed.inject(DeckTempo);
     keeper = TestBed.inject(DeckMemoryKeeper);
     keeper.install();
     await sets.hydrate();
@@ -396,7 +386,7 @@ describe('DeckMemoryKeeper', () => {
       await wait(WRITE_DELAY_MS);
       expect(save).toHaveBeenCalledTimes(1);
 
-      speed.jump('A', 'up');
+      speed.jumpSpeed('A', 'up');
       speed.setNudge('A', 'up', true, 0.05);
       reflectSpeed('A', voicesWith({ held: 0 }));
       TestBed.flushEffects();

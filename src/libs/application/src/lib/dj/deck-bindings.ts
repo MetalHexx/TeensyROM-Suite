@@ -9,9 +9,7 @@ import {
 import { ALERT_SERVICE, midiPortDeviceToken, type IAlertService } from '@teensyrom-nx/domain';
 import { logInfo, logWarn, LogType } from '@teensyrom-nx/utils';
 import { DeviceStore } from '../device/device-store';
-import { DeckRuntime } from './deck-runtime';
 import { DjStore, type MidiState } from './dj-store';
-import { machineClockHz } from './machine-clock';
 import { MidiSettingsPersistence } from './midi-settings-persistence';
 import { DECK_SLOTS, otherSlot, type Slot } from './slot';
 import { MIDI_ACCESS } from './ports';
@@ -34,7 +32,6 @@ export class DeckBindings {
   private readonly alertService: IAlertService = inject(ALERT_SERVICE);
   private readonly store = inject(DjStore);
   private readonly deviceStore = inject(DeviceStore);
-  private readonly runtime = inject(DeckRuntime);
   private readonly injector = inject(Injector);
 
   private effectsInstalled = false;
@@ -47,8 +44,8 @@ export class DeckBindings {
    * Reconciles both slots against what is now enumerated, then installs the effects that keep
    * reconciling as ports and devices come and go. A granted origin whose auto-connect still fails
    * raises an `ALERT_SERVICE` error; `prompt`, `denied` and `unsupported` raise nothing here — the
-   * binding card's own Enable button is the surface for those. Calls only `runtime.setPort`,
-   * `runtime.setTargetClock` and `runtime.resync` — never anything that would start a clock.
+   * binding card's own Enable button is the surface for those. It only records who is bound where;
+   * `DeckHost` points each deck's output at the cartridge from that binding.
    */
   async hydrate(): Promise<void> {
     logInfo(LogType.Start, 'DeckBindings: hydrating deck bindings');
@@ -88,8 +85,6 @@ export class DeckBindings {
 
     if (id === null) {
       this.midiAccess.release(slot);
-      this.runtime.setPort(slot, null);
-      this.runtime.setTargetClock(slot, null);
       this.store.setBinding({
         slot,
         binding: { device: null, portId: null, present: false, error: null },
@@ -133,10 +128,6 @@ export class DeckBindings {
     this.reconcileAll();
   }
 
-  identify(slot: Slot): void {
-    this.runtime.identify(slot, `DECK ${slot}`);
-  }
-
   private knownDevice(deviceId: string) {
     return this.deviceStore.devices().find((device) => device.deviceId === deviceId);
   }
@@ -156,18 +147,11 @@ export class DeckBindings {
   /**
    * Recomputes one slot's presence against what is currently enumerated, always built from the
    * store's own current binding. The slot is present when its cartridge's port exists and the slot
-   * wins the claim on it; `runtime.setPort` follows the claim, not the enumeration. An absent slot
+   * wins the claim on it; the deck's output follows the claim, not the enumeration. An absent slot
    * keeps its device, so the binding survives until the port returns.
    *
-   * The deck's player is told the φ2 of the machine its cartridge sits in, from the video standard
-   * `DeviceStore` reports for the bound device, present or not; an unbound slot, a device
-   * `DeviceStore` does not know and one reporting no standard all name none, which plays a tune's
-   * bytes uncorrected. The player reads the tune's own clock itself.
-   *
    * A present slot adopts the device's current name from `DeviceStore` and schedules a save when
-   * it changed. A slot that has just come to a port — the cartridge returned, or was newly chosen —
-   * while its deck is playing or paused has the start handshake re-sent: a cartridge that went
-   * away was power-cycled and has not heard it.
+   * it changed.
    */
   private reconcile(slot: Slot): void {
     const current = this.store.binding(slot)();
@@ -179,10 +163,8 @@ export class DeckBindings {
     if (!present) {
       this.midiAccess.release(slot);
     }
-    this.runtime.setPort(slot, portId);
 
     const known = device === null ? undefined : this.knownDevice(device.id);
-    this.runtime.setTargetClock(slot, machineClockHz(known?.videoStandard));
 
     const freshName = present ? known?.name : undefined;
     const renamed = device !== null && freshName !== undefined && freshName !== device.name;
@@ -193,13 +175,6 @@ export class DeckBindings {
     }
     if (renamed) {
       this.persistence.scheduleSave();
-    }
-
-    if (portId !== null && portId !== current.portId) {
-      const { transport } = this.runtime.snapshot(slot);
-      if (transport === 'playing' || transport === 'paused') {
-        this.runtime.resync(slot);
-      }
     }
   }
 

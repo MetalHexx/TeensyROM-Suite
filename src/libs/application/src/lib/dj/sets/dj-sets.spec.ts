@@ -23,9 +23,13 @@ import {
 } from '@teensyrom-nx/domain';
 import { DeviceStore } from '../../device/device-store';
 import { DjStore, type DeckHolding } from '../dj-store';
+import { DJ_DESK_FACTORY } from '../host/dj-desk';
+import { SenderSupervisor } from '../sender/sender-supervisor';
+import { ENGINE_TEST_PROVIDERS } from '../testing/deck-runtime-fakes';
 import type { LoadSource } from '../load-source';
 import {
   DJ_LIBRARY_STATE_REPOSITORY,
+  MIDI_ACCESS,
   SET_STORE,
   TUNE_INSERTER,
   BEAT_GRID_STORE,
@@ -213,6 +217,11 @@ describe('DjSets', () => {
         { provide: TUNE_INSERTER, useValue: inserter },
         { provide: TUNE_RESOLVER, useValue: resolver },
         { provide: DeviceStore, useValue: { usableDevices: signal<Device[]>([]) } },
+        // The host brings the tunes in; no deck is added here, so no desk is ever made.
+        ...ENGINE_TEST_PROVIDERS,
+        { provide: MIDI_ACCESS, useValue: { ports: signal([]), accessState: signal('denied') } },
+        { provide: SenderSupervisor, useValue: { state: signal('idle') } },
+        { provide: DJ_DESK_FACTORY, useValue: () => null },
       ],
     });
     store = TestBed.inject(DjStore);

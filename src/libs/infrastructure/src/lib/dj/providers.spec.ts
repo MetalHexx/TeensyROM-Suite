@@ -5,8 +5,6 @@ import {
   DJ_LIBRARY_STATE_REPOSITORY,
   ENGINE_LOG,
   ENGINE_TIME,
-  FRAME_CLOCK_FACTORY,
-  REGISTER_RECORDER_FACTORY,
   SET_STORE,
   TUNE_INSERTER,
   TUNE_MEMORY_STORE,
@@ -15,8 +13,6 @@ import {
 import { ALERT_SERVICE, API_CONFIG, IAlertService } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
 import { DjDatabase, DJ_DATABASE_NAME } from './database/dj-database';
-import { DeckTickClock } from './clock/deck-tick-clock';
-import { WorkerRegisterRecorder } from './analysis/worker-register-recorder';
 import { WorkerTuneIndexer } from './analysis/worker-tune-indexer';
 import { ApiDjLibraryStateRepository, ApiSetStore, ApiTuneMemoryStore } from './dj-library';
 import { DJ_ENGINE_PROVIDERS, DJ_STORAGE_PROVIDERS } from './providers';
@@ -122,30 +118,6 @@ describe('DJ_ENGINE_PROVIDERS composition', () => {
     vi.spyOn(performance, 'now').mockReturnValue(1234.5);
 
     expect(TestBed.inject(ENGINE_TIME).now()).toBe(1234.5);
-  });
-
-  it('builds a recorder of its own for every call of the register recorder factory', () => {
-    const factory = TestBed.inject(REGISTER_RECORDER_FACTORY);
-
-    const first = factory();
-    const second = factory();
-
-    expect(first).toBeInstanceOf(WorkerRegisterRecorder);
-    expect(second).not.toBe(first);
-  });
-
-  it('builds a clock of its own for every call of the clock factory, wired to the sender link', () => {
-    const factory = TestBed.inject(FRAME_CLOCK_FACTORY);
-
-    const first = factory();
-    const second = factory();
-
-    expect(first).toBeInstanceOf(DeckTickClock);
-    expect(second).not.toBe(first);
-    expect(first.source).toBe('audio');
-    // Without the link injected a clock would stay on the audio source.
-    first.setSource('sender');
-    expect(first.source).toBe('sender');
   });
 
   it('resolves bytes inserted through TUNE_INSERTER to a playable through TUNE_RESOLVER', async () => {

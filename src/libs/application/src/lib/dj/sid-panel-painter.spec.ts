@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SID_REGISTER_COUNT } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from './deck-runtime';
 import { DjStore } from './dj-store';
+import { DeckHost } from './host/deck-host';
+import { FakeDeckHost } from './testing/fake-deck-host';
 import { SidPanelPainter } from './sid-panel-painter';
 import type { DeckPanelTargets, PanelLevelTarget, PanelLightTarget, VoiceStripTargets } from './sid-panel-targets';
 import type { Slot } from './slot';
@@ -96,16 +97,27 @@ describe('SidPanelPainter', () => {
   beforeEach(() => {
     written = new Uint8Array(SID_REGISTER_COUNT);
     sent = new Uint8Array(SID_REGISTER_COUNT);
+    // A registers request is answered at once, with the registers the spec holds.
     readRegisters = vi.fn((_slot: Slot, writtenOut: Uint8Array, sentOut: Uint8Array) => {
       writtenOut.set(written);
       sentOut.set(sent);
     });
+    const host = new FakeDeckHost();
+    host.request = (request) => {
+      host.requests.push(request);
+      if (request.kind === 'registers') {
+        const answer = { written: new Uint8Array(SID_REGISTER_COUNT), sent: new Uint8Array(SID_REGISTER_COUNT) };
+        readRegisters(request.deck as Slot, answer.written, answer.sent);
+        host.emit({ kind: 'registers', deck: request.deck, streamFrame: 0, ...answer });
+      }
+      return true;
+    };
     frameCallbacks = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback): number => frameCallbacks.push(callback));
     vi.mocked(logWarn).mockClear();
 
     TestBed.configureTestingModule({
-      providers: [{ provide: DeckRuntime, useValue: { readRegisters } }],
+      providers: [{ provide: DeckHost, useValue: host }],
     });
     painter = TestBed.inject(SidPanelPainter);
     store = TestBed.inject(DjStore);
@@ -221,19 +233,6 @@ describe('SidPanelPainter', () => {
     expect(filterModes[2].setLiveLight).toHaveBeenLastCalledWith(false, false);
   });
 
-  it('reads through the same two buffers on every call', () => {
-    painter.attach('A', recordingTargets().targets);
-    paintNextFrame();
-    paintNextFrame();
-
-    const [first, second, third] = readRegisters.mock.calls;
-    expect(second[1]).toBe(first[1]);
-    expect(second[2]).toBe(first[2]);
-    expect(third[1]).toBe(first[1]);
-    expect(third[2]).toBe(first[2]);
-    expect(first[1]).not.toBe(first[2]);
-  });
-
   it('is a no-op with nothing attached, and after detach', () => {
     painter.paint('A');
     expect(readRegisters).not.toHaveBeenCalled();
@@ -321,23 +320,27 @@ describe('SidPanelPainter', () => {
     });
   });
 
-  describe('a read that throws', () => {
+  describe('an answer of the wrong size', () => {
     it('skips the paint and warns once per deck, never per frame', () => {
       const recording = recordingTargets();
-      readRegisters.mockImplementation(() => {
-        throw new Error('DeckRuntime: slot A has not been built');
-      });
+      const host = TestBed.inject(DeckHost) as unknown as FakeDeckHost;
+      host.request = (request) => {
+        host.emit({
+          kind: 'registers',
+          deck: request.deck,
+          streamFrame: 0,
+          written: new Uint8Array(3),
+          sent: new Uint8Array(3),
+        });
+        return true;
+      };
 
-      expect(() => painter.attach('A', recording.targets)).not.toThrow();
+      painter.attach('A', recording.targets);
       paintNextFrame();
       paintNextFrame();
 
-      expect(readsOf('A')).toBe(3);
       expect(totalCalls(recording)).toBe(0);
       expect(vi.mocked(logWarn)).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(logWarn).mock.calls[0][0]).toBe(
-        'SidPanelPainter: deck A could not be painted — DeckRuntime: slot A has not been built'
-      );
     });
   });
 
