@@ -30,22 +30,22 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
@@ -59,8 +59,9 @@ jobs:
       - name: Determine SIDablist ref to check out
         id: sidablist-ref
         working-directory: ${{ github.workspace }}
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          BRANCH="${{ github.head_ref || github.ref_name }}"
           if git ls-remote --exit-code --heads https://github.com/MetalHexx/SIDablist.git "$BRANCH" > /dev/null 2>&1; then
             echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
           else
@@ -70,7 +71,7 @@ jobs:
       # actions/checkout refuses a `path` outside $GITHUB_WORKSPACE, but package.json's relative
       # dependency needs a true sibling of this checkout, not a nested directory — hence the move.
       - name: Checkout SIDablist (sibling dependency)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: MetalHexx/SIDablist
           ref: ${{ steps.sidablist-ref.outputs.ref }}
@@ -90,7 +91,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Derive Nx SHAs for affected commands
-        uses: nrwl/nx-set-shas@v4
+        uses: nrwl/nx-set-shas@3e9ad7370203c1e93d109be57f3b72eb0eb511b1 # v4.4.0
 
       - name: Restore .NET dependencies
         run: pnpm exec nx run-many --target=restore --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit,TeensyRom.Api.Tests.Integration
