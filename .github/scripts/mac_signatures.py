@@ -9,8 +9,8 @@ printed), 2 on a usage error.
 
 cli/trom and api/TeensyRom.Api are checked in both packages. In osx-arm64 every other Mach-O file under api/ and
 cli/ is checked on its arm64 part as well. osx-x64 libraries are not checked: they ship unsigned upstream and
-Intel Macs do not require signatures. Ad-hoc and certificate signatures are both accepted; only the code page
-hashes are verified, not the signer.
+Intel Macs do not require signatures. A signature must end its file (or universal slice) and cover everything
+before it. Ad-hoc and certificate signatures are both accepted; the signer is not verified.
 """
 from __future__ import annotations
 
@@ -93,6 +93,8 @@ def _verify_slice(data: memoryview, offset: int, size: int) -> str | None:
     dataoff, datasize = signature
     if dataoff + datasize > size:
         return DAMAGED
+    if dataoff + datasize != size:
+        return "the code signature does not match the file (data follows the signature)"
     blob = sl[dataoff : dataoff + datasize]
     magic, _, count = struct.unpack_from(">III", blob, 0)
     if magic != CSMAGIC_EMBEDDED_SIGNATURE:
@@ -107,22 +109,24 @@ def _verify_slice(data: memoryview, offset: int, size: int) -> str | None:
         return DAMAGED
 
     for directory in directories:
-        problem = _verify_directory(blob, directory, sl)
+        problem = _verify_directory(blob, directory, sl[:dataoff])
         if problem:
             return problem
     return None
 
 
 def _verify_directory(blob: memoryview, start: int, code: memoryview) -> str | None:
-    """Checks every code page of the slice against one CodeDirectory."""
+    """Checks that one CodeDirectory covers all of code (the slice up to its signature) and matches every page."""
     (_, _, _, _, hash_offset, _, _, slots, limit, hash_size, hash_type, _, page_log) = struct.unpack_from(
         ">IIIIIIIIIBBBB", blob, start
     )
     if hash_type not in HASHES:
         return f"unsupported hash type {hash_type}"
     algorithm, digest_size = HASHES[hash_type]
-    if limit > len(code) or not 0 < hash_size <= digest_size:
+    if not 0 < hash_size <= digest_size:
         return DAMAGED
+    if limit != len(code):
+        return "the code signature does not match the file (it does not cover everything before it)"
 
     if page_log == 0:
         page, pages = max(limit, 1), (1 if limit else 0)
@@ -138,7 +142,7 @@ def _verify_directory(blob: memoryview, start: int, code: memoryview) -> str | N
         stored = bytes(blob[stored_at : stored_at + hash_size])
         if len(stored) != hash_size:
             return DAMAGED
-        digest = hashlib.new(algorithm, code[index * page : min((index + 1) * page, limit)]).digest()
+        digest = hashlib.new(algorithm, code[index * page : (index + 1) * page]).digest()
         if digest[:hash_size] != stored:
             differing += 1
     if differing:
@@ -220,11 +224,6 @@ def scan_package(rid: str, root: str) -> tuple[list[str], list[tuple[str, str]]]
                     if applies:
                         record(rel, problem)
     return signed, problems
-
-
-def check_package(rid: str, root: str) -> list[tuple[str, str]]:
-    """Returns (relative path, problem) for every file in the package that is unsigned or does not match."""
-    return scan_package(rid, root)[1]
 
 
 def main(argv: list[str]) -> int:

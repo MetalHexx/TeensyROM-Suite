@@ -124,6 +124,9 @@ jobs:
           name: trom-ui-wwwroot
           path: src/apps/api/src/TeensyRom.Api/wwwroot
 
+      - name: Test the Mac signature checker
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: Publish ${{ matrix.rid }}
         run: bash .github/scripts/package.sh publish "$RID" "$VERSION" "$RUNNER_TEMP/publish/$RID"
 

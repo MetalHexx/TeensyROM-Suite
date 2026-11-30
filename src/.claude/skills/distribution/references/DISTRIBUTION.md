@@ -167,7 +167,7 @@ pnpm start
 **Single executable**:
 - Serves both API and frontend from port 10213
 - No external dependencies
-- Self-contained .NET runtime
+- Self-contained: each package bundles the .NET 9 runtime
 
 ---
 
@@ -197,7 +197,7 @@ GitHub Actions automates the entire release process:
 3. `update-formula` - Update Homebrew formula (no condition: runs for every tag, pre-releases included)
 4. `release` - Create GitHub Release with artifacts
 
-**`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it and runs `.github/scripts/package.sh publish` then `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
+**`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it, runs the signature checker's tests, then `.github/scripts/package.sh publish` and `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
 
 **`.github/workflows/package-test.yml`** (pull requests touching `.github/workflows/{build-packages,package-test,release}.yml`, `.github/scripts/**`, `Formula/**`, `src/apps/cli/**`, `src/apps/api/src/TeensyRom.Api/**`, `src/apps/Version.props` or `src/apps/packaging/**`, plus manual dispatch). It builds osx-arm64, osx-x64, linux-x64 and linux-arm64 and installs them without publishing, secrets or pushes:
 - `macos` (arm64 on `macos-15`, x64 on `macos-15-intel`): a fake release feed, a local Homebrew tap with the real formula rewritten by `update-formula.sh` to `file://` URLs, `brew install` by the full formula name from that local tap (Homebrew trusts it as part of the install, so there is no trust step), `package-smoke.sh` on `$(brew --prefix)/bin/trom`, then `brew test`.
@@ -205,6 +205,7 @@ GitHub Actions automates the entire release process:
 
 **Scripts** (`.github/scripts/`):
 - `package.sh publish|assemble`: builds the package layout (see `release-local`).
+- `mac_signatures.py <rid> <package-name> <dir>`: run by `assemble` on a Mac package; fails it when a checked file is unsigned or does not match its signature. Its tests are `test_mac_signatures.py`.
 - `update-formula.sh <formula> <version> <sha_arm> <sha_x64> [url_arm url_x64]`: the formula seds, portable between GNU and BSD sed; used by the release and by package-test.
 - `fake_release_feed.py <dir> <next-version> <assets…>`: writes a GitHub-shaped `releases.json` (real `sha256:` digests, `http://127.0.0.1` URLs, an older release and a draft); `--digest wrong|none` writes bad digests.
 - `package-smoke.sh <trom> <version> [release|homebrew]`: `--version`, `api start` (HTTPS listening), `/api/version` over http and over `https://localhost:<port>`, `/` as `text/html`, `ui --no-open`, `init`, `update --check` against the fake feed, `api status`, `api stop`.

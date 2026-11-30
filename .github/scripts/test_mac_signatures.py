@@ -54,17 +54,21 @@ def super_blob(code: bytes, specs) -> bytes:
     return struct.pack(">III", sut.CSMAGIC_EMBEDDED_SIGNATURE, offset, len(directories)) + index + b"".join(directories)
 
 
-def make_macho(cputype, code_size, *, signed=True, hash_type=2, page_log=12, extra_cds=(), wrong=False) -> bytes:
-    """A thin 64-bit Mach-O: header, __LINKEDIT segment, optional LC_CODE_SIGNATURE, filler, then the signature."""
+def make_macho(
+    cputype, code_size, *, signed=True, hash_type=2, page_log=12, extra_cds=(), wrong=False, code_limit=None
+) -> bytes:
+    """A thin 64-bit Mach-O: header, __LINKEDIT segment, optional LC_CODE_SIGNATURE, filler, then the signature.
+    code_limit makes the signature hash only that many leading bytes."""
     specs = [(hash_type, page_log, wrong)] + [(kind, page_log, bad) for kind, bad in extra_cds]
-    signature_size = len(super_blob(b"\0" * code_size, specs)) if signed else 0
+    covered = code_size if code_limit is None else code_limit
+    signature_size = len(super_blob(b"\0" * covered, specs)) if signed else 0
     commands = struct.pack("<II16s", 0x19, 72, b"__LINKEDIT") + b"\0" * 48
     if signed:
         commands += struct.pack("<IIII", sut.LC_CODE_SIGNATURE, 16, code_size, signature_size)
     header = struct.pack("<IIIIIIII", 0xFEEDFACF, cputype, 0, 6, 2 if signed else 1, len(commands), 0, 0)
     head = header + commands
     code = head + bytes((index * 31) % 251 for index in range(code_size - len(head)))
-    return code + super_blob(code, specs) if signed else code
+    return code + super_blob(code[:covered], specs) if signed else code
 
 
 def make_fat(slices) -> bytes:
@@ -97,7 +101,7 @@ class PackageCase(unittest.TestCase):
         self.put("api/TeensyRom.Api", make_macho(arch, 20000, signed=signed))
 
     def failures(self, rid):
-        return dict(sut.check_package(rid, self.root))
+        return dict(sut.scan_package(rid, self.root)[1])
 
 
 class CheckFileTests(PackageCase):
@@ -121,6 +125,21 @@ class CheckFileTests(PackageCase):
         data[5000] ^= 0xFF
         path = self.put("trom", bytes(data))
         self.assertIn("1 of 3 pages differ", sut.check_file(path, "arm64"))
+
+    def test_data_appended_after_the_signature_fails(self):
+        path = self.put("trom", make_macho(ARM64, 10000) + b"\0" * 100)
+        self.assertEqual(
+            sut.check_file(path, "arm64"), "the code signature does not match the file (data follows the signature)"
+        )
+
+    def test_signature_that_stops_short_of_itself_fails(self):
+        for code_limit in (0, 4096):
+            with self.subTest(code_limit=code_limit):
+                path = self.put("trom", make_macho(ARM64, 10000, code_limit=code_limit))
+                self.assertEqual(
+                    sut.check_file(path, "arm64"),
+                    "the code signature does not match the file (it does not cover everything before it)",
+                )
 
     def test_wrong_architecture_fails(self):
         path = self.put("trom", make_macho(X86_64, 10000))
@@ -157,7 +176,7 @@ class CheckPackageTests(PackageCase):
             make_fat([(X86_64, make_macho(X86_64, 8000, signed=False)), (ARM64, make_macho(ARM64, 12000))]),
         )
         self.put("cli/libe_sqlite3.dylib", make_macho(ARM64, 7000))
-        self.assertEqual(sut.check_package("osx-arm64", self.root), [])
+        self.assertEqual(self.failures("osx-arm64"), {})
 
     def test_universal_library_with_unsigned_arm64_slice_fails(self):
         self.put_programs()
@@ -170,12 +189,12 @@ class CheckPackageTests(PackageCase):
     def test_library_without_arm64_code_is_skipped(self):
         self.put_programs()
         self.put("api/libintel.dylib", make_macho(X86_64, 8000, signed=False))
-        self.assertEqual(sut.check_package("osx-arm64", self.root), [])
+        self.assertEqual(self.failures("osx-arm64"), {})
 
     def test_x64_package_skips_unsigned_libraries(self):
         self.put_programs(X86_64)
         self.put("api/libportaudio.dylib", make_macho(X86_64, 8000, signed=False))
-        self.assertEqual(sut.check_package("osx-x64", self.root), [])
+        self.assertEqual(self.failures("osx-x64"), {})
 
     def test_x64_package_fails_an_unsigned_program(self):
         self.put_programs(X86_64)
@@ -191,7 +210,7 @@ class CheckPackageTests(PackageCase):
         self.put("api/appsettings.json", b'{"a": 1}')
         self.put("api/wwwroot/main.js", b"console.log(1)")
         self.put("api/Some.class", struct.pack(">II", 0xCAFEBABE, 52) + b"\0" * 64)
-        self.assertEqual(sut.check_package("osx-arm64", self.root), [])
+        self.assertEqual(self.failures("osx-arm64"), {})
 
     def test_library_is_found_by_magic_not_extension(self):
         self.put_programs()
@@ -205,7 +224,7 @@ class CheckPackageTests(PackageCase):
             os.symlink(target, os.path.join(self.root, "api", "link.dylib"))
         except (OSError, NotImplementedError):
             self.skipTest("symlinks are not available")
-        self.assertEqual(sut.check_package("osx-arm64", self.root), [])
+        self.assertEqual(self.failures("osx-arm64"), {})
 
 
 class MainTests(PackageCase):
