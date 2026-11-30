@@ -1,0 +1,609 @@
+import { signal, type WritableSignal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NTSC_PHI2_HZ, PAL_PHI2_HZ } from '@sidablist/core';
+import type { Playable, TuneIdentity, TuneReference } from '@sidablist/tunes';
+import {
+  DeviceVideoStandard,
+  FILE_CONTENT_SERVICE,
+  StorageType,
+  type Device,
+} from '@teensyrom-nx/domain';
+import { logError, logWarn } from '@teensyrom-nx/utils';
+import { DeviceStore } from '../../device/device-store';
+import { DjStore } from '../dj-store';
+import {
+  BEAT_GRID_STORE,
+  ENGINE_LOG,
+  ENGINE_TIME,
+  MIDI_ACCESS,
+  TUNE_INSERTER,
+  TUNE_RESOLVER,
+  type MidiAccessState,
+} from '../ports';
+import type { LoadSource } from '../load-source';
+import type { SenderHealthState } from '../sender/sender-health';
+import { SenderSupervisor } from '../sender/sender-supervisor';
+import { ASID_SENDER_LINK } from '../ports';
+import {
+  fakeMidiAccess,
+  FakeSenderLink,
+  recordingPort,
+  SID_MODEL_6581,
+  WRITING_TUNE,
+  sidBytes,
+  type FakeMidiAccess,
+  type RecordingPort,
+} from '../testing/deck-runtime-fakes';
+import { FakeTime, ManualWake, RigDesk } from '../testing/dj-desk-rig';
+import { DeckHost } from './deck-host';
+import { DJ_DESK_FACTORY, type DeskPlacement } from './dj-desk';
+
+vi.mock('@teensyrom-nx/utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@teensyrom-nx/utils')>();
+  return { ...actual, logWarn: vi.fn(), logError: vi.fn(), logInfo: vi.fn() };
+});
+
+const SOURCE: LoadSource = {
+  deviceId: '1111',
+  storageType: StorageType.Sd,
+  path: '/music/tune.sid',
+  fileName: 'tune.sid',
+};
+
+const SUBTUNES = 3;
+
+/** A tune with `SUBTUNES` subtunes, whose play call writes a SID register every frame. */
+function tuneBytes(): Uint8Array {
+  const bytes = sidBytes(SID_MODEL_6581, WRITING_TUNE);
+  new DataView(bytes.buffer).setUint16(0x0e, SUBTUNES, false);
+  return bytes;
+}
+
+function referenceOf(hash: string, subtune = 1): TuneReference {
+  return {
+    identity: { sidHash: hash, subtune },
+    title: `Tune ${hash}`,
+    author: 'Author',
+    released: '2024',
+    subtuneCount: SUBTUNES,
+    byteLength: tuneBytes().length,
+  };
+}
+
+function playableOf(identity: TuneIdentity): Playable {
+  return {
+    reference: referenceOf(identity.sidHash, identity.subtune),
+    bytes: tuneBytes(),
+    index: {
+      loopStartFrame: null,
+      loopPeriodFrames: null,
+      endedAtFrame: null,
+      beatGrid: null,
+      tonic: null,
+      mode: null,
+      camelot: null,
+    },
+  } as unknown as Playable;
+}
+
+const PORT_NAME = { id: 'port-1', name: 'TeensyROM-1111', manufacturer: 'Acme' };
+
+function device(videoStandard?: DeviceVideoStandard): Device {
+  return { deviceId: '1111', name: 'TR-1111', videoStandard } as Device;
+}
+
+describe('DeckHost', () => {
+  let store: InstanceType<typeof DjStore>;
+  let host: DeckHost;
+  let midi: FakeMidiAccess;
+  let senderState: WritableSignal<SenderHealthState>;
+  let devices: WritableSignal<Device[]>;
+  let port: RecordingPort;
+  let desk: RigDesk | null;
+  let factory: ReturnType<typeof vi.fn>;
+  let time: FakeTime;
+  let wake: ManualWake;
+  let log: { warn: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let resolve: ReturnType<typeof vi.fn>;
+  let insert: ReturnType<typeof vi.fn>;
+  let hashOfNextDrop: string;
+
+  function configure(options: { access?: MidiAccessState; sender?: SenderHealthState } = {}): void {
+    TestBed.resetTestingModule();
+    desk = null;
+    hashOfNextDrop = 'hash-a';
+    time = new FakeTime();
+    wake = new ManualWake();
+    log = { warn: vi.fn(), error: vi.fn() };
+    port = recordingPort('port-1');
+    midi = fakeMidiAccess((id) => (id === 'port-1' ? port : null), [PORT_NAME]);
+    midi.accessState.set(options.access ?? 'granted');
+    senderState = signal<SenderHealthState>(options.sender ?? 'unavailable');
+    devices = signal<Device[]>([device()]);
+    resolve = vi.fn(async (identity: TuneIdentity) => playableOf(identity));
+    insert = vi.fn(async () => referenceOf(hashOfNextDrop));
+    factory = vi.fn(
+      (placement: DeskPlacement, fetchTune: (tune: string) => Promise<Uint8Array>) => {
+        desk = new RigDesk(
+          placement,
+          { time, wake, log, portFor: (id) => midi.outputPortFor(id) },
+          fetchTune
+        );
+        return desk;
+      }
+    );
+
+    TestBed.configureTestingModule({
+      providers: [
+        DeckHost,
+        DjStore,
+        { provide: MIDI_ACCESS, useValue: midi },
+        { provide: SenderSupervisor, useValue: { state: senderState } },
+        { provide: ASID_SENDER_LINK, useValue: new FakeSenderLink() },
+        { provide: DeviceStore, useValue: { devices } },
+        { provide: ENGINE_TIME, useValue: time },
+        { provide: ENGINE_LOG, useValue: log },
+        { provide: DJ_DESK_FACTORY, useValue: factory },
+        {
+          provide: FILE_CONTENT_SERVICE,
+          useValue: {
+            getFileContent: vi.fn(() =>
+              of({ bytes: tuneBytes().buffer, byteLength: 0, fileName: 'tune.sid' })
+            ),
+          },
+        },
+        { provide: TUNE_INSERTER, useValue: { insert } },
+        { provide: TUNE_RESOLVER, useValue: { resolve } },
+        { provide: BEAT_GRID_STORE, useValue: { load: vi.fn(async () => null), save: vi.fn() } },
+      ],
+    });
+    store = TestBed.inject(DjStore);
+    host = TestBed.inject(DeckHost);
+  }
+
+  /** Starts the host and lets the placement and the desk it makes settle. */
+  function start(): RigDesk {
+    host.start();
+    for (let pass = 0; pass < 3; pass++) {
+      TestBed.flushEffects();
+    }
+    if (desk === null) {
+      throw new Error('the host made no desk');
+    }
+    return desk;
+  }
+
+  function settleEffects(): void {
+    for (let pass = 0; pass < 3; pass++) {
+      TestBed.flushEffects();
+    }
+  }
+
+  /** Lets promises settle, then runs the package's wake for `ms` of fake time in 5 ms steps. */
+  async function run(ms: number): Promise<void> {
+    await flush();
+    for (let elapsed = 0; elapsed < ms; elapsed += 5) {
+      time.ms += 5;
+      wake.fire();
+      await flush();
+    }
+  }
+
+  async function flush(): Promise<void> {
+    await new Promise((done) => setTimeout(done, 0));
+  }
+
+  /** The latest output the desk was given for `deck`. */
+  function lastOutput(deck: string) {
+    return desk?.outputs.filter((output) => output.deck === deck).at(-1)?.request;
+  }
+
+  async function playTune(): Promise<RigDesk> {
+    const started = start();
+    await host.load('A', SOURCE);
+    await run(200);
+    return started;
+  }
+
+  beforeEach(() => {
+    configure();
+  });
+
+  afterEach(() => {
+    TestBed.inject(DeckHost).ngOnDestroy();
+    vi.mocked(logWarn).mockClear();
+    vi.mocked(logError).mockClear();
+  });
+
+  describe('starting', () => {
+    it('adds decks A and B and asks for their pictures', () => {
+      const started = start();
+
+      expect(started.commandsOf('add-deck').map((c) => c.deck)).toEqual(['A', 'B']);
+      expect(started.commandsOf('describe').map((c) => c.deck)).toEqual(['A', 'B']);
+      expect(new Set(started.reportsOf('picture').map((p) => p.deck))).toEqual(new Set(['A', 'B']));
+    });
+
+    it.each<[SenderHealthState, DeskPlacement]>([
+      ['up', 'sender'],
+      ['unavailable', 'in-process'],
+      ['off', 'in-process'],
+    ])('makes the desk for the placement the sender state %s gives', (state, expected) => {
+      configure({ sender: state });
+      start();
+
+      expect(factory).toHaveBeenCalledOnce();
+      expect(factory.mock.calls[0][0]).toBe(expected);
+    });
+
+    it('makes no desk until MIDI has been granted or refused', () => {
+      configure({ access: 'requesting' });
+      host.start();
+      settleEffects();
+      expect(factory).not.toHaveBeenCalled();
+
+      midi.accessState.set('denied');
+      settleEffects();
+
+      expect(factory.mock.calls[0][0]).toBe('in-process');
+    });
+  });
+
+  describe('loading a tune', () => {
+    it('sends one load command and shows the tune playing once the package reports it loaded', async () => {
+      const started = start();
+
+      const loading = host.load('A', SOURCE);
+      expect(store.decks().A.status).toBe('loading');
+      await loading;
+      expect(started.commandsOf('load')).toHaveLength(1);
+      expect(started.commandsOf('load')[0]).toMatchObject({
+        deck: 'A',
+        tune: 'hash-a',
+        subtune: 1,
+        ends: 'playing',
+      });
+      expect(store.decks().A.status).toBe('loading');
+
+      await run(200);
+
+      expect(store.decks().A.status).toBe('playing');
+      expect(store.decks().A.loaded?.identity.sidHash).toBe('hash-a');
+      expect(store.decks().A.subtuneCount).toBe(SUBTUNES);
+      expect(store.decks().A.busy).toBe(false);
+    });
+
+    it('shows a failed load as failed, with the reason', async () => {
+      start();
+      insert.mockRejectedValueOnce(new Error('not a SID file'));
+
+      await host.load('A', SOURCE);
+
+      expect(store.decks().A.status).toBe('failed');
+      expect(store.decks().A.error).toBe('not a SID file');
+      expect(store.decks().A.busy).toBe(false);
+      expect(desk?.commandsOf('load')).toHaveLength(0);
+    });
+
+    it('shows a load the package could not make as failed', async () => {
+      const started = start();
+      resolve.mockImplementationOnce(async (identity: TuneIdentity) => ({
+        ...playableOf(identity),
+        bytes: Uint8Array.of(1, 2, 3),
+      }));
+
+      await host.load('A', SOURCE);
+      await run(50);
+
+      expect(started.reportsOf('load-failed')).toHaveLength(1);
+      expect(store.decks().A.status).toBe('failed');
+    });
+
+    it('lets a newer load overtake one still waiting, keeping only the newer one', async () => {
+      const started = start();
+      let release: (playable: Playable) => void = () => undefined;
+      resolve.mockImplementationOnce(() => new Promise<Playable>((done) => (release = done)));
+      const first = host.load('A', SOURCE);
+      await flush();
+
+      hashOfNextDrop = 'hash-b';
+      await host.load('A', { ...SOURCE, path: '/music/other.sid' });
+      release(playableOf({ sidHash: 'hash-a', subtune: 1 }));
+      await first;
+      await run(200);
+
+      expect(started.commandsOf('load').map((c) => c.tune)).toEqual(['hash-b']);
+      expect(store.decks().A.loaded?.identity.sidHash).toBe('hash-b');
+      expect(store.decks().A.status).toBe('playing');
+    });
+
+    it('carries the panel, the mutes, the kept speed and the grid the deck has', async () => {
+      const started = start();
+      const loading = host.load('A', SOURCE);
+      store.setDeckPanel({ slot: 'A', patch: { cutoff: 25 } });
+      store.setDeckEngineControls({
+        slot: 'A',
+        speed: 1.2,
+        faderSpeed: 1.2,
+        nudging: false,
+        nudgeHeld: { up: false, down: false },
+        varispeed: false,
+        voices: [
+          { muted: true, held: false },
+          { muted: false, held: false },
+          { muted: false, held: false },
+        ],
+      });
+      await loading;
+
+      const [load] = started.commandsOf('load');
+      expect(load.speed).toBe(1.2);
+      expect(load.settings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ value: 25 }),
+          expect.objectContaining({ value: 1 }),
+        ])
+      );
+    });
+  });
+
+  describe('before the placement is decided', () => {
+    beforeEach(() => {
+      configure({ access: 'requesting' });
+      host.start();
+      settleEffects();
+    });
+
+    it('holds the load until the desk exists, and shows it loading meanwhile', async () => {
+      await host.load('A', SOURCE);
+      expect(store.decks().A.status).toBe('loading');
+      expect(factory).not.toHaveBeenCalled();
+
+      midi.accessState.set('granted');
+      settleEffects();
+
+      expect(desk?.commandsOf('load')).toHaveLength(1);
+      await run(200);
+      expect(store.decks().A.status).toBe('playing');
+    });
+
+    it('holds only the latest load request of a deck', async () => {
+      await host.load('A', SOURCE);
+      hashOfNextDrop = 'hash-b';
+      await host.load('A', { ...SOURCE, path: '/music/other.sid' });
+
+      midi.accessState.set('granted');
+      settleEffects();
+
+      expect(desk?.commandsOf('load').map((c) => c.tune)).toEqual(['hash-b']);
+    });
+
+    it('drops a press and logs it', () => {
+      expect(host.play('A')).toBe(false);
+
+      midi.accessState.set('granted');
+      settleEffects();
+
+      expect(logWarn).toHaveBeenCalledWith(expect.stringContaining('play'));
+      expect(desk?.commandsOf('play')).toHaveLength(0);
+    });
+
+    it('holds the latest output of a deck and sends it with the desk', () => {
+      store.setBinding({
+        slot: 'A',
+        binding: {
+          device: { id: '1111', name: 'TR-1111' },
+          portId: 'port-1',
+          present: true,
+          error: null,
+        },
+      });
+      settleEffects();
+
+      midi.accessState.set('granted');
+      settleEffects();
+
+      expect(lastOutput('A')?.cartridge).toEqual({ portId: 'port-1', token: '1111' });
+    });
+  });
+
+  describe('transport', () => {
+    it('plays, pauses and stops a loaded deck, stamping each press', async () => {
+      const started = await playTune();
+
+      host.pause('A', 1234);
+      await run(50);
+      expect(store.decks().A.status).toBe('paused');
+
+      host.play('A');
+      await run(50);
+      expect(store.decks().A.status).toBe('playing');
+
+      host.stop('A');
+      await run(50);
+      expect(store.decks().A.status).toBe('stopped');
+
+      expect(started.commandsOf('pause')[0].pressedAtMs).toBe(1234);
+      expect(started.commandsOf('play')[0].pressedAtMs).toBeTypeOf('number');
+    });
+
+    it('seeks to a share of the tune length', async () => {
+      const started = await playTune();
+      store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+
+      host.seek('A', 25);
+
+      expect(started.commandsOf('seek')[0].frame).toBe(500);
+    });
+
+    it('refuses a seek while the tune length is not known', () => {
+      const started = start();
+
+      expect(host.seek('A', 50)).toBe(false);
+      expect(started.commandsOf('seek')).toHaveLength(0);
+    });
+
+    it('switches subtune as a load of the same tune, ending as the deck stood', async () => {
+      const started = await playTune();
+
+      await host.nextSubtune('A');
+      await run(100);
+
+      const loads = started.commandsOf('load');
+      expect(loads.map((c) => [c.tune, c.subtune, c.ends])).toEqual([
+        ['hash-a', 1, 'playing'],
+        ['hash-a', 2, 'playing'],
+      ]);
+      expect(store.decks().A.subtune).toBe(2);
+    });
+
+    it('holds a paused deck at the start of the new subtune', async () => {
+      const started = await playTune();
+      host.pause('A');
+      await run(50);
+
+      await host.selectSubtune('A', 3);
+      await run(100);
+
+      expect(started.commandsOf('load').at(-1)).toMatchObject({ subtune: 3, ends: 'paused' });
+      expect(store.decks().A.status).toBe('paused');
+    });
+
+    it('logs the package refusing a press', async () => {
+      start();
+
+      host.play('A');
+
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('refused play'));
+    });
+  });
+
+  describe('outputs', () => {
+    function bind(present = true): void {
+      store.setBinding({
+        slot: 'A',
+        binding: {
+          device: { id: '1111', name: 'TR-1111' },
+          portId: present ? 'port-1' : null,
+          present,
+          error: null,
+        },
+      });
+      settleEffects();
+    }
+
+    it('points a deck at the cartridge bound to it, with the saved lookahead', () => {
+      start();
+
+      bind();
+
+      expect(lastOutput('A')).toEqual({
+        cartridge: { portId: 'port-1', token: '1111' },
+        lookaheadMs: 15,
+        targetClockHz: null,
+      });
+    });
+
+    it('gives a deck no cartridge until a port exists', () => {
+      const started = start();
+
+      expect(
+        started.outputs.filter((o) => o.deck === 'A').every((o) => o.request.cartridge === null)
+      ).toBe(true);
+    });
+
+    it.each([
+      [DeviceVideoStandard.Pal, PAL_PHI2_HZ],
+      [DeviceVideoStandard.Ntsc, NTSC_PHI2_HZ],
+    ])('plays to the clock of a %s machine', (standard, hz) => {
+      start();
+      devices.set([device(standard)]);
+      bind();
+
+      expect(lastOutput('A')?.targetClockHz).toBe(hz);
+    });
+
+    it('moves the output to a new lookahead and keeps the cartridge', () => {
+      start();
+      bind();
+
+      store.setSendSettings({ lookaheadMs: 30 });
+      settleEffects();
+
+      expect(lastOutput('A')).toMatchObject({
+        cartridge: { portId: 'port-1' },
+        lookaheadMs: 30,
+      });
+    });
+
+    it('sends nothing when an output has not changed', () => {
+      const started = start();
+      bind();
+      const count = started.outputs.length;
+
+      store.setSendSettings({ lookaheadMs: 15 });
+      bind();
+
+      expect(started.outputs).toHaveLength(count);
+    });
+
+    it('takes the cartridge off while its port is absent, and names it again when it returns', async () => {
+      const started = await playTune();
+      bind();
+      const sink = started.sinks.get('A')?.sink;
+
+      bind(false);
+      expect(lastOutput('A')?.cartridge).toBeNull();
+
+      bind(true);
+      expect(lastOutput('A')?.cartridge).toEqual({ portId: 'port-1', token: '1111' });
+      expect(started.sinks.get('A')?.sink).not.toBe(sink);
+    });
+
+    it('shows the deck name on its cartridge display', () => {
+      const started = start();
+      bind();
+
+      host.identify('A');
+
+      expect(started.texts).toEqual([{ deck: 'A', text: 'DECK A' }]);
+    });
+  });
+
+  describe('reports', () => {
+    it('keeps a fault in a listener from reaching the package', async () => {
+      start();
+      host.onReport(() => {
+        throw new Error('listener broke');
+      });
+
+      expect(() => desk?.send({ kind: 'describe', deck: 'A' })).not.toThrow();
+
+      expect(logError).toHaveBeenCalledWith(expect.stringContaining('listener broke'));
+    });
+
+    it('keeps the latest update of a playing deck in place, out of the store', async () => {
+      await playTune();
+
+      const first = host.latestUpdate('A');
+      await run(50);
+
+      expect(first).not.toBeNull();
+      expect(host.latestUpdate('A')).toBe(first);
+      expect(first?.streamFrame).toBeGreaterThan(0);
+    });
+
+    it('hands every report to a listener once the store has taken it', async () => {
+      const kinds: string[] = [];
+      start();
+      host.onReport((report) => kinds.push(report.kind));
+
+      await host.load('A', SOURCE);
+      await run(100);
+
+      expect(kinds).toEqual(expect.arrayContaining(['picture', 'update', 'loaded']));
+    });
+  });
+});

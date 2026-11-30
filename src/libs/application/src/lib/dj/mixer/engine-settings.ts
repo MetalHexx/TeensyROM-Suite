@@ -2,14 +2,14 @@ import type { JumpSettings, SidField } from '@sidablist/core';
 import type { DeckPanelState, PanelFilterMode, PanelWaveform, SwitchLock } from '../dj-store';
 import { voicePitchMultiplier } from './pitch';
 
-const WAVEFORM_BITS: Record<PanelWaveform, number> = {
+export const WAVEFORM_BITS: Record<PanelWaveform, number> = {
   triangle: 1,
   sawtooth: 2,
   pulse: 4,
   noise: 8,
 };
 
-const FILTER_TYPE_BITS: Record<PanelFilterMode, number> = {
+export const FILTER_TYPE_BITS: Record<PanelFilterMode, number> = {
   'low-pass': 1,
   'band-pass': 2,
   'high-pass': 4,

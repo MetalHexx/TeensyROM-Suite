@@ -5,6 +5,8 @@ export * from './midi/midi-access.service';
 export * from './midi/midi-input.service';
 export * from './sender/asid-sender-link.service';
 export * from './clock/deck-tick-clock';
+export * from './desk/in-process-desk';
+export * from './desk/sender-desk';
 export * from './analysis/worker-analysis-scanner';
 export * from './analysis/worker-tune-indexer';
 export * from './providers';
