@@ -42,21 +42,7 @@ frame clock (sender path: the sender's wake; mixer path: a silent ScriptProcesso
   when the timing helper's hidden frame sends, and `MIXER_SCHEDULE_AHEAD_MS`, **0** on today's sending
   from the mixer page): stamps each frame ahead so Chrome sends it on the grid. On the mixer path 0 / 12 / 20
   sounded alike and 0 adds no delay; the sender path needs 15 to hold its grid.
-- **Two tick sources** (`DeckTickClock`, `infrastructure/.../dj/clock/deck-tick-clock.ts`; one per deck, `djBench.report()` → `tick.source`).
-  On the **sender path** the clock asks the sender's loop to wake it at the next frame's due time plus
-  ε (0.3 ms, so the wake never lands just before the frame) and renders from the wake, so a frame is
-  made within a fraction of a millisecond of when it is due. Each wake **asks for the next one first,
-  then renders**, so a render that throws cannot end the chain; a wake that finds no frame due counts as
-  `early` and asks again for the same time. On the **mixer path** (and on a fallback or the `i` flip) the
-  silent audio graph above ticks the deck, crediting measured time. The switch happens in
-  `SenderSupervisor.routeTo`'s one synchronous step with the path, keeps the frame count and the time
-  owed, and starts the audio graph without a fresh click (it relies on the page's earlier activation; a
-  `resume()` still pending after 1 s logs a warning that the audio clock waits for a click).
-  The **guard** is the backstop tick: on the link's 250 ms beat, a sender-source clock whose last handled
-  wake is older than max(100 ms, 3 × interval) renders the frames that fell due and re-arms, on every such
-  beat (`tick.wake.guardRearms`), and logs once per silent stretch, so each deck keeps real time through a
-  hung sender until the health machine falls back. A wake that is not the armed one (after a stop, a
-  switch, a newer play or a speed change) is dropped.
+- **Who ticks the decks.** The decks live in the DJ package, placed once by `DeckPlacement` (`djBench.report()` → `tick.source` is the placement, `'sender'` or `'audio'`). On the **sender** the package's own tick runs inside the sender page, woken by the sender's alarm worker through `Waiter`; the page asks for no wakes and ticks nothing. A sender failure silences the cartridges through the page's MIDI and `DeckHost` rebuilds the decks in a new sender desk when it is back. Off the sender, the page's own desk ticks from the silent audio graph above.
 - **Frame clock bursts** (audio source). 10.7 ms callback pairs against a 9.975 ms play call (2× PAL) put a frame
   pair on the same instant now and then at 0 (≈3.8% on InSID3 Out). Stamping ahead fixes the grid;
   it did not remove the pop.
@@ -64,8 +50,8 @@ frame clock (sender path: the sender's wake; mixer path: a silent ScriptProcesso
   on the mixer, 0.17 on the POC). One paint frame per ~30 ms carrying both painters and both decks is
   the cheapest shape; a frame that changes nothing is ~0.45 ms.
 
-Key files (teensyrom-web `src/libs/application/src/lib/dj/`; the clock is in `src/libs/infrastructure/src/lib/dj/clock/`): `deck-runtime.ts` (schedule-ahead,
-port façade, delivery probes), `sender/` (the send route, the sender's health machine and supervisor),
+Key files (teensyrom-web `src/libs/application/src/lib/dj/`): `host/deck-host.ts` and `host/deck-rebuild.ts` (the thin host, and the rebuild after a sender failure),
+`sender/` (the lookahead constants, the sender's health machine and supervisor),
 `bench/sender-bench.ts` (the sender's keys and readings), `deck.service.ts` (`watchPositions`), `live-paint-pacer.ts`,
 `live-paint-clock.ts`, `playhead-painter.ts`, `sid-panel-painter.ts`, `bench/deck-bench.ts`,
 `bench/delivery-probe.ts`; `../with-devtools.ts` (DevTools gated to dev). sidablist:

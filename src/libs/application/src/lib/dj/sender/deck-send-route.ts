@@ -1,8 +1,6 @@
-import { Injectable, inject, signal, type Signal } from '@angular/core';
 import { MAX_DECK_LOOKAHEAD_MS, MIN_DECK_LOOKAHEAD_MS } from '@teensyrom-nx/asid-sender-protocol';
 import { milliseconds } from '@sidablist/core';
 import type { Milliseconds } from '@sidablist/core';
-import { ASID_SENDER_LINK } from '../ports';
 
 /** Where the decks' packets go: `'mixer'` is today's sending, from the mixer page's own MIDI
  *  access; `'sender'` is the timing helper's hidden frame. */
@@ -69,56 +67,4 @@ export function clampLookaheadMs(ms: number): number {
     return SENDER_SCHEDULE_AHEAD_MS;
   }
   return Math.min(SENDER_LOOKAHEAD_CEILING_MS, Math.max(SENDER_LOOKAHEAD_FLOOR_MS, Math.round(ms)));
-}
-
-/**
- * Which way the decks' packets go and at what lookahead, plus the cartridges the timing helper
- * lists. Nothing the app runs reads it any more: the decks live in the DJ package, which
- * `DeckPlacement` places once, and the supervisor no longer moves them. With no `ASID_SENDER_LINK`
- * provided the path never leaves `'mixer'`.
- */
-@Injectable({ providedIn: 'root' })
-export class DeckSendRoute {
-  private readonly link = inject(ASID_SENDER_LINK, { optional: true });
-  private readonly currentPath = signal<SendPath>('mixer');
-  private readonly lookaheads: Record<SendPath, Milliseconds> = {
-    mixer: MIXER_SCHEDULE_AHEAD_MS,
-    sender: SENDER_SCHEDULE_AHEAD_MS,
-  };
-  private senderTokens: ReadonlySet<string> = new Set();
-
-  readonly path: Signal<SendPath> = this.currentPath.asReadonly();
-
-  lookaheadFor(path: SendPath): Milliseconds {
-    return this.lookaheads[path];
-  }
-
-  /** Replaces one path's lookahead until the page reloads; the decks take it up the next time they
-   *  are routed onto that path. The dev bench's `lookahead` sets the live path's value here. */
-  setLookahead(path: SendPath, ms: Milliseconds): void {
-    this.lookaheads[path] = ms;
-  }
-
-  /** Switches the path. Does nothing with no link provided: there is no other path to take. */
-  setPath(path: SendPath): void {
-    if (this.link !== null) {
-      this.currentPath.set(path);
-    }
-  }
-
-  /** Replaces the cartridges the sender lists and returns the set it replaced. */
-  setSenderTokens(tokens: readonly string[]): ReadonlySet<string> {
-    const previous = this.senderTokens;
-    this.senderTokens = new Set(tokens);
-    return previous;
-  }
-
-  isListedBySender(token: string): boolean {
-    return this.senderTokens.has(token);
-  }
-
-  /** Hands a packet to the link; a no-op with no link provided. */
-  sendToSender(token: string, bytes: Uint8Array, dueAtMs?: number): void {
-    this.link?.send(token, bytes, dueAtMs);
-  }
 }
