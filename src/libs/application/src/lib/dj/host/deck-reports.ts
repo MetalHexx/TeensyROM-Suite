@@ -286,7 +286,8 @@ export class DeckReports {
   }
 
   /** Lands what `picture` differs from the store by: the deck's own fields in one write, its loop
-   *  state in another. */
+   *  state in another. The store's playhead is sampled when the status changes and when a hand
+   *  lets go: a hand moves a paused deck, whose updates the painters stop reading with it. */
   private mirror(slot: Slot, picture: DeckPicture): void {
     const deck = this.store.decks()[slot];
     const patch: DeckPicturePatch = {};
@@ -359,7 +360,7 @@ export class DeckReports {
     if (Object.keys(patch).length > 0) {
       this.store.setDeckPicture({ slot, patch });
     }
-    if (patch.status !== undefined) {
+    if (patch.status !== undefined || patch.varispeed === false) {
       this.store.samplePosition({ slot, positionFrames: this.positionWhen(slot, status) });
     }
     this.mirrorLoops(slot, picture);

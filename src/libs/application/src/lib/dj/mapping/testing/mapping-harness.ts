@@ -1,4 +1,4 @@
-import { signal, type WritableSignal } from '@angular/core';
+import { signal, type Provider, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { InMemorySetStore, InMemoryTuneMemoryStore, createRow, createSet } from '@sidablist/tunes';
@@ -100,7 +100,10 @@ export interface MappingHarness {
  * service and the tune sources — and a fake host in place of the DJ package: a spec asserts on what
  * reaches it. `DeckBindings` is the one non-port fake: nothing here binds a cartridge.
  */
-export function setUpMappingHarness(settings: MidiSettingsRecord = EMPTY_SETTINGS): MappingHarness {
+export function setUpMappingHarness(
+  settings: MidiSettingsRecord = EMPTY_SETTINGS,
+  providers: Provider[] = []
+): MappingHarness {
   const repository = {
     load: vi.fn().mockResolvedValue(settings),
     save: vi.fn().mockResolvedValue(undefined),
@@ -145,6 +148,7 @@ export function setUpMappingHarness(settings: MidiSettingsRecord = EMPTY_SETTING
         useValue: { load: vi.fn().mockResolvedValue(null), save: vi.fn().mockResolvedValue(undefined) },
       },
       { provide: DeviceStore, useValue: { usableDevices: signal<Device[]>([]) } },
+      ...providers,
     ],
   });
 

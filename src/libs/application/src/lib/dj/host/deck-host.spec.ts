@@ -470,9 +470,9 @@ describe('DeckHost', () => {
   });
 
   describe('requests and observers', () => {
-    it('sends a request to the desk as it is, and drops it with a warning while there is none', () => {
+    it('sends a request to the desk as it is, and drops it without a warning while there is none', () => {
       expect(host.request({ kind: 'describe', deck: 'A' })).toBe(false);
-      expect(logWarn).toHaveBeenCalled();
+      expect(logWarn).not.toHaveBeenCalled();
 
       const started = start();
       expect(host.request({ kind: 'keep-deliveries', deck: 'A', capacity: 64 })).toBe(true);
@@ -767,6 +767,23 @@ describe('DeckHost', () => {
       expect(first).not.toBeNull();
       expect(host.latestUpdate('A')).toBe(first);
       expect(first?.streamFrame).toBeGreaterThan(0);
+    });
+
+    it('lets a listener leave while it is called without skipping the next one', () => {
+      start();
+      const seen: string[] = [];
+      const leave = host.onReport(() => {
+        seen.push('first');
+        leave();
+      });
+      host.onReport(() => seen.push('second'));
+
+      desk?.send({ kind: 'describe', deck: 'A' });
+      desk?.send({ kind: 'describe', deck: 'A' });
+
+      expect(seen.slice(0, 2)).toEqual(['first', 'second']);
+      expect(seen.filter((entry) => entry === 'first')).toHaveLength(1);
+      expect(seen.filter((entry) => entry === 'second').length).toBeGreaterThan(1);
     });
 
     it('hands every report to a listener once the store has taken it', async () => {

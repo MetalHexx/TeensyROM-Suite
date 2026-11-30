@@ -100,6 +100,25 @@ describe('DeckHandHost', () => {
     expect(deck().status).toBe('playing');
   });
 
+  it('leaves the store at the playhead a hand let go of on a paused deck', async () => {
+    fixture.host.pause('A');
+    await fixture.run(60);
+    expect(deck().status).toBe('paused');
+    const pausedAt = fixture.store.positions().A;
+
+    strip(PITCH_BEND_CENTRE + 100);
+    await fixture.run(20);
+    strip(PITCH_BEND_CENTRE + 100 + 8000);
+    await fixture.run(60);
+    strip(PITCH_BEND_CENTRE);
+    await fixture.run(2000);
+
+    const held = fixture.host.latestUpdate('A')?.position ?? 0;
+    expect(deck()).toMatchObject({ status: 'paused', varispeed: false });
+    expect(held).not.toBe(pausedAt);
+    expect(fixture.store.positions().A).toBe(held);
+  });
+
   it('lifts a finger whose strip went away', () => {
     strip(PITCH_BEND_CENTRE + 1000);
 
