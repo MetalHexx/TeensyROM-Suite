@@ -20,8 +20,13 @@ import type { ReleaseQueue } from './release-queue';
 
 const CHIP_INDEX = 0;
 
+/** The packets that open a run on a cartridge, in order: the chip's type, then start. */
+export function buildBeginPackets(chipModel: SidModel): Uint8Array[] {
+  return [buildSidTypePacket(CHIP_INDEX, chipModel === 'mos8580'), buildStartPacket()];
+}
+
 export interface HeldAsidSinkDeps {
-  /** Unique per sink, e.g. `${deck}@${token ?? 'none'}`. */
+  /** Unique per sink, e.g. `${deck}@${token ?? ''}`. */
   readonly lane: string;
   /** The one cartridge this sink plays to, fixed for its life; null sends nowhere. */
   readonly token: string | null;
@@ -89,8 +94,9 @@ export function createHeldAsidSink(deps: HeldAsidSinkDeps): SidSink {
       if (token !== null) {
         queue.resetLane(lane);
       }
-      enqueue(buildSidTypePacket(CHIP_INDEX, chipModel === 'mos8580'), null);
-      enqueue(buildStartPacket(), null);
+      for (const bytes of buildBeginPackets(chipModel)) {
+        enqueue(bytes, null);
+      }
       deps.onBegin?.(chipModel);
     },
 
