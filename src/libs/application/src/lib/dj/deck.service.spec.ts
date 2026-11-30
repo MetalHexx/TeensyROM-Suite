@@ -1,14 +1,23 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { SETTING } from '@sidablist/dj';
 import type { DeckPicture, DeckUpdate } from '@sidablist/dj';
 import type { Playable, TuneReference } from '@sidablist/tunes';
 import { StorageType } from '@teensyrom-nx/domain';
 import { HOME_DECK_PANEL, MAX_LIVE_LOOP_BEATS } from './dj-store';
+import { LIVE_PAINT_CLOCK } from './live-paint-clock';
 import { encodeRowSettings } from './loops/row-settings-codec';
-import { setUpMappingHarness, type MappingHarness } from './mapping/testing/mapping-harness';
+import {
+  EMPTY_SETTINGS,
+  setUpMappingHarness,
+  type MappingHarness,
+} from './mapping/testing/mapping-harness';
+import { PlayheadPainter } from './playhead-painter';
 import { DjSets } from './sets/dj-sets';
+import { SidPanelPainter } from './sid-panel-painter';
+import { SidWaveFeed } from './sid-wave-feed';
 import type { LoadSource } from './load-source';
+import type { Slot } from './slot';
 
 vi.mock('@teensyrom-nx/utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@teensyrom-nx/utils')>();
@@ -350,5 +359,276 @@ describe('DeckService', () => {
       expect(h.deckService.hand('A')).toBe(h.deckService.hand('A'));
       expect(h.deckService.hand('A')).not.toBe(h.deckService.hand('B'));
     });
+  });
+});
+
+describe('DeckService paint loop', () => {
+  let h: MappingHarness;
+  let pending: Map<number, FrameRequestCallback>;
+  let nextFrameId: number;
+  let loopNowMs: number;
+  let hidden = false;
+  let panelSpy: MockInstance<SidPanelPainter['paint']>;
+  let playheadSpy: MockInstance<PlayheadPainter['paint']>;
+  let waveSpy: MockInstance<SidWaveFeed['paint']>;
+
+  const paintsOf = (spy: MockInstance<(slot: Slot) => void>, slot: Slot): number =>
+    spy.mock.calls.filter(([painted]) => painted === slot).length;
+
+  function setPosition(slot: Slot, position: number, slipPosition: number | null = null): void {
+    h.host.updates[slot] = {
+      kind: 'update',
+      deck: slot,
+      streamFrame: 0,
+      dueAtMs: 0,
+      intervalUs: 20000,
+      position,
+      lapProgress: null,
+      slipPosition,
+    };
+  }
+
+  function putOn(slot: Slot, status: 'playing' | 'paused'): void {
+    h.makeShapeable(slot);
+    h.djStore.setDeckStatus({ slot, status });
+    TestBed.flushEffects();
+  }
+
+  /** The time of the `n`th frame of a 60 Hz display. */
+  const frameAt = (n: number): number => 1000 + (n * 1000) / 60;
+
+  /** Runs the callbacks that are due now as the `n`th frame of a 60 Hz display, with the loop's
+   *  clock at that frame's time; any a callback schedules wait for the next call. */
+  function runFrame(n = 0): void {
+    loopNowMs = frameAt(n);
+    const due = [...pending.values()];
+    pending.clear();
+    for (const callback of due) {
+      callback(frameAt(n));
+    }
+  }
+
+  function setHidden(value: boolean): void {
+    hidden = value;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  /** Lets the loop's sleep between frames run out, so it asks for its next frame. */
+  const wake = (): void => void vi.runOnlyPendingTimers();
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    pending = new Map();
+    nextFrameId = 1;
+    loopNowMs = 0;
+    hidden = false;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback): number => {
+      pending.set(nextFrameId, callback);
+      return nextFrameId++;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      pending.delete(id);
+    });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+
+    h = setUpMappingHarness(EMPTY_SETTINGS, [
+      { provide: LIVE_PAINT_CLOCK, useValue: () => loopNowMs },
+    ]);
+    panelSpy = vi.spyOn(TestBed.inject(SidPanelPainter), 'paint');
+    playheadSpy = vi.spyOn(TestBed.inject(PlayheadPainter), 'paint');
+    waveSpy = vi.spyOn(TestBed.inject(SidWaveFeed), 'paint');
+    setPosition('A', 5);
+    putOn('A', 'playing');
+    panelSpy.mockClear();
+    playheadSpy.mockClear();
+    waveSpy.mockClear();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete (document as { hidden?: boolean }).hidden;
+  });
+
+  it('paints only when the latest update’s position moved, and always comes back for another frame', () => {
+    runFrame(0);
+    expect(paintsOf(panelSpy, 'A')).toBe(1);
+    wake();
+    expect(pending.size).toBe(1);
+
+    runFrame(2);
+    expect(paintsOf(panelSpy, 'A')).toBe(1);
+    wake();
+    expect(pending.size).toBe(1);
+
+    setPosition('A', 6);
+    runFrame(4);
+    expect(paintsOf(panelSpy, 'A')).toBe(2);
+    expect(paintsOf(playheadSpy, 'A')).toBe(2);
+  });
+
+  it('feeds the waveforms on every due frame of a moving deck, even when the position did not move', () => {
+    runFrame(0);
+    wake();
+    runFrame(2);
+    wake();
+    runFrame(4);
+
+    expect(paintsOf(panelSpy, 'A')).toBe(1);
+    expect(paintsOf(waveSpy, 'A')).toBe(3);
+  });
+
+  it('moves the slip’s second playhead on frames where the position did not move, and hides it when the departure ends', () => {
+    h.djStore.setDeckPicture({ slot: 'A', patch: { lengthFrames: 1000 } });
+    const setLiveReturnPosition = vi.fn();
+    const unused = vi.fn();
+    TestBed.inject(PlayheadPainter).attach('A', {
+      transport: {
+        setLivePosition: unused,
+        setLiveReturnPosition,
+        setLiveElapsed: unused,
+        setLiveFrame: unused,
+      },
+      loops: { setLiveProgress: unused },
+      speed: { setLiveBpm: unused },
+    });
+    playheadSpy.mockClear();
+
+    setPosition('A', 5, 600);
+    runFrame(0);
+    expect(setLiveReturnPosition).toHaveBeenLastCalledWith(60);
+
+    setPosition('A', 5, 640);
+    wake();
+    runFrame(2);
+    expect(setLiveReturnPosition).toHaveBeenLastCalledWith(64);
+
+    setPosition('A', 5, null);
+    wake();
+    runFrame(4);
+    expect(setLiveReturnPosition).toHaveBeenLastCalledWith(null);
+    expect(paintsOf(playheadSpy, 'A')).toBe(1);
+  });
+
+  it('sleeps between the frames it paints on rather than asking for every display frame', () => {
+    runFrame(0);
+
+    expect(pending.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
+
+    wake();
+    expect(pending.size).toBe(1);
+  });
+
+  it('asks for the very next frame when the one it woke to is too early to paint on, and paints that', () => {
+    runFrame(0);
+    wake();
+    setPosition('A', 6);
+
+    runFrame(1);
+    expect(paintsOf(panelSpy, 'A')).toBe(1);
+    expect(pending.size).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+
+    runFrame(2);
+    expect(paintsOf(panelSpy, 'A')).toBe(2);
+    expect(paintsOf(playheadSpy, 'A')).toBe(2);
+  });
+
+  it('paints both decks in the same frame, and never writes the playhead into the store', () => {
+    putOn('B', 'playing');
+    setPosition('B', 5);
+    runFrame(0);
+    panelSpy.mockClear();
+    playheadSpy.mockClear();
+    const sample = vi.spyOn(h.djStore, 'samplePosition');
+
+    setPosition('A', 6);
+    setPosition('B', 6);
+    wake();
+    runFrame(2);
+
+    expect(panelSpy.mock.calls.map(([slot]) => slot)).toEqual(['A', 'B']);
+    expect(playheadSpy.mock.calls.map(([slot]) => slot)).toEqual(['A', 'B']);
+    expect(sample).not.toHaveBeenCalled();
+  });
+
+  describe('a deck that is not playing', () => {
+    beforeEach(() => {
+      h.djStore.setDeckStatus({ slot: 'A', status: 'paused' });
+      TestBed.flushEffects();
+      // The painters' own one-shot paints for the status change run here; the loop's must not.
+      runFrame(0);
+      panelSpy.mockClear();
+      playheadSpy.mockClear();
+      waveSpy.mockClear();
+    });
+
+    it('is neither painted nor fed to the waveforms, and the loop asks for no more frames', () => {
+      setPosition('A', 9);
+      wake();
+      runFrame(2);
+
+      expect(paintsOf(panelSpy, 'A')).toBe(0);
+      expect(paintsOf(playheadSpy, 'A')).toBe(0);
+      expect(paintsOf(waveSpy, 'A')).toBe(0);
+      expect(pending.size).toBe(0);
+    });
+
+    it('is polled while a hand holds the record, and left alone again when it lets go', () => {
+      h.djStore.setDeckPicture({ slot: 'A', patch: { varispeed: true } });
+      TestBed.flushEffects();
+      // The loop's first frame, and the painters' one-shot paints for the hand landing.
+      runFrame(2);
+      panelSpy.mockClear();
+      setPosition('A', 9);
+      wake();
+      runFrame(4);
+      expect(paintsOf(panelSpy, 'A')).toBe(1);
+      wake();
+      expect(pending.size).toBe(1);
+
+      h.djStore.setDeckPicture({ slot: 'A', patch: { varispeed: false } });
+      TestBed.flushEffects();
+      // The loop's frame is cancelled; what is left is each painter's one-shot repaint of where the
+      // hand let go, which schedules nothing after it.
+      setPosition('A', 10);
+      runFrame(6);
+      expect(paintsOf(panelSpy, 'A')).toBe(2);
+      expect(pending.size).toBe(0);
+    });
+  });
+
+  it('does not paint while the document is hidden, and resumes when it is shown', () => {
+    setHidden(true);
+    setPosition('A', 9);
+    runFrame(0);
+    expect(paintsOf(panelSpy, 'A')).toBe(0);
+
+    setHidden(false);
+    runFrame(2);
+    expect(paintsOf(panelSpy, 'A')).toBe(1);
+  });
+
+  it('keeps the loop going, and the other deck painting, when a paint throws', () => {
+    putOn('B', 'playing');
+    setPosition('B', 5);
+    runFrame(0);
+    wake();
+    panelSpy.mockClear();
+    panelSpy.mockImplementation((slot) => {
+      if (slot === 'A') {
+        throw new Error('boom');
+      }
+    });
+    setPosition('A', 6);
+    setPosition('B', 6);
+
+    expect(() => runFrame(2)).toThrow('boom');
+
+    expect(paintsOf(panelSpy, 'B')).toBe(1);
+    wake();
+    expect(pending.size).toBe(1);
   });
 });

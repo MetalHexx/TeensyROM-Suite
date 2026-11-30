@@ -241,6 +241,25 @@ describe('DeckReports', () => {
       expect(store.positions().A).toBe(320);
     });
 
+    it('samples the playhead from the latest update when a hand lets go of a paused deck', () => {
+      reports.apply(picture({ transport: 'paused', hand: 'down' }));
+      reports.apply({
+        kind: 'update',
+        deck: 'A',
+        streamFrame: 9,
+        dueAtMs: 10,
+        intervalUs: 20000,
+        position: 640,
+        lapProgress: null,
+        slipPosition: null,
+      });
+      expect(store.positions().A).not.toBe(640);
+
+      reports.apply(picture({ transport: 'paused', hand: 'up' }));
+
+      expect(store.positions().A).toBe(640);
+    });
+
     it('logs a settings change that was dropped', () => {
       reports.apply({
         kind: 'landed',

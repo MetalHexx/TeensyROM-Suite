@@ -136,6 +136,9 @@ export class DeckHost implements OnDestroy {
 
   private readonly tuneBytes = new TuneBytes();
   private readonly listeners = new Set<(report: DjReport) => void>();
+  /** The listeners as they stood when one last came or went, so a report (one per frame per deck
+   *  among them) walks them without a copy, and a listener may leave while it is called. */
+  private listening: readonly ((report: DjReport) => void)[] = [];
   private readonly pressObservers = new Set<PressObserver>();
   /** A lookahead the dev bench tries, in place of the saved one, until the page reloads. */
   private readonly lookaheadOverride = signal<number | null>(null);
@@ -342,9 +345,10 @@ export class DeckHost implements OnDestroy {
   }
 
   /** Asks a deck for a reading (its picture, registers or deliveries) and changes nothing. Dropped
-   *  and logged, returning false, while there is no desk. */
+   *  quietly, returning false, while there is no desk: the screen asks before the placement is
+   *  decided on every normal start, and a reading changes nothing. */
   request(request: DjRequest): boolean {
-    const desk = this.deskFor(request.kind, request.deck);
+    const desk = this.desk;
     desk?.send(request);
     return desk !== null;
   }
@@ -385,7 +389,11 @@ export class DeckHost implements OnDestroy {
   /** Listens for every report the desk gives, once the store has taken it; returns the way to stop. */
   onReport(listener: (report: DjReport) => void): () => void {
     this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
+    this.listening = [...this.listeners];
+    return () => {
+      this.listeners.delete(listener);
+      this.listening = [...this.listeners];
+    };
   }
 
   ngOnDestroy(): void {
@@ -441,7 +449,7 @@ export class DeckHost implements OnDestroy {
   private receive(report: DjReport): void {
     try {
       this.reports.apply(report);
-      for (const listener of [...this.listeners]) {
+      for (const listener of this.listening) {
         listener(report);
       }
     } catch (error) {
