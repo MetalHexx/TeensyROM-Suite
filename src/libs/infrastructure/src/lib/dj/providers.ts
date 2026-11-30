@@ -12,6 +12,7 @@ import {
 import {
   ASID_SENDER_LINK,
   BEAT_GRID_STORE,
+  DJ_DESK_FACTORY,
   DJ_LIBRARY_STATE_REPOSITORY,
   ENGINE_LOG,
   ENGINE_TIME,
@@ -26,7 +27,12 @@ import {
   TUNE_MEMORY_STORE,
   TUNE_RESOLVER,
 } from '@teensyrom-nx/application';
-import type { DeckFrameClock, RegisterRecorder } from '@teensyrom-nx/application';
+import type {
+  DeckFrameClock,
+  DeskPlacement,
+  DjDesk,
+  RegisterRecorder,
+} from '@teensyrom-nx/application';
 import { IndexedDbTuneStore } from './database';
 import {
   ApiBeatGridStore,
@@ -41,6 +47,8 @@ import { MidiAccessService } from './midi/midi-access.service';
 import { MidiInputService } from './midi/midi-input.service';
 import { AsidSenderLinkService } from './sender/asid-sender-link.service';
 import { DeckTickClock } from './clock/deck-tick-clock';
+import { browserDeskPlugs, createInProcessDesk } from './desk/in-process-desk';
+import { createSenderDesk } from './desk/sender-desk';
 
 /**
  * API Client provider for the MIDI settings API.
@@ -95,6 +103,9 @@ export const DJ_STORAGE_PROVIDERS: Provider[] = [
  * clock asks the sender link for a wake alarm of its own and builds its own audio graph, none of it
  * shared with another slot.
  *
+ * The DJ package's desk is built for the placement the host decided: in the timing helper's frame
+ * over the link, or on this page over `MIDI_ACCESS`. Both give the package `ENGINE_LOG`.
+ *
  * Also composes the two tunes ports the application injects, over `IndexedDbTuneStore` and a
  * worker-backed `TuneIndexer` — `analysis` is reachable only through `WorkerTuneIndexer`, never
  * from application code.
@@ -128,6 +139,18 @@ export const DJ_ENGINE_PROVIDERS: Provider[] = [
   {
     provide: REGISTER_RECORDER_FACTORY,
     useValue: (): RegisterRecorder => new WorkerRegisterRecorder(),
+  },
+  {
+    provide: DJ_DESK_FACTORY,
+    useFactory: () => {
+      const link = inject(ASID_SENDER_LINK);
+      const midiAccess = inject(MIDI_ACCESS);
+      const log = inject(ENGINE_LOG);
+      return (placement: DeskPlacement, fetchTune: (tune: string) => Promise<Uint8Array>): DjDesk =>
+        placement === 'sender'
+          ? createSenderDesk({ link, fetchTune, log })
+          : createInProcessDesk({ midiAccess, fetchTune, log, ...browserDeskPlugs(log) });
+    },
   },
   { provide: TUNE_INSERTER, useFactory: () => createTuneInserter(inject(IndexedDbTuneStore)) },
   {

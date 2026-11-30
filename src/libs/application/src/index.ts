@@ -22,8 +22,11 @@ export * from './lib/dj/selectors/sets';
 export * from './lib/dj/cartridge-options';
 export * from './lib/dj/load-source';
 export * from './lib/dj/deck-runtime';
+export * from './lib/dj/host/dj-desk';
+export * from './lib/dj/host/deck-host';
 export * from './lib/dj/sender/sender-supervisor';
 export {
+  MIXER_SCHEDULE_AHEAD_MS,
   SENDER_LOOKAHEAD_CEILING_MS,
   SENDER_LOOKAHEAD_FLOOR_MS,
   SENDER_SCHEDULE_AHEAD_MS,
