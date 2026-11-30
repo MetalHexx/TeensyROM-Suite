@@ -364,7 +364,7 @@ Section 07 (`#get`) has two panels: what you need, and three steps. Every fact a
 | A Commodore 64 or 128 | the repo's root `AGENTS.md` ("Commodore 64/128") |
 | Windows, Linux, macOS, or a Raspberry Pi with a 64-bit OS | README, `docs/getting-started.md` |
 | Connected over USB or the network | README |
-| Install: the `get` release region (Windows, Linux, Raspberry Pi), Homebrew on a Mac (`brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite`, `brew install teensyrom-suite`), or let Trom Agent install it (`docs/trom-agent.md#install-and-update-the-suite`) | `docs/getting-started.md` |
+| Install: the `get` release region (Windows, Linux, Raspberry Pi), Homebrew on a Mac (`brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite`, `brew trust --tap metalhexx/teensyrom-suite`, `brew install teensyrom-suite`), or let Trom Agent install it (`docs/trom-agent.md#install-and-update-the-suite`) | `docs/getting-started.md` |
 | Play: `trom ui`, `trom` for the guided menu, or ask Trom Agent | README |
 
 The hero's "macOS (Homebrew)" link points at `#get`. The release region keeps its three markers and placeholders inside

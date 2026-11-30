@@ -75,8 +75,8 @@ End with this:
 ````markdown
 ### Update
 - Already on a suite release: `trom update` (`trom update --check` only looks).
-- Installed with Homebrew: `brew update && brew upgrade teensyrom-suite`.
-- Fresh install on a Mac: `brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite`, then `brew install teensyrom-suite` and `trom ui`.
+- Installed with Homebrew: `brew update && brew upgrade teensyrom-suite`. If Homebrew says the tap isn't trusted, run `brew trust --tap` with the tap name Homebrew prints, then upgrade again. Existing taps are not trusted automatically, and an old install's tap may be `metalhexx/teensyrom-web`.
+- Fresh install on a Mac: `brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite`, then `brew trust --tap metalhexx/teensyrom-suite`, then `brew install teensyrom-suite` and `trom ui`.
 - Fresh install on Windows, Linux or a Raspberry Pi: download the package below, unpack it and run `cli/trom ui` (`cli\trom ui` on Windows).
 
 ### Downloads

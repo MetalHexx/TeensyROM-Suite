@@ -200,7 +200,7 @@ GitHub Actions automates the entire release process:
 **`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it and runs `.github/scripts/package.sh publish` then `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
 
 **`.github/workflows/package-test.yml`** (pull requests touching `.github/workflows/{build-packages,package-test,release}.yml`, `.github/scripts/**`, `Formula/**`, `src/apps/cli/**`, `src/apps/api/src/TeensyRom.Api/**`, `src/apps/Version.props` or `src/apps/packaging/**`, plus manual dispatch). It builds osx-arm64, osx-x64, linux-x64 and linux-arm64 and installs them without publishing, secrets or pushes:
-- `macos` (arm64 on `macos-15`, x64 on `macos-15-intel`): a fake release feed, a local Homebrew tap with the real formula rewritten by `update-formula.sh` to `file://` URLs, `brew install`, `package-smoke.sh` on `$(brew --prefix)/bin/trom`, then `brew test`.
+- `macos` (arm64 on `macos-15`, x64 on `macos-15-intel`): a fake release feed, a local Homebrew tap with the real formula rewritten by `update-formula.sh` to `file://` URLs, `brew install` by the full formula name from that local tap (Homebrew trusts it as part of the install, so there is no trust step), `package-smoke.sh` on `$(brew --prefix)/bin/trom`, then `brew test`.
 - `linux` (a matrix: x64 on `ubuntu-latest`, ARM64 on `ubuntu-24.04-arm`): untar the package, `package-smoke.sh` on `cli/trom`, then `trom path add`, `status` and `remove` with a diff of `~/.bashrc`.
 
 **Scripts** (`.github/scripts/`):
@@ -384,8 +384,11 @@ macOS users can install via Homebrew using a self-hosted tap:
 
 ```bash
 brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite
+brew trust --tap metalhexx/teensyrom-suite
 brew install teensyrom-suite
 ```
+
+Homebrew asks you to trust a tap that isn't one of its own before it installs from that tap.
 
 **Formula location**: `Formula/teensyrom-suite.rb` (repository root)
 
@@ -479,6 +482,11 @@ The formula also has a `caveats` block (omitted here) that teaches `trom ui`, `t
 **Add tap** (first time only):
 ```bash
 brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite
+```
+
+**Trust the tap** (first time only; Homebrew 6.0 and newer require it):
+```bash
+brew trust --tap metalhexx/teensyrom-suite
 ```
 
 **Install**:
