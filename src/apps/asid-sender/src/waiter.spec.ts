@@ -347,6 +347,144 @@ describe('Waiter', () => {
     });
   });
 
+  describe('the package beat', () => {
+    it('sleeps until its first beat, spins into it and calls it once, then sleeps for the next', () => {
+      const r = rig();
+      const beats: number[] = [];
+      r.waiter.startBeat(10, () => beats.push(r.clock.t));
+      expect(beats).toEqual([]);
+      expect(r.armed).toEqual([{ id: 1, delayMs: 10 - MARGIN_FLOOR_MS }]);
+
+      r.fireAlarm();
+      expect(r.counts.turns).toBe(1);
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      expect(beats).toEqual([1010]);
+      expect(r.armed[r.armed.length - 1]).toEqual({ id: 2, delayMs: 10 - MARGIN_FLOOR_MS });
+    });
+
+    it('sends every due packet before the beat, whenever the beat fell due', () => {
+      const r = rig();
+      r.waiter.startBeat(10, () => r.order.push('beat'));
+      r.waiter.submit('a', BYTES, 1012);
+      r.waiter.submit('b', BYTES, 1008);
+      r.waiter.arm(1, 1009);
+      r.fireAlarm();
+      r.clock.t = 1020;
+      r.waiter.onTurn();
+      expect(r.order).toEqual(['b', 'wake:1', 'a', 'beat']);
+    });
+
+    it('keeps its phase after a late turn and skips the beats it missed', () => {
+      const r = rig();
+      let calls = 0;
+      r.waiter.startBeat(10, () => calls++);
+      r.fireAlarm();
+      r.clock.t = 1045;
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+      // The next beat is due at 1050: 5 ms away, past the 3 ms margin, so it sleeps.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(5 - MARGIN_FLOOR_MS);
+    });
+
+    it('sets its next time after the call, so a long call does not make it fall due again at once', () => {
+      const r = rig();
+      let calls = 0;
+      r.waiter.startBeat(10, () => {
+        calls++;
+        r.clock.t += 25;
+      });
+      r.fireAlarm();
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+      expect(r.clock.t).toBe(1035);
+      // Due at 1040 now, not already past.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(5 - MARGIN_FLOOR_MS);
+    });
+
+    it('stops when asked, including from inside its own call', () => {
+      const r = rig();
+      let calls = 0;
+      r.waiter.startBeat(10, () => {
+        calls++;
+        r.waiter.stopBeat();
+      });
+      r.fireAlarm();
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      const armedAfter = r.armed.length;
+      expect(calls).toBe(1);
+
+      r.clock.t = 1100;
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+      expect(r.armed).toHaveLength(armedAfter);
+    });
+
+    it('leaves a beat that restarted itself inside its call on its own new time', () => {
+      const r = rig();
+      const periods: number[] = [];
+      const run = (periodMs: number) => () => {
+        periods.push(periodMs);
+        r.waiter.startBeat(20, run(20));
+      };
+      r.waiter.startBeat(10, run(10));
+      r.fireAlarm();
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      // The new beat is due 20 ms after the restart, at 1030.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(20 - MARGIN_FLOOR_MS);
+      r.fireAlarm();
+      r.clock.t = 1030;
+      r.waiter.onTurn();
+      expect(periods).toEqual([10, 20]);
+    });
+
+    it('never calls the beat from a turn an enqueue started, and calls it on the next turn instead', () => {
+      const r = rig();
+      let calls = 0;
+      r.waiter.startBeat(10, () => calls++);
+      r.clock.t = 1011; // the alarm is late, and a packet that fell due before the beat arrives
+      r.waiter.submit('a', BYTES, 1005);
+      expect(r.released).toHaveLength(1);
+      expect(calls).toBe(0);
+      expect(r.counts.turns).toBe(1);
+
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+    });
+
+    it('holds what the beat enqueues for the next turn, and sends it then', () => {
+      const r = rig();
+      r.waiter.startBeat(10, () => r.waiter.submit('a', BYTES, null));
+      r.fireAlarm();
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      expect(r.released).toHaveLength(0);
+      expect(r.counts.turns).toBe(2);
+
+      r.waiter.onTurn();
+      expect(r.released).toHaveLength(1);
+    });
+
+    it('keeps the steady check going while it runs, and lets it stop once the beat does', () => {
+      const r = rig();
+      r.waiter.startBeat(10, () => undefined);
+      for (let i = 0; i < 100; i++) {
+        expect(r.fireProbe()).toBe(true);
+      }
+      expect(r.clock.t - 1000).toBeGreaterThan(PROBE_KEEP_ALIVE_MS);
+
+      r.waiter.stopBeat();
+      let rounds = 0;
+      while (r.fireProbe()) {
+        rounds++;
+        expect(rounds).toBeLessThan(5);
+      }
+    });
+  });
+
   describe('the steady check with wakes only', () => {
     it('starts with the first wake armed and keeps the margin learning', () => {
       const r = rig();

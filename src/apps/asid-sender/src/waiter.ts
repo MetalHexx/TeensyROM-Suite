@@ -37,16 +37,29 @@ export interface WaiterEnv {
  *  waits of 32 ms and over came back about 13 ms late. */
 export const PROBE_MIN_MS = 20;
 export const PROBE_MAX_MS = 30;
-/** The steady check stops this long after the last packet or wake arming. */
+/** The steady check stops this long after the last packet or wake arming, and never while the package's beat runs. */
 export const PROBE_KEEP_ALIVE_MS = 1000;
 
 type State = 'idle' | 'spin' | 'sleep';
 
+function earliest(a: number | null, b: number | null): number | null {
+  return a === null || (b !== null && b < a) ? b : a;
+}
+
+/** The DJ package's wake: a periodic due time of its own, apart from the page's wake alarms. */
+interface Beat {
+  readonly periodMs: number;
+  /** When the next beat is due, on this page's clock. */
+  atMs: number;
+  readonly onBeat: () => void;
+}
+
 /**
  * Sends packets and wakes when they fall due, never early. Each turn sends everything due in time
- * order (a packet before a wake at the same time), then either goes idle, takes the next turn
- * straight away (spin: the head, the earlier of the next packet and the next wake, is due within
- * the wake margin) or sleeps on the worker's alarm until the margin before the head is due.
+ * order (a packet before a wake at the same time), then calls the package's beat if it is due, then
+ * either goes idle, takes the next turn straight away (spin: the head, the earliest of the next
+ * packet, the next wake and the next beat, is due within the wake margin) or sleeps on the worker's
+ * alarm until the margin before the head is due.
  */
 export class Waiter {
   private state: State = 'idle';
@@ -54,6 +67,10 @@ export class Waiter {
   private armedId = 0;
   private armedForMs = 0;
   private askedAtMs = 0;
+
+  private beat: Beat | null = null;
+  /** True while `turn` runs, so work it triggers (the beat's own enqueues) cannot start a turn inside it. */
+  private turning = false;
 
   private probing = false;
   private probeSeq = 0;
@@ -92,10 +109,27 @@ export class Waiter {
     this.alarms.delete(id);
   }
 
+  /**
+   * Starts the package's beat: `onBeat` is called every `periodMs` (the first after one period), once
+   * the due packets have gone, and replaces a beat running. It keeps its phase and skips beats a long
+   * turn made it miss. Must not throw. A turn that something else's enqueue starts never calls it,
+   * since that enqueue may be the package itself, mid-render; it runs on the next turn the scheduler takes.
+   */
+  startBeat(periodMs: number, onBeat: () => void): void {
+    const nowMs = this.env.now();
+    this.beat = { periodMs, atMs: nowMs + periodMs, onBeat };
+    this.noteActivity(nowMs);
+  }
+
+  /** Stops the beat. A sleep armed for it may still wake early and sleep again. */
+  stopBeat(): void {
+    this.beat = null;
+  }
+
   /** The delivery of a turn asked for by `postTurn`. */
   onTurn(): void {
     if (this.state === 'spin') {
-      this.turn();
+      this.turn(true);
     }
   }
 
@@ -106,7 +140,7 @@ export class Waiter {
     }
     const nowMs = this.env.now();
     this.woke(nowMs - this.askedAtMs, nowMs, false);
-    this.turn();
+    this.turn(true);
   }
 
   /** The worker answered a probe. A stale sequence number is ignored. */
@@ -116,14 +150,24 @@ export class Waiter {
     }
     const nowMs = this.env.now();
     this.woke(nowMs - this.probeAskedAtMs, nowMs, true);
-    if (nowMs - this.lastActivityMs >= PROBE_KEEP_ALIVE_MS) {
+    if (nowMs - this.lastActivityMs >= PROBE_KEEP_ALIVE_MS && this.beat === null) {
       this.probing = false;
     } else {
       this.armProbe();
     }
   }
 
-  private turn(): void {
+  /** `runBeat` is false for a turn started by someone else's enqueue: see `startBeat`. */
+  private turn(runBeat: boolean): void {
+    this.turning = true;
+    try {
+      this.takeTurn(runBeat);
+    } finally {
+      this.turning = false;
+    }
+  }
+
+  private takeTurn(runBeat: boolean): void {
     this.state = 'idle';
     let nowMs = this.env.now();
     for (;;) {
@@ -149,6 +193,11 @@ export class Waiter {
       nowMs = this.env.now();
     }
 
+    if (runBeat && this.beat !== null && this.beat.atMs <= nowMs) {
+      this.runBeat(this.beat);
+      nowMs = this.env.now();
+    }
+
     const headAtMs = this.headAtMs();
     const wait = nextWait(headAtMs, nowMs, this.margin.marginMs);
     if (wait.kind === 'spin') {
@@ -163,27 +212,43 @@ export class Waiter {
     }
   }
 
-  /** A packet or wake was just added: keep the steady check going and bring forward any turn it needs. */
-  private noteActivity(nowMs: number): void {
-    this.lastActivityMs = nowMs;
-    this.startProbing();
-
-    if (this.state === 'idle') {
-      this.turn();
-    } else if (this.state === 'sleep' && (this.headAtMs() ?? Infinity) < this.armedForMs) {
-      this.disarm();
-      this.turn();
+  /**
+   * Calls the beat, then sets its next time: the first whole period after now that keeps its phase.
+   * The package may stop or restart the beat from inside the call; a beat replaced meanwhile is left alone.
+   */
+  private runBeat(beat: Beat): void {
+    beat.onBeat();
+    if (this.beat === beat) {
+      const missed = Math.floor((this.env.now() - beat.atMs) / beat.periodMs);
+      beat.atMs += (missed + 1) * beat.periodMs;
     }
   }
 
-  /** The earlier of the next packet's and the next wake's time, or null when neither is held. */
-  private headAtMs(): number | null {
-    const packetAtMs = this.queue.nextAtMs();
-    const wakeAtMs = this.alarms.nextAtMs();
-    if (packetAtMs === null || (wakeAtMs !== null && wakeAtMs < packetAtMs)) {
-      return wakeAtMs;
+  /**
+   * A packet, wake or beat was just added: keeps the steady check going and brings forward any turn
+   * it needs. The DJ package's held sinks call it after each enqueue.
+   */
+  noteActivity(nowMs: number): void {
+    this.lastActivityMs = nowMs;
+    this.startProbing();
+    if (this.turning) {
+      return;
     }
-    return packetAtMs;
+
+    if (this.state === 'idle') {
+      this.turn(false);
+    } else if (this.state === 'sleep' && (this.headAtMs() ?? Infinity) < this.armedForMs) {
+      this.disarm();
+      this.turn(false);
+    }
+  }
+
+  /** The earliest of the next packet's, the next wake's and the next beat's time, or null when none is held. */
+  private headAtMs(): number | null {
+    return earliest(
+      earliest(this.queue.nextAtMs(), this.alarms.nextAtMs()),
+      this.beat?.atMs ?? null
+    );
   }
 
   private disarm(): void {
