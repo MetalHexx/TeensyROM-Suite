@@ -41,6 +41,20 @@ export interface IAsidSenderLink {
   /** One packet for the cartridge named by `deviceToken`. `dueAtMs` is on this page's performance.now() clock;
    *  omitted means now. Dropped when no frame is connected. Never transfers or keeps `bytes`. */
   send(deviceToken: string, bytes: Uint8Array, dueAtMs?: number): void;
+  /** This connection's end of the DJ package's carry; null when not connected. A new one after every open(). */
+  djPort(): MessagePort | null;
+  /** Points hosted deck `deck`'s output at the cartridge named by `token` (null: none), with its lookahead and the
+   *  target's clock rate. Dropped when no frame is connected. */
+  sendDeckOutput(
+    deck: string,
+    token: string | null,
+    lookaheadMs: number,
+    targetClockHz: number | null
+  ): void;
+  /** Text for hosted deck `deck`'s cartridge display. Dropped when no frame is connected. */
+  sendDeckText(deck: string, text: string): void;
+  /** The sender's relayed DJ log lines. Returns an unsubscribe. */
+  onDjLog(listener: (level: 'warn' | 'error', message: string) => void): () => void;
   /** The own-thread test; `canHold` is asked right before each hold, and false aborts. */
   selfTest(canHold: () => boolean): Promise<SelfTestResult>;
   /** Dev bench: the sender's timing record, or null with no reply in 3 s. */

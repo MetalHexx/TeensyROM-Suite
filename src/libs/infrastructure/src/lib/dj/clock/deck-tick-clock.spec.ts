@@ -593,6 +593,18 @@ class FakeLink implements IAsidSenderLink {
   clearTiming(): void {
     // the clock reads no timing
   }
+  djPort(): null {
+    return null;
+  }
+  sendDeckOutput(): void {
+    // the clock hosts no deck
+  }
+  sendDeckText(): void {
+    // the clock hosts no deck
+  }
+  onDjLog(): () => void {
+    return () => undefined;
+  }
 }
 
 interface SenderRig {

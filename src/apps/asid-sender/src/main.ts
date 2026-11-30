@@ -6,9 +6,9 @@ import type { AlarmClock, AlarmReply, AlarmRequest } from './waiter';
 const guard = new ConnectGuard(window);
 
 window.addEventListener('message', (event: MessageEvent) => {
-  const port = guard.accept(event);
-  if (port) {
-    connect(port);
+  const accepted = guard.accept(event);
+  if (accepted) {
+    connect(accepted.port);
   }
 });
 

@@ -251,6 +251,22 @@ export class FakeSenderLink implements IAsidSenderLink {
     return { arm: (): void => undefined, cancel: (): void => undefined };
   }
 
+  djPort(): MessagePort | null {
+    return null;
+  }
+
+  sendDeckOutput(): void {
+    this.timeline.push('link:deck-output');
+  }
+
+  sendDeckText(): void {
+    this.timeline.push('link:deck-text');
+  }
+
+  onDjLog(): () => void {
+    return (): void => undefined;
+  }
+
   /** Raises an event as the helper's frame would. */
   emit(event: AsidSenderEvent): void {
     this.listener?.(event);

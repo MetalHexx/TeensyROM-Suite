@@ -4,6 +4,8 @@ import {
   isAppToSender,
   isConnectMessage,
   isSenderToApp,
+  MAX_DECK_LOOKAHEAD_MS,
+  MIN_DECK_LOOKAHEAD_MS,
 } from './messages';
 import type { SenderTimingReport } from './timing-report';
 
@@ -115,6 +117,61 @@ describe('isAppToSender', () => {
 
     it('accepts a wake from the sender', () => {
       expect(isSenderToApp({ k: 'wake', id: 2, at: 10.5, t: 11 })).toBe(true);
+    });
+  });
+
+  describe('deck kinds', () => {
+    const deckOutput = (changes: Record<string, unknown> = {}) => ({
+      k: 'deck-output',
+      deck: 'A',
+      token: '1234',
+      lookaheadMs: 20,
+      targetClockHz: 985248,
+      ...changes,
+    });
+
+    it('speaks protocol version 3', () => {
+      expect(ASID_SENDER_PROTOCOL_VERSION).toBe(3);
+    });
+
+    it('accepts a deck output with a cartridge, or none, and the bounds of the lookahead', () => {
+      expect(isAppToSender(deckOutput())).toBe(true);
+      expect(isAppToSender(deckOutput({ token: null, targetClockHz: null }))).toBe(true);
+      expect(isAppToSender(deckOutput({ lookaheadMs: MIN_DECK_LOOKAHEAD_MS }))).toBe(true);
+      expect(isAppToSender(deckOutput({ lookaheadMs: MAX_DECK_LOOKAHEAD_MS }))).toBe(true);
+    });
+
+    it.each([
+      ['an empty deck', { deck: '' }],
+      ['a deck of 33 characters', { deck: 'd'.repeat(33) }],
+      ['a deck that is not a string', { deck: 1 }],
+      ['a token that is not a cartridge token', { token: 'bad token!' }],
+      ['an undefined token', { token: undefined }],
+      ['a lookahead below the floor', { lookaheadMs: MIN_DECK_LOOKAHEAD_MS - 1 }],
+      ['a lookahead above the ceiling', { lookaheadMs: MAX_DECK_LOOKAHEAD_MS + 1 }],
+      ['a lookahead that is not finite', { lookaheadMs: NaN }],
+      ['a zero clock rate', { targetClockHz: 0 }],
+      ['a negative clock rate', { targetClockHz: -1 }],
+      ['an infinite clock rate', { targetClockHz: Infinity }],
+      ['no clock rate', { targetClockHz: undefined }],
+    ])('rejects a deck output with %s', (_what, changes) => {
+      expect(isAppToSender(deckOutput(changes))).toBe(false);
+    });
+
+    it('accepts deck text of up to 40 characters and rejects the rest', () => {
+      expect(isAppToSender({ k: 'deck-text', deck: 'A', text: '' })).toBe(true);
+      expect(isAppToSender({ k: 'deck-text', deck: 'A', text: 'x'.repeat(40) })).toBe(true);
+      expect(isAppToSender({ k: 'deck-text', deck: 'A', text: 'x'.repeat(41) })).toBe(false);
+      expect(isAppToSender({ k: 'deck-text', deck: 'A', text: 5 })).toBe(false);
+      expect(isAppToSender({ k: 'deck-text', deck: '', text: 'x' })).toBe(false);
+    });
+
+    it('accepts a dj-log with a known level and a message of up to 2000 characters', () => {
+      expect(isSenderToApp({ k: 'dj-log', level: 'warn', message: 'refused' })).toBe(true);
+      expect(isSenderToApp({ k: 'dj-log', level: 'error', message: 'x'.repeat(2000) })).toBe(true);
+      expect(isSenderToApp({ k: 'dj-log', level: 'error', message: 'x'.repeat(2001) })).toBe(false);
+      expect(isSenderToApp({ k: 'dj-log', level: 'info', message: 'x' })).toBe(false);
+      expect(isSenderToApp({ k: 'dj-log', level: 'warn', message: 5 })).toBe(false);
     });
   });
 

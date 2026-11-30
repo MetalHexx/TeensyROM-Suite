@@ -31,6 +31,8 @@ const TIMING_REPLY_TIMEOUT_MS = 3000;
 interface Connection {
   readonly frame: HTMLIFrameElement;
   readonly port: MessagePort;
+  /** This end of the DJ package's carry. */
+  readonly dj: MessagePort;
   /** True once `connect` has been posted to the frame. */
   connected: boolean;
 }
@@ -64,6 +66,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
   private lastAlarmId = 0;
   private readonly alarms = new Map<number, WakeHandlers>();
   private wakeDropWarned = false;
+  private readonly djLogListeners = new Set<(level: 'warn' | 'error', message: string) => void>();
 
   senderUrl(): string | null {
     const origin = pairedLocalOrigin(this.page.location());
@@ -97,8 +100,14 @@ export class AsidSenderLinkService implements IAsidSenderLink {
       return;
     }
     const channel = this.page.createChannel();
+    const dj = this.page.createChannel();
     const frame = this.page.appendFrame(src);
-    const connection: Connection = { frame, port: channel.port1, connected: false };
+    const connection: Connection = {
+      frame,
+      port: channel.port1,
+      dj: dj.port1,
+      connected: false,
+    };
     this.connection = connection;
 
     this.zone.runOutsideAngular(() => {
@@ -118,7 +127,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
         identity: ASID_SENDER_IDENTITY,
         version: ASID_SENDER_PROTOCOL_VERSION,
       };
-      target.postMessage(connect, origin, [channel.port2]);
+      target.postMessage(connect, origin, [channel.port2, dj.port2]);
       connection.connected = true;
     });
   }
@@ -131,6 +140,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     this.connection = null;
     connection.port.onmessage = null;
     connection.port.close();
+    connection.dj.close();
     connection.frame.remove();
     const settles = [...this.pending.values()];
     this.pending.clear();
@@ -146,6 +156,30 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     }
     const due = dueAtMs === undefined ? null : toSharedTime(dueAtMs, this.page.timeOrigin());
     connection.port.postMessage({ k: 'packet', token: deviceToken, bytes, due });
+  }
+
+  djPort(): MessagePort | null {
+    return this.connection?.connected === true ? this.connection.dj : null;
+  }
+
+  sendDeckOutput(
+    deck: string,
+    token: string | null,
+    lookaheadMs: number,
+    targetClockHz: number | null
+  ): void {
+    this.post({ k: 'deck-output', deck, token, lookaheadMs, targetClockHz });
+  }
+
+  sendDeckText(deck: string, text: string): void {
+    this.post({ k: 'deck-text', deck, text });
+  }
+
+  onDjLog(listener: (level: 'warn' | 'error', message: string) => void): () => void {
+    this.djLogListeners.add(listener);
+    return () => {
+      this.djLogListeners.delete(listener);
+    };
   }
 
   async selfTest(canHold: () => boolean): Promise<SelfTestResult> {
@@ -294,6 +328,11 @@ export class AsidSenderLinkService implements IAsidSenderLink {
             ? { kind: 'fault', fault: data.fault, detail: data.detail }
             : { kind: 'fault', fault: data.fault, token: data.token, detail: data.detail }
         );
+        break;
+      case 'dj-log':
+        for (const listener of [...this.djLogListeners]) {
+          listener(data.level, data.message);
+        }
         break;
       case 'test-armed':
       case 'test-result':

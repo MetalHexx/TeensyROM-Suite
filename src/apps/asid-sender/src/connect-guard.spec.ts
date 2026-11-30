@@ -3,6 +3,7 @@ import { ConnectGuard, type ConnectEvent } from './connect-guard';
 
 const parent = { name: 'the app window' };
 const port = { name: 'the channel port' };
+const djPort = { name: 'the DJ port' };
 
 const senderAt = (hostname: string, protocol = 'http:', portNumber = '4200') => ({
   parent,
@@ -13,27 +14,40 @@ function connectFrom(changes: Partial<ConnectEvent<unknown>> = {}): ConnectEvent
   return {
     source: parent,
     origin: 'http://localhost:4200',
-    data: { k: 'connect', identity: ASID_SENDER_IDENTITY, version: 1 },
-    ports: [port],
+    data: { k: 'connect', identity: ASID_SENDER_IDENTITY, version: 3 },
+    ports: [port, djPort],
     ...changes,
   };
 }
 
 describe('ConnectGuard', () => {
-  it("accepts a connect from its parent, on the app's other local name, and hands back the port", () => {
+  it("accepts a connect from its parent, on the app's other local name, and hands back both ports", () => {
     const guard = new ConnectGuard(senderAt('127.0.0.1'));
-    expect(guard.accept(connectFrom())).toBe(port);
+    expect(guard.accept(connectFrom())).toEqual({ port, dj: djPort });
   });
 
   it('works the other way round, and over https', () => {
     const guard = new ConnectGuard(senderAt('localhost', 'https:', '10213'));
-    expect(guard.accept(connectFrom({ origin: 'https://127.0.0.1:10213' }))).toBe(port);
+    expect(guard.accept(connectFrom({ origin: 'https://127.0.0.1:10213' }))?.port).toBe(port);
   });
 
-  it('does not mind which protocol version the app asks for', () => {
+  it('takes a later protocol version with both ports', () => {
     const guard = new ConnectGuard(senderAt('127.0.0.1'));
     const data = { k: 'connect', identity: ASID_SENDER_IDENTITY, version: 99 };
-    expect(guard.accept(connectFrom({ data }))).toBe(port);
+    expect(guard.accept(connectFrom({ data }))).toEqual({ port, dj: djPort });
+  });
+
+  it('needs only the channel port before version 3', () => {
+    const guard = new ConnectGuard(senderAt('127.0.0.1'));
+    const data = { k: 'connect', identity: ASID_SENDER_IDENTITY, version: 2 };
+    expect(guard.accept(connectFrom({ data, ports: [port] }))).toEqual({ port, dj: null });
+  });
+
+  it.each([3, 4])('ignores a version %i connect that brings only one port', (version) => {
+    const guard = new ConnectGuard(senderAt('127.0.0.1'));
+    const data = { k: 'connect', identity: ASID_SENDER_IDENTITY, version };
+    expect(guard.accept(connectFrom({ data, ports: [port] }))).toBeNull();
+    expect(guard.accept(connectFrom({ data }))).not.toBeNull();
   });
 
   it.each([
@@ -65,13 +79,13 @@ describe('ConnectGuard', () => {
   it('keeps listening after a message it ignored', () => {
     const guard = new ConnectGuard(senderAt('127.0.0.1'));
     expect(guard.accept(connectFrom({ origin: 'http://evil.example' }))).toBeNull();
-    expect(guard.accept(connectFrom())).toBe(port);
+    expect(guard.accept(connectFrom())?.port).toBe(port);
   });
 
   it('accepts only one connect in a page load', () => {
     const guard = new ConnectGuard(senderAt('127.0.0.1'));
-    expect(guard.accept(connectFrom())).toBe(port);
-    expect(guard.accept(connectFrom({ ports: [{ name: 'another port' }] }))).toBeNull();
+    expect(guard.accept(connectFrom())?.port).toBe(port);
+    expect(guard.accept(connectFrom({ ports: [{ name: 'another port' }, djPort] }))).toBeNull();
     expect(guard.accept(connectFrom())).toBeNull();
   });
 });
