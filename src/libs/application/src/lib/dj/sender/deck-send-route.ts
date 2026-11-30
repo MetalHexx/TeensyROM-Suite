@@ -1,4 +1,5 @@
 import { Injectable, inject, signal, type Signal } from '@angular/core';
+import { MAX_DECK_LOOKAHEAD_MS, MIN_DECK_LOOKAHEAD_MS } from '@teensyrom-nx/asid-sender-protocol';
 import { milliseconds } from '@sidablist/core';
 import type { Milliseconds } from '@sidablist/core';
 import { ASID_SENDER_LINK } from '../ports';
@@ -64,10 +65,10 @@ export const SENDER_SCHEDULE_AHEAD_MS: Milliseconds = milliseconds(15);
  * and ASID-DJ-22 did not sweep below it. The API's `MidiSettingsAllowLists.LookaheadMinMs` holds
  * the same value.
  */
-export const SENDER_LOOKAHEAD_FLOOR_MS = 15;
+export const SENDER_LOOKAHEAD_FLOOR_MS = MIN_DECK_LOOKAHEAD_MS;
 
 /** The highest lookahead the DJ can set: the ASID sink's cap for a port that cannot cancel. */
-export const SENDER_LOOKAHEAD_CEILING_MS = 40;
+export const SENDER_LOOKAHEAD_CEILING_MS = MAX_DECK_LOOKAHEAD_MS;
 
 /** Rounds to a whole ms and clamps to [floor, ceiling]; a non-finite value gives the shipped default. */
 export function clampLookaheadMs(ms: number): number {

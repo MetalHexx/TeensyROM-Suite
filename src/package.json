@@ -115,6 +115,7 @@
     "@sidablist/analysis": "link:../../SIDablist/libs/analysis",
     "@sidablist/asid": "link:../../SIDablist/libs/asid",
     "@sidablist/core": "file:../../SIDablist/libs/core",
+    "@sidablist/dj": "link:../../SIDablist/libs/dj",
     "@sidablist/tunes": "link:../../SIDablist/libs/tunes",
     "opus-decoder": "^0.7.11",
     "rxjs": "~7.8.0",

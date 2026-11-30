@@ -20,7 +20,12 @@ interface FakeSetup {
   readonly zone: NgZone;
   readonly events: AsidSenderEvent[];
   readonly frames: FakeFrame[];
+  /** The sender channel's near end for each open, and the transferred far ends. */
   readonly ports: FakePort[];
+  readonly port2s: object[];
+  /** The same for the DJ package's carry, which `open` creates second. */
+  readonly djPorts: FakePort[];
+  readonly djPort2s: object[];
   tick(): void;
   /** Plays the sender's side: a message arriving on the app's port. */
   fromSender(data: unknown): void;
@@ -54,6 +59,9 @@ function setup(hostname = 'localhost'): FakeSetup {
   const frames: FakeFrame[] = [];
   const ports: FakePort[] = [];
   const port2s: object[] = [];
+  const djPorts: FakePort[] = [];
+  const djPort2s: object[] = [];
+  let channelsMade = 0;
   let onTick: (() => void) | null = null;
   let clock = 0;
 
@@ -66,8 +74,10 @@ function setup(hostname = 'localhost'): FakeSetup {
     createChannel: () => {
       const port1 = new FakePort();
       const port2 = {};
-      ports.push(port1);
-      port2s.push(port2);
+      // `open` makes the sender channel first and the DJ package's carry second.
+      const isDj = channelsMade++ % 2 === 1;
+      (isDj ? djPorts : ports).push(port1);
+      (isDj ? djPort2s : port2s).push(port2);
       return { port1, port2 } as unknown as MessageChannel;
     },
     startTicker: (tick) => {
@@ -91,6 +101,9 @@ function setup(hostname = 'localhost'): FakeSetup {
     events,
     frames,
     ports,
+    port2s,
+    djPorts,
+    djPort2s,
     tick: () => onTick?.(),
     fromSender: (data) => lastPort().onmessage?.({ data }),
     sent: () => lastPort().postMessage.mock.calls.map(([message]) => message),
@@ -135,7 +148,7 @@ describe('AsidSenderLinkService', () => {
   });
 
   describe('open', () => {
-    it('connects once on load, to the exact sender origin, transferring port2', () => {
+    it('connects once on load, to the exact sender origin, transferring both port2s', () => {
       const env = setup();
       env.service.open();
 
@@ -151,8 +164,25 @@ describe('AsidSenderLinkService', () => {
         version: ASID_SENDER_PROTOCOL_VERSION,
       });
       expect(targetOrigin).toBe(`http://${SENDER_ORIGIN}:4200`);
-      expect(transfer).toHaveLength(1);
+      expect(transfer).toEqual([env.port2s[0], env.djPort2s[0]]);
       expect(env.events).toContainEqual({ kind: 'loaded' });
+    });
+
+    it('closes the DJ end with the connection, and gives each open a new one', () => {
+      const env = setup();
+      env.service.open();
+      env.loadFrame();
+      expect(env.service.djPort()).toBe(env.djPorts[0]);
+
+      env.service.open();
+      expect(env.djPorts[0].close).toHaveBeenCalled();
+      expect(env.service.djPort()).toBeNull();
+      env.loadFrame();
+      expect(env.service.djPort()).toBe(env.djPorts[1]);
+
+      env.service.close();
+      expect(env.djPorts[1].close).toHaveBeenCalled();
+      expect(env.service.djPort()).toBeNull();
     });
 
     it('closes the frame it had open before opening another', () => {
@@ -187,6 +217,48 @@ describe('AsidSenderLinkService', () => {
         { kind: 'ready', midi: false, error: 'denied' },
         { kind: 'pong' },
         { kind: 'fault', fault: 'send-failed', token: '12345', detail: 'boom' },
+      ]);
+    });
+  });
+
+  describe('hosted decks', () => {
+    it('posts a deck output and deck text on the sender channel, and drops them unconnected', () => {
+      const env = setup();
+      env.service.open();
+      env.service.sendDeckOutput('A', '12345', 20, 985248);
+      env.service.sendDeckText('A', 'hello');
+      expect(env.sent()).toEqual([]);
+
+      env.loadFrame();
+      env.service.sendDeckOutput('A', '12345', 20, 985248);
+      env.service.sendDeckOutput('B', null, 15, null);
+      env.service.sendDeckText('A', 'hello');
+
+      expect(env.sent()).toEqual([
+        { k: 'deck-output', deck: 'A', token: '12345', lookaheadMs: 20, targetClockHz: 985248 },
+        { k: 'deck-output', deck: 'B', token: null, lookaheadMs: 15, targetClockHz: null },
+        { k: 'deck-text', deck: 'A', text: 'hello' },
+      ]);
+    });
+
+    it("relays the sender's dj-log lines to every listener until it unsubscribes", () => {
+      const env = setup();
+      env.service.open();
+      env.loadFrame();
+      const first = vi.fn();
+      const second = vi.fn();
+      const stopFirst = env.service.onDjLog(first);
+      env.service.onDjLog(second);
+
+      env.fromSender({ k: 'dj-log', level: 'warn', message: 'refused a frame' });
+      stopFirst();
+      env.fromSender({ k: 'dj-log', level: 'error', message: 'broke' });
+      env.fromSender({ k: 'dj-log', level: 'info', message: 'not a level' });
+
+      expect(first.mock.calls).toEqual([['warn', 'refused a frame']]);
+      expect(second.mock.calls).toEqual([
+        ['warn', 'refused a frame'],
+        ['error', 'broke'],
       ]);
     });
   });

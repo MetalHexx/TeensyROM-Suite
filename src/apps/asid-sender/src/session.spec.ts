@@ -127,10 +127,10 @@ describe('Session', () => {
       expect(r.toApp[0]).toMatchObject({ k: 'hello', version: ASID_SENDER_PROTOCOL_VERSION });
     });
 
-    it('says hello with protocol version 2', async () => {
+    it('says hello with protocol version 3', async () => {
       const r = rig();
       await r.session.start();
-      expect(r.toApp[0]).toMatchObject({ k: 'hello', version: 2 });
+      expect(r.toApp[0]).toMatchObject({ k: 'hello', version: 3 });
     });
   });
 
