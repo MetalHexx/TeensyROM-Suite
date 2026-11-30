@@ -23,7 +23,8 @@ on:
 
 env:
   NODE_VERSION: '20.x'
-  DOTNET_VERSION: '9.0.x'
+  # The .NET 10 SDK signs the Mac programs on Linux. The packages still bundle the .NET 9 runtime.
+  DOTNET_SDK_VERSION: '10.0.x'
 
 jobs:
   frontend:
@@ -115,7 +116,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
 
       - name: Download wwwroot
         uses: actions/download-artifact@v4

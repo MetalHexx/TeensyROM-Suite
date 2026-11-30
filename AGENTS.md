@@ -32,7 +32,8 @@ TeensyROM-UI is a hybrid .NET/Angular application that provides a modern desktop
 
 ### Prerequisites & Setup
 1. **Required Tools**:
-   - .NET 9 SDK (preview versions acceptable)
+   - .NET 10 SDK, released version (previews are not accepted, `global.json` refuses them)
+   - ASP.NET Core 9 runtime, to run and test the `net9.0` projects
    - Node.js 18+ with PNPM package manager
    - Visual Studio 2022 or VS Code with C# Dev Kit
 

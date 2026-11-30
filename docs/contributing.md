@@ -7,7 +7,8 @@ This page builds the suite from source. If you only want to use it, [get started
 ## What you need
 
 - git
-- .NET 9 SDK
+- .NET 10 SDK
+- ASP.NET Core Runtime 9, because Trom API and `trom` built from source run on .NET 9
 - Node 20
 - pnpm 9 or later
 - PowerShell 7 (`pwsh`) on every OS, Windows included. Windows PowerShell 5.1 is not `pwsh`. The frontend build runs a PowerShell script.

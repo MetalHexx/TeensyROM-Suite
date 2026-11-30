@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DOTNET_VERSION: '9.0.x'
+  # global.json selects the .NET 10 SDK to build. The projects target net9.0, so their tests run on .NET 9.
+  DOTNET_SDK_VERSION: '10.0.x'
+  DOTNET_RUNTIME_VERSION: '9.0.x'
 
 jobs:
   cli-checks:
@@ -31,7 +33,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          dotnet-version: |
+            ${{ env.DOTNET_RUNTIME_VERSION }}
+            ${{ env.DOTNET_SDK_VERSION }}
 
       - name: Build CLI
         run: dotnet build src/apps/cli/TeensyRom.Cli.sln -c Debug

@@ -137,7 +137,8 @@ cli/
 ### Development Mode
 
 **Requirements**:
-- .NET 9 SDK
+- .NET 10 SDK
+- ASP.NET Core 9 runtime (the app runs on .NET 9)
 - Node.js 20.x + pnpm
 - Two separate processes
 
@@ -159,7 +160,7 @@ pnpm start
 ### Production Build
 
 **Requirements**:
-- .NET 9 SDK (build machine only)
+- .NET 10 SDK (build machine only)
 - Node.js 20.x + pnpm (build machine only)
 - **End users need nothing** (self-contained executable)
 
