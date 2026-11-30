@@ -11,11 +11,7 @@ import { ASID_SENDER_LINK, MIDI_ACCESS, MIDI_SETTINGS_REPOSITORY } from '../port
 import type { IMidiSettingsRepository, SendSettingsRecord } from '../ports';
 import { DjStore } from '../dj-store';
 import { MidiSettingsPersistence } from '../midi-settings-persistence';
-import {
-  ENGINE_TEST_PROVIDERS,
-  FakeSenderLink,
-  fakeMidiAccess,
-} from '../testing/deck-runtime-fakes';
+import { ENGINE_TEST_PROVIDERS, FakeSenderLink, fakeMidiAccess } from '../testing/deck-runtime-fakes';
 import {
   SENDER_LOOKAHEAD_CEILING_MS,
   SENDER_LOOKAHEAD_FLOOR_MS,
@@ -50,13 +46,7 @@ describe('SenderSupervisor', () => {
     repository = {
       load: async () => {
         await holdLoad;
-        return {
-          controllers: [],
-          mappings: [],
-          deckBindings: [],
-          deckSettings: [],
-          send: savedSend,
-        };
+        return { controllers: [], mappings: [], deckBindings: [], deckSettings: [], send: savedSend };
       },
       save: async () => undefined,
     };

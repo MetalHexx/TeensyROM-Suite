@@ -135,9 +135,7 @@ export class SenderSupervisor {
     } else {
       logInfo(
         LogType.Midi,
-        `ASID sender: switch recorded as ${
-          on ? 'on' : 'off'
-        }; the decks keep their placement until the next start`
+        `ASID sender: switch recorded as ${on ? 'on' : 'off'}; the decks keep their placement until the next start`
       );
     }
     this.persistence.scheduleSave();
@@ -215,9 +213,7 @@ export class SenderSupervisor {
       this.run(command);
     } catch (error) {
       logWarn(
-        `SenderSupervisor: ${command.kind} failed — ${
-          error instanceof Error ? error.message : String(error)
-        }`
+        `SenderSupervisor: ${command.kind} failed — ${error instanceof Error ? error.message : String(error)}`
       );
     }
   }
@@ -253,9 +249,7 @@ export class SenderSupervisor {
       ?.selfTest(() => !this.anyDeckPlaying())
       .catch((error: unknown) => {
         logWarn(
-          `SenderSupervisor: own-thread test failed to run — ${
-            error instanceof Error ? error.message : String(error)
-          }`
+          `SenderSupervisor: own-thread test failed to run — ${error instanceof Error ? error.message : String(error)}`
         );
         return 'aborted' as const;
       })
@@ -270,9 +264,7 @@ export class SenderSupervisor {
         // and by the host's rebuild.
         return;
       case 'unavailable':
-        this.alertService.warning(
-          "Timing helper isn't available here. Playing with standard timing."
-        );
+        this.alertService.warning("Timing helper isn't available here. Playing with standard timing.");
         return;
     }
   }

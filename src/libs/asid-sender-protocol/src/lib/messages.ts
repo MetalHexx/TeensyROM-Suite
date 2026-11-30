@@ -143,9 +143,9 @@ export function isConnectMessage(value: unknown): value is ConnectMessage {
 /**
  * An app message of a known kind with well-formed fields. A `packet` passes only when it is
  * valid: a token of the TeensyROM pattern, 3 to 1024 bytes that start with 0xF0 and end with
- * 0xF7, and a due time that is null or finite. A
- * deck message names a deck of 1 to 32 characters; `deck-output` carries a lookahead within
- * `MIN_DECK_LOOKAHEAD_MS..MAX_DECK_LOOKAHEAD_MS` and a clock rate that is null or positive.
+ * 0xF7, and a due time that is null or finite. A deck message names a deck of 1 to 32
+ * characters; `deck-output` carries a lookahead within `MIN_DECK_LOOKAHEAD_MS..MAX_DECK_LOOKAHEAD_MS`
+ * and a clock rate that is null or positive.
  */
 export function isAppToSender(value: unknown): value is AppToSender {
   if (!isFields(value)) {

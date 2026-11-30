@@ -13,7 +13,8 @@ import { numberedSettingsOf } from './panel-settings';
 export interface DeckMemory {
   /** The deck's last picture since its latest load; null when none came. */
   readonly picture: DeckPicture | null;
-  /** The playhead of its last update since its latest load; null when none came. */
+  /** Its playhead: the last update's since its latest load while playing, the store's sampled one
+   *  while paused; null when none came. */
   readonly position: number | null;
   /** The history the wave feed last asked the deck to keep; 0 for none. */
   readonly keepCapacity: number;
@@ -26,13 +27,15 @@ export interface RebuiltDeck {
 }
 
 /** What a rebuild reads and writes of the host. `waitingLoads` are the loads made while there was no
- *  desk; the rebuild takes the ones it sends. */
+ *  desk; the rebuild takes the ones it sends and records them in `inFlight`, so a failure that cuts
+ *  the rebuild short puts them back. */
 export interface DeckRebuildSources {
   readonly desk: DjDesk;
   readonly store: InstanceType<typeof DjStore>;
   readonly memory: Readonly<Record<Slot, DeckMemory>>;
   readonly outputs: Readonly<Record<Slot, DeckOutputRequest | null>>;
   readonly waitingLoads: Record<Slot, DeckCommand | null>;
+  readonly inFlight: Record<Slot, DeckCommand | null>;
 }
 
 type LoadCommand = Extract<DeckCommand, { kind: 'load' }>;
@@ -210,7 +213,7 @@ export class DeckRebuild {
 
   /** Works out, from what the page holds now, what each deck needs sent. */
   private planFor(slot: Slot): DeckPlan {
-    const { store, waitingLoads } = this.sources;
+    const { store, waitingLoads, inFlight } = this.sources;
     const deck = store.decks()[slot];
     const slip: DjInbound = { kind: 'slip', deck: slot, on: deck.slip };
     const keep = this.keepDeliveries(slot);
@@ -218,6 +221,7 @@ export class DeckRebuild {
     const waiting = waitingLoads[slot];
     waitingLoads[slot] = null;
     if (waiting?.kind === 'load') {
+      inFlight[slot] = waiting;
       return {
         slot,
         prelude: [slip],

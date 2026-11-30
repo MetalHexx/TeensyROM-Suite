@@ -447,16 +447,19 @@ export class DeckHost implements OnDestroy {
       return;
     }
     this.silenceCartridges();
-    if (this.rebuilding !== null) {
-      this.dropRebuilding();
-      return;
+    const rebuildCutShort = this.rebuilding !== null;
+    if (!rebuildCutShort) {
+      this.recovery = { A: this.memoryOf('A'), B: this.memoryOf('B') };
     }
-    this.recovery = { A: this.memoryOf('A'), B: this.memoryOf('B') };
     for (const slot of DECK_SLOTS) {
       if (this.inFlight[slot] !== null) {
         this.waitingLoads[slot] = this.inFlight[slot];
         this.inFlight[slot] = null;
       }
+    }
+    if (rebuildCutShort) {
+      this.dropRebuilding();
+      return;
     }
     this.stopReports?.();
     this.stopReports = null;
@@ -468,10 +471,13 @@ export class DeckHost implements OnDestroy {
     }
   }
 
+  /** A paused deck's playhead is the store's sampled one: the package reports an update only from
+   *  a frame, so a seek or cue made while paused never reaches `positions`. */
   private memoryOf(slot: Slot): DeckMemory {
+    const paused = this.store.decks()[slot].status === 'paused';
     return {
       picture: this.pictures[slot],
-      position: this.positions[slot],
+      position: paused ? this.store.positions[slot]() : this.positions[slot],
       keepCapacity: this.keepCapacities[slot],
     };
   }
@@ -529,6 +535,7 @@ export class DeckHost implements OnDestroy {
       memory,
       outputs: this.outputs,
       waitingLoads: this.waitingLoads,
+      inFlight: this.inFlight,
     });
     const stopReports = desk.onReport((report) => this.receive(report));
     this.rebuilding = { desk, rebuild, stopReports };

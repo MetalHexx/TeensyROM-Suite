@@ -364,6 +364,57 @@ describe('rebuilding the decks when the timing helper fails', () => {
     expect(alerts.info).toHaveBeenCalledTimes(2);
   });
 
+  it('puts a paused deck back at the playhead the DJ left it on, not where it was paused', async () => {
+    const first = await playBoth();
+    first.send({ kind: 'describe', deck: 'A' });
+    await run(5);
+    expect(host.pause('A')).toBe(true);
+    await run(50);
+    const pausedAt = store.positions.A();
+    host.press({ kind: 'seek', deck: 'A', frame: 180 });
+    await run(50);
+    expect(store.positions.A()).toBe(180);
+    expect(pausedAt).not.toBe(180);
+    expect(store.decks().A.status).toBe('paused');
+
+    helper.set('down');
+    settleEffects();
+    helper.set('up');
+    settleEffects();
+    await run(300);
+
+    const rebuiltA = commandsOn(desks[1], 'A');
+    expect(rebuiltA.find((message) => message.kind === 'seek')).toMatchObject({ frame: 180 });
+    expect(rebuiltA.map((message) => message.kind)).not.toContain('play');
+    expect(store.decks().A.status).toBe('paused');
+  });
+
+  it('keeps a load made while the decks were down when a second failure cuts the rebuild short', async () => {
+    const first = await playBoth();
+    first.send({ kind: 'describe', deck: 'B' });
+    await run(5);
+
+    helper.set('down');
+    settleEffects();
+    hashOfNextDrop = 'hash-c';
+    await host.load('B', { ...SOURCE, path: '/music/other.sid' });
+    helper.set('up');
+    settleEffects();
+    helper.set('down');
+    settleEffects();
+    helper.set('up');
+    settleEffects();
+    await run(300);
+
+    expect(desks).toHaveLength(3);
+    expect(commandsOn(desks[2], 'B').find((message) => message.kind === 'load')).toMatchObject({
+      tune: 'hash-c',
+      ends: 'playing',
+    });
+    expect(store.decks().B.loaded?.identity.sidHash).toBe('hash-c');
+    expect(store.decks().B.status).toBe('playing');
+  });
+
   it('leaves decks that run on this page alone when the helper fails', async () => {
     configure('unavailable');
     host.start();
