@@ -1,11 +1,7 @@
-import { isUsableLoopLength } from '@sidablist/core';
+import { clamp, isUsableLoopLength, MICROSECONDS_PER_SECOND } from '@sidablist/core';
 import type { DeckLoopBoundary, DeckLoopMarker } from '../dj-store';
 
 export type MarkerKind = 'loop' | 'cue';
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
 
 /** `frame` as a share of the tune's length, 0–100; 0 while the length is unknown. */
 export function percentOf(frame: number, lengthFrames: number | null): number {
@@ -58,5 +54,5 @@ export function oneSecondFrames(playCallIntervalUs: number | null): number {
   ) {
     return 0;
   }
-  return Math.round(1_000_000 / playCallIntervalUs);
+  return Math.round(MICROSECONDS_PER_SECOND / playCallIntervalUs);
 }

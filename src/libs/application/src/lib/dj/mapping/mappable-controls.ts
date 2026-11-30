@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { lengthLadder } from '@sidablist/analysis';
 import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
 import { DeckHandHost, type HandTarget } from '../host/deck-hand-host';
 import { DeckService } from '../deck.service';
 import { DjSets } from '../sets/dj-sets';
 import { DjStore } from '../dj-store';
-import { lengthLadder, MOVE_STEPS } from '../grid/beat-math';
+import { MOVE_STEPS } from '../grid/beat-math';
 import { markerKind, resolvedFrame } from '../loops/loop-marker-math';
 import type { MappingStyleKind } from '../ports';
 import { MixerService, type FilterKnob, type VoiceKnob } from '../mixer.service';

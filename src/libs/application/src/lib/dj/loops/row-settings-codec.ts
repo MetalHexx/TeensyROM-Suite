@@ -1,8 +1,8 @@
+import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
 import type { PlainValue } from '@sidablist/tunes';
 import type { DeckMixerSettings } from '../dj-store';
 import { SPEED_INPUT_SPAN } from '../mixer/speed-excursion';
-import { clamp } from './loop-marker-math';
 import { decodeMixerSettings, encodeMixerSettings } from './marker-settings-codec';
 
 const VERSION = 1;

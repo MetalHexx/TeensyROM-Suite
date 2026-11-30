@@ -1,10 +1,10 @@
+import { lengthLadder } from '@sidablist/analysis';
 import { SETTING } from '@sidablist/dj';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { logWarn } from '@teensyrom-nx/utils';
 import { PressOrigin } from '../bench/press-origin';
 import type { HandTarget } from '../host/deck-hand-host';
-import { lengthLadder } from '../grid/beat-math';
 import type { ControlIdentity, MappingStyle, MidiSource, SourceEvent } from './mapping.models';
 import {
   LAUNCH_CONTROL,

@@ -1,7 +1,21 @@
 import { SETTING, describeSetting } from '@sidablist/dj';
 import type { NumberedSetting } from '@sidablist/dj';
-import type { DeckPanelState, SwitchLock } from '../dj-store';
-import { FILTER_TYPE_BITS, WAVEFORM_BITS } from '../mixer/engine-settings';
+import type { DeckPanelState, PanelFilterMode, PanelWaveform, SwitchLock } from '../dj-store';
+
+/** A waveform lock as the bit the SID's waveform field holds. */
+export const WAVEFORM_BITS: Record<PanelWaveform, number> = {
+  triangle: 1,
+  sawtooth: 2,
+  pulse: 4,
+  noise: 8,
+};
+
+/** A filter-mode lock as the bit the SID's filter-type field holds. */
+export const FILTER_TYPE_BITS: Record<PanelFilterMode, number> = {
+  'low-pass': 1,
+  'band-pass': 2,
+  'high-pass': 4,
+};
 
 type VoiceNumber = 1 | 2 | 3;
 const VOICE_NUMBERS: readonly VoiceNumber[] = [1, 2, 3];

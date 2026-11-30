@@ -10,6 +10,7 @@ import {
   type LoopBounds,
   type LoopEdit,
 } from '@sidablist/analysis';
+import { clamp } from '@sidablist/core';
 import { describeSetting } from '@sidablist/dj';
 import type { DeckPicture, DjReport, JumpTarget, NumberedSetting } from '@sidablist/dj';
 import type { LoopMarker, LoopPositionsStore, TuneIdentity } from '@sidablist/tunes';
@@ -27,7 +28,6 @@ import {
 import type { DeckLoopPicturePatch } from '../actions/set-deck-loop-picture';
 import { MOVE_STEPS, type MoveStep } from '../grid/beat-math';
 import {
-  clamp,
   markerKind,
   markerLabel,
   oneSecondFrames,

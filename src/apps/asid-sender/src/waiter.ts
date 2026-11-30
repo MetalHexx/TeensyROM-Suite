@@ -1,5 +1,4 @@
 import type { HeldPacket, ReleaseQueue } from './release-queue';
-import { WakeAlarms } from './wake-alarms';
 import { nextWait, type WakeMargin } from './wake-margin';
 
 /** Messages to the alarm worker. A page's own timers slow to about once a second when it is hidden. */
@@ -29,15 +28,13 @@ export interface WaiterEnv {
   release(held: HeldPacket, nowMs: number): void;
   /** A wake-up's lateness, from the alarm (`probe` false) or from the steady check (`probe` true). */
   recordWake(latenessMs: number, nowMs: number, probe: boolean): void;
-  /** Sends a due wake. `askedAtMs` is the time it was armed for; `nowMs` is when its send began; both on this page's clock. Must not throw. */
-  wake(id: number, askedAtMs: number, nowMs: number): void;
 }
 
 /** The steady check's waits are drawn evenly from 20 to 30 ms and must stay under 32 ms: worker
  *  waits of 32 ms and over came back about 13 ms late. */
 export const PROBE_MIN_MS = 20;
 export const PROBE_MAX_MS = 30;
-/** The steady check stops this long after the last packet or wake arming, and never while the package's beat runs. */
+/** The steady check stops this long after the last packet or beat arming, and never while the package's beat runs. */
 export const PROBE_KEEP_ALIVE_MS = 1000;
 
 type State = 'idle' | 'spin' | 'sleep';
@@ -46,7 +43,7 @@ function earliest(a: number | null, b: number | null): number | null {
   return a === null || (b !== null && b < a) ? b : a;
 }
 
-/** The DJ package's wake: a periodic due time of its own, apart from the page's wake alarms. */
+/** The DJ package's wake: a periodic due time of its own. */
 interface Beat {
   readonly periodMs: number;
   /** When the next beat is due, on this page's clock. */
@@ -55,11 +52,10 @@ interface Beat {
 }
 
 /**
- * Sends packets and wakes when they fall due, never early. Each turn sends everything due in time
- * order (a packet before a wake at the same time), then calls the package's beat if it is due, then
- * either goes idle, takes the next turn straight away (spin: the head, the earliest of the next
- * packet, the next wake and the next beat, is due within the wake margin) or sleeps on the worker's
- * alarm until the margin before the head is due.
+ * Sends packets when they fall due, never early. Each turn sends everything due in time order, then
+ * calls the package's beat if it is due, then either goes idle, takes the next turn straight away
+ * (spin: the head, the earlier of the next packet and the next beat, is due within the wake margin)
+ * or sleeps on the worker's alarm until the margin before the head is due.
  */
 export class Waiter {
   private state: State = 'idle';
@@ -77,8 +73,6 @@ export class Waiter {
   private probeAskedAtMs = 0;
   private lastActivityMs = -Infinity;
 
-  private readonly alarms = new WakeAlarms();
-
   constructor(
     private readonly queue: ReleaseQueue,
     private readonly margin: WakeMargin,
@@ -90,23 +84,6 @@ export class Waiter {
     const nowMs = this.env.now();
     this.queue.enqueue(token, bytes, dueMs, nowMs);
     this.noteActivity(nowMs);
-  }
-
-  /**
-   * Arms a wake for `id` (`atMs` on this page's clock), replacing any armed under it, and makes
-   * sure it will be sent on time. False, changing nothing, for a new id when all are in use.
-   */
-  arm(id: number, atMs: number): boolean {
-    if (!this.alarms.set(id, atMs)) {
-      return false;
-    }
-    this.noteActivity(this.env.now());
-    return true;
-  }
-
-  /** Drops the wake armed under `id`. A sleep armed for it may still wake early and sleep again. */
-  cancel(id: number): void {
-    this.alarms.delete(id);
   }
 
   /**
@@ -172,20 +149,10 @@ export class Waiter {
     let nowMs = this.env.now();
     for (;;) {
       const packetAtMs = this.queue.nextAtMs();
-      const wakeAtMs = this.alarms.nextAtMs();
-      if (
-        packetAtMs !== null &&
-        packetAtMs <= nowMs &&
-        (wakeAtMs === null || packetAtMs <= wakeAtMs)
-      ) {
+      if (packetAtMs !== null && packetAtMs <= nowMs) {
         const held = this.queue.takeDue(nowMs);
         if (held) {
           this.env.release(held, nowMs);
-        }
-      } else if (wakeAtMs !== null && wakeAtMs <= nowMs) {
-        const due = this.alarms.takeDue(nowMs);
-        if (due) {
-          this.env.wake(due.id, due.atMs, nowMs);
         }
       } else {
         break;
@@ -225,7 +192,7 @@ export class Waiter {
   }
 
   /**
-   * A packet, wake or beat was just added: keeps the steady check going and brings forward any turn
+   * A packet or beat was just added: keeps the steady check going and brings forward any turn
    * it needs. The DJ package's held sinks call it after each enqueue.
    */
   noteActivity(nowMs: number): void {
@@ -243,12 +210,9 @@ export class Waiter {
     }
   }
 
-  /** The earliest of the next packet's, the next wake's and the next beat's time, or null when none is held. */
+  /** The earlier of the next packet's and the next beat's time, or null when none is held. */
   private headAtMs(): number | null {
-    return earliest(
-      earliest(this.queue.nextAtMs(), this.alarms.nextAtMs()),
-      this.beat?.atMs ?? null
-    );
+    return earliest(this.queue.nextAtMs(), this.beat?.atMs ?? null);
   }
 
   private disarm(): void {

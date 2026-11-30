@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DeckLoopMarker } from '../dj-store';
-import { clamp, markerKind, markerLabel, oneSecondFrames, resolvedFrame } from './loop-marker-math';
+import { markerKind, markerLabel, oneSecondFrames, resolvedFrame } from './loop-marker-math';
 
 function marker(
   start: { frame: number; offsetFrames?: number },
@@ -99,15 +99,5 @@ describe('oneSecondFrames', () => {
     { intervalUs: Number.NaN, expected: 0 },
   ])('is $expected play calls at $intervalUs microseconds each', ({ intervalUs, expected }) => {
     expect(oneSecondFrames(intervalUs)).toBe(expected);
-  });
-});
-
-describe('clamp', () => {
-  it.each([
-    { value: 5, expected: 5 },
-    { value: -3, expected: 0 },
-    { value: 40, expected: 10 },
-  ])('holds $value to 0–10 as $expected', ({ value, expected }) => {
-    expect(clamp(value, 0, 10)).toBe(expected);
   });
 });

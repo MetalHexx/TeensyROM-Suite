@@ -1,16 +1,9 @@
 import { computed } from '@angular/core';
+import { inGridSpan, lengthLadder, onBeat } from '@sidablist/analysis';
 import { DeckBeatGrid, DeckLoopMarker, DjState, WritableStore } from '../dj-store';
 import type { Slot } from '../slot';
 import { markerKind, markerLabel, percentOf, resolvedFrame } from '../loops/loop-marker-math';
-import {
-  beatsLabel,
-  inGridSpan,
-  lengthLadder,
-  MOVE_STEPS,
-  moveStepLabel,
-  onBeat,
-  type MoveStep,
-} from '../grid/beat-math';
+import { beatsLabel, MOVE_STEPS, moveStepLabel, type MoveStep } from '../grid/beat-math';
 import { isShapeable } from './mixer';
 import { formatElapsed, formatSeconds } from './transport-time';
 

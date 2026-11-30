@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject } from '@angular/core';
-import { SID_REGISTER_COUNT, readSidField } from '@sidablist/core';
+import { SID_REGISTER_COUNT, VOICE_COUNT, readSidField } from '@sidablist/core';
 import type { SidField } from '@sidablist/core';
 import { LIVE_LEVEL_STEPS, liveLevelStep, logWarn } from '@teensyrom-nx/utils';
 import type { DjReport } from '@sidablist/dj';
@@ -8,7 +8,6 @@ import { DjStore } from './dj-store';
 import { DECK_SLOTS, type Slot } from './slot';
 import type { DeckPanelTargets, PanelLevelTarget, PanelLightTarget } from './sid-panel-targets';
 
-const VOICE_COUNT = 3;
 const WAVEFORM_BITS = 4;
 const FILTER_MODE_BITS = 3;
 
