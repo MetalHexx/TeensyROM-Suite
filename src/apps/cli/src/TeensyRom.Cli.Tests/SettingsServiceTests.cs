@@ -78,4 +78,18 @@ public class SettingsServiceTests
         settings!.FileTargets.Should().ContainSingle().Which.Should().BeOfType<TeensyTarget>()
             .Which.DisplayName.Should().Be("SID");
     }
+
+    [Fact]
+    public void Deserialize_FileNamingAnUnknownTypeAtTheRoot_StillLoads()
+    {
+        const string json = """
+            { "$type": "Some.Missing.Settings, Some.Missing.Assembly", "StorageType": 1, "HasIndexed": true }
+            """;
+
+        var settings = SettingsService.Deserialize(json);
+
+        settings.Should().BeOfType<TeensySettings>();
+        settings!.StorageType.Should().Be(TeensyStorageType.USB);
+        settings.HasIndexed.Should().BeTrue();
+    }
 }
