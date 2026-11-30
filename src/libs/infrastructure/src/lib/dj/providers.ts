@@ -1,6 +1,5 @@
 import { inject, Provider } from '@angular/core';
-import { createWorkerReplayRunner, milliseconds } from '@sidablist/core';
-import type { ReplayRunner } from '@sidablist/core';
+import { milliseconds } from '@sidablist/core';
 import { createTuneInserter, createTuneResolver } from '@sidablist/tunes';
 import { API_CONFIG, type IApiConfig } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
@@ -16,23 +15,15 @@ import {
   DJ_LIBRARY_STATE_REPOSITORY,
   ENGINE_LOG,
   ENGINE_TIME,
-  FRAME_CLOCK_FACTORY,
   MIDI_ACCESS,
   MIDI_INPUT,
   MIDI_SETTINGS_REPOSITORY,
-  REGISTER_RECORDER_FACTORY,
-  REPLAY_RUNNER_FACTORY,
   SET_STORE,
   TUNE_INSERTER,
   TUNE_MEMORY_STORE,
   TUNE_RESOLVER,
 } from '@teensyrom-nx/application';
-import type {
-  DeckFrameClock,
-  DeskPlacement,
-  DjDesk,
-  RegisterRecorder,
-} from '@teensyrom-nx/application';
+import type { DeskPlacement, DjDesk } from '@teensyrom-nx/application';
 import { IndexedDbTuneStore } from './database';
 import {
   ApiBeatGridStore,
@@ -41,12 +32,10 @@ import {
   ApiTuneMemoryStore,
 } from './dj-library';
 import { ApiMidiSettingsRepository } from './midi-settings';
-import { WorkerRegisterRecorder } from './analysis/worker-register-recorder';
 import { WorkerTuneIndexer } from './analysis/worker-tune-indexer';
 import { MidiAccessService } from './midi/midi-access.service';
 import { MidiInputService } from './midi/midi-input.service';
 import { AsidSenderLinkService } from './sender/asid-sender-link.service';
-import { DeckTickClock } from './clock/deck-tick-clock';
 import { browserDeskPlugs, createInProcessDesk } from './desk/in-process-desk';
 import { createSenderDesk } from './desk/sender-desk';
 
@@ -96,12 +85,7 @@ export const DJ_STORAGE_PROVIDERS: Provider[] = [
 
 /**
  * Provider configuration for the DJ engine's browser adapters: Web MIDI access, the engine's time
- * source and log, and the two
- * per-deck-slot factories a deck builds its own clock and its own replay threads from. Two frame
- * clocks and four replay workers is the design, not something to hoist "for efficiency" — a deck
- * slot calls the replay factory twice, one worker for jumps and one for prepared builds, and its
- * clock asks the sender link for a wake alarm of its own and builds its own audio graph, none of it
- * shared with another slot.
+ * source and log, and the factory for the DJ package's desk.
  *
  * The DJ package's desk is built for the placement the host decided: in the timing helper's frame
  * over the link, or on this page over `MIDI_ACCESS`. Both give the package `ENGINE_LOG`.
@@ -118,27 +102,6 @@ export const DJ_ENGINE_PROVIDERS: Provider[] = [
   {
     provide: ENGINE_LOG,
     useValue: { warn: (m: string) => logWarn(m), error: (m: string) => logError(m) },
-  },
-  {
-    provide: FRAME_CLOCK_FACTORY,
-    useFactory: () => {
-      const link = inject(ASID_SENDER_LINK, { optional: true });
-      return (): DeckFrameClock => new DeckTickClock(link);
-    },
-  },
-  {
-    provide: REPLAY_RUNNER_FACTORY,
-    useValue: (): ReplayRunner =>
-      createWorkerReplayRunner(
-        () =>
-          new Worker(new URL('./workers/core-replay.worker', import.meta.url), {
-            type: 'module',
-          })
-      ),
-  },
-  {
-    provide: REGISTER_RECORDER_FACTORY,
-    useValue: (): RegisterRecorder => new WorkerRegisterRecorder(),
   },
   {
     provide: DJ_DESK_FACTORY,

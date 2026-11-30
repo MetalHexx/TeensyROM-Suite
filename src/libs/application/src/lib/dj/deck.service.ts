@@ -1,32 +1,22 @@
 import { Injectable, NgZone, effect, inject } from '@angular/core';
-import type { TuneReference } from '@sidablist/tunes';
-import { logError, logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from './deck-runtime';
+import type { Playable } from '@sidablist/tunes';
+import { logWarn } from '@teensyrom-nx/utils';
 import { DeckBindings } from './deck-bindings';
-import { MidiSettingsPersistence } from './midi-settings-persistence';
-import { DeckHand } from './deck-hand';
-import { DeckGrid } from './deck-grid';
-import { DeckLiveLoop } from './deck-live-loop';
-import { DeckLoops } from './deck-loops';
 import { DeckMemoryKeeper } from './deck-memory-keeper';
-import { DeckSlip } from './deck-slip';
-import { DeckSpeed, type NudgeDirection } from './deck-speed';
-import { NUDGE_DEFAULT_AMOUNT } from './mixer/speed-excursion';
-import { MixerApplier } from './mixer-applier';
+import { DeckGridHost } from './host/deck-grid-host';
+import { DeckHandHost, type HandTarget } from './host/deck-hand-host';
+import { DeckHost, type LoadHooks } from './host/deck-host';
+import { DeckLive } from './host/deck-live';
+import { DeckMarkers } from './host/deck-markers';
+import { DeckShaping } from './host/deck-shaping';
+import { DeckTempo, type NudgeDirection, type SpeedJump } from './host/deck-tempo';
 import { LIVE_PAINT_CLOCK } from './live-paint-clock';
 import { LivePaintPacer } from './live-paint-pacer';
+import { MidiSettingsPersistence } from './midi-settings-persistence';
 import { PlayheadPainter, scrubPercent } from './playhead-painter';
 import { SidPanelPainter } from './sid-panel-painter';
 import { SidWaveFeed } from './sid-wave-feed';
-import { RowUnavailableError, TuneLoader, type LoadPhase } from './tune-loader';
-import {
-  DjStore,
-  MAX_LIVE_LOOP_BEATS,
-  type DeckDetectedKey,
-  type DeckHolding,
-  type DeckStatus,
-  type DeckVoiceState,
-} from './dj-store';
+import { DjStore, MAX_LIVE_LOOP_BEATS, type DeckHolding, type DeckStatus } from './dj-store';
 import { decodeRowSettings, type DeckRowSettings } from './loops/row-settings-codec';
 import { DjSets } from './sets/dj-sets';
 import { decodeRowHost } from './sets/row-host';
@@ -34,114 +24,75 @@ import { DECK_SLOTS, type Slot } from './slot';
 import type { LoadSource } from './load-source';
 import type { MoveStep } from './grid/beat-math';
 
-/** `error instanceof Error ? error.message : String(error)` — a local helper, not core's
- *  `describeError`. This file imports nothing from `@sidablist/*`; every type it touches flows in
- *  through `DeckRuntime` and `TuneLoader`'s own signatures. */
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-type Transport = ReturnType<DeckRuntime['snapshot']>['transport'];
-
 const RESUMABLE_STATUSES: readonly DeckStatus[] = ['playing', 'paused', 'stopped'];
-
-/** The SID's three voices, in engine order. */
-const VOICES: readonly number[] = [0, 1, 2];
 
 /** What a load puts on a deck: a SID dropped from the listing, or a row already in an open set. */
 type LoadTarget = { readonly drop: LoadSource } | { readonly row: DeckHolding };
 
-/** The detected key an index record carries, or `null` unless tonic, mode and camelot are all
- *  known. */
-function detectedKeyOf(index: {
-  readonly tonic: number | null;
-  readonly mode: 'major' | 'minor' | null;
-  readonly camelot: string | null;
-}): DeckDetectedKey | null {
-  const { tonic, mode, camelot } = index;
-  return tonic !== null && mode !== null && camelot !== null ? { tonic, mode, camelot } : null;
-}
-
-function sameVoices(a: readonly DeckVoiceState[], b: readonly DeckVoiceState[]): boolean {
-  return a.length === b.length && a.every((voice, i) => voice.muted === b[i].muted && voice.held === b[i].held);
-}
-
 /**
- * The root of the DJ transport: two decks, each a `DeckRuntime` slot fronted by a `TuneLoader`
- * load sequence and mapped onto `DjStore`. Owns the play path end to end — drop, insert, resolve,
- * play — and the per-slot bookkeeping that keeps a superseded command from ever writing over a
- * newer one: the loader's own generation guard covers its awaits, and this service's own
- * `sequence` counter extends that protection through `runtime.play` itself, a span the loader's
- * guard cannot see because it has already returned by then.
+ * The root of the DJ transport as the screen and the MIDI mapping see it: a façade over
+ * `DeckHost`, which brings tunes to the decks and passes the DJ's presses to the DJ package, and
+ * over the host's collaborators for tempo, tune-shaping, the hand, markers, the live loop, slip and
+ * the beat grid. It keeps every command the screen has always called, gates a press the way the
+ * screen expects, and holds no deck logic of its own.
  *
  * Every load puts a row of the current set on the deck: a listing drop joins the set (or reuses the
  * SID's row) and loads it, and `loadRow` loads a row of any open set. Every load and subtune switch
- * restores the row's latched state for the subtune it lands on — the SID panel, mutes and speed as
- * last left, with holds, nudges and any speed excursion at home, and everything at home
- * for a subtune with nothing kept — so a new tune never inherits the last one's settings. It
- * attaches the subtune's markers before it plays.
+ * restores the row's latched state for the subtune it lands on, into the store, before the host
+ * sends the tune: the SID panel, mutes and speed as last left, and everything at home for a subtune
+ * with nothing kept. It attaches the subtune's markers just before the tune is sent.
  *
- * It also fronts the speed, nudge, voice and loop-marker commands and reflects the engine's tempo,
- * voice and prepared-frame state into the store.
- *
- * Isolation is structural: every command is addressed to one slot, and a throw caught at that
- * slot's command boundary never touches the other slot's status, `loaded` reference or runtime.
+ * It also paints: one `requestAnimationFrame` loop, while a deck is moving, asks the three painters
+ * for the deck's playhead, SID panel and voice waves.
  */
 @Injectable({ providedIn: 'root' })
 export class DeckService {
-  private readonly runtime = inject(DeckRuntime);
-  private readonly loader = inject(TuneLoader);
+  private readonly host = inject(DeckHost);
   private readonly store = inject(DjStore);
   private readonly bindings = inject(DeckBindings);
   private readonly persistence = inject(MidiSettingsPersistence);
-  private readonly deckSpeed = inject(DeckSpeed);
-  private readonly deckHand = inject(DeckHand);
-  private readonly loops = inject(DeckLoops);
-  private readonly liveLoop = inject(DeckLiveLoop);
-  private readonly slip = inject(DeckSlip);
-  private readonly grid = inject(DeckGrid);
+  private readonly tempo = inject(DeckTempo);
+  private readonly shaping = inject(DeckShaping);
+  private readonly handHost = inject(DeckHandHost);
+  private readonly markers = inject(DeckMarkers);
+  private readonly live = inject(DeckLive);
+  private readonly gridHost = inject(DeckGridHost);
   private readonly sets = inject(DjSets);
   private readonly keeper = inject(DeckMemoryKeeper);
-  private readonly mixerApplier = inject(MixerApplier);
   private readonly panelPainter = inject(SidPanelPainter);
   private readonly playheadPainter = inject(PlayheadPainter);
   private readonly waveFeed = inject(SidWaveFeed);
   private readonly zone = inject(NgZone);
   private readonly clock = inject(LIVE_PAINT_CLOCK);
 
-  /** This service's own per-slot command counter — distinct from the loader's generation, which
-   *  guards only the loader's own awaits. Bumped by `loadOnto` and `selectSubtune` on entry; every
-   *  write either of those commands makes after an await is gated on still holding the current
-   *  number. */
+  /** This service's own per-slot command counter: bumped by every load and subtune switch, so a
+   *  step that resumes after an await can tell it has been overtaken. */
   private readonly sequence: Record<Slot, number> = { A: 0, B: 0 };
 
-  /** True for exactly the span of an in-flight `load` or `selectSubtune`: the engine's own
-   *  snapshot notifications are real but mid-transition (a fresh `loadTune` reports `stopped`
-   *  before the awaited `play` lands), so the subscription mapping is dropped while this is set
-   *  and applied once, deliberately, when the owning call clears it. */
-  private readonly suspended: Record<Slot, boolean> = { A: false, B: false };
-
-  /** The transport and subtune of the snapshot `applySnapshot` last landed per slot, so the
-   *  subscription re-applies only on a real transition — a speed-fader tick or a hold press
-   *  notifies too, and must not re-run the status, subtune and structure writes. */
-  private readonly applied: Record<Slot, { transport: Transport; subtune: number | null } | null> = {
-    A: null,
-    B: null,
-  };
+  /** Whether each deck's record (the render the hand and rewind work on) is ready, as its latest
+   *  picture said. */
+  private readonly recordReadies: Record<Slot, boolean> = { A: false, B: false };
 
   constructor() {
-    for (const slot of DECK_SLOTS) {
-      this.runtime.build(slot);
-      this.runtime.subscribe(slot, () => {
-        this.reflectEngineControls(slot);
-        this.liveLoop.reflect(slot);
-        this.loops.reflect(slot);
-        if (!this.suspended[slot] && this.transitioned(slot)) {
-          this.applySnapshot(slot);
+    this.host.onReport((report) => {
+      if (report.kind === 'picture') {
+        const slot = DECK_SLOTS.find((candidate) => candidate === report.deck);
+        if (slot !== undefined) {
+          this.recordReadies[slot] = report.tune?.recordReady ?? false;
         }
-      });
-    }
+      }
+    });
     this.watchPositions();
+  }
+
+  /** The deck's hand, for the controller mapping to drive. */
+  hand(slot: Slot): HandTarget {
+    return this.handHost.handFor(slot);
+  }
+
+  /** Whether the deck's record is ready, for the dev bench and the scripted baseline. */
+  recordReady(slot: Slot): boolean {
+    return this.recordReadies[slot];
   }
 
   /** A SID dropped from the listing: joins the current set, or reuses its row there, and loads that
@@ -198,25 +149,9 @@ export class DeckService {
       return;
     }
     if (deck.status === 'playing') {
-      this.runtime.markPress(slot, 'pause');
-      this.runtime.pause(slot);
-      this.sample(slot);
-      return;
-    }
-    if (deck.status === 'paused' || deck.status === 'stopped') {
-      // Busy for the whole await, exactly as `load()` holds it across its own `runtime.play` —
-      // otherwise `canStop` reads true against a status that has not moved yet (`paused` stays
-      // `paused` until this resolves) and a Stop click can reach the runtime mid-flight, superseding
-      // this call's still-pending `clock.start()` and leaving the store reporting `playing` for a
-      // deck that the superseded start actually left silent.
-      this.store.setDeckBusy({ slot, busy: true });
-      this.runtime.markPress(slot, 'play');
-      try {
-        await this.runtime.play(slot);
-      } finally {
-        this.store.setDeckBusy({ slot, busy: false });
-      }
-      this.sample(slot);
+      this.host.pause(slot);
+    } else if (deck.status === 'paused' || deck.status === 'stopped') {
+      this.host.play(slot);
     }
   }
 
@@ -225,12 +160,8 @@ export class DeckService {
     if (deck.busy || (deck.status !== 'playing' && deck.status !== 'paused')) {
       return;
     }
-    this.deckHand.drop(slot);
-    // The engine disarms its loop on a stop, but not a marker still waiting for readiness.
-    this.releaseMarkers(slot);
-    this.runtime.markPress(slot, 'stop');
-    this.runtime.stop(slot);
-    this.sample(slot);
+    this.handHost.drop(slot);
+    this.host.stop(slot);
   }
 
   async seek(slot: Slot, percent: number): Promise<void> {
@@ -238,10 +169,7 @@ export class DeckService {
     if (deck.busy || !RESUMABLE_STATUSES.includes(deck.status)) {
       return;
     }
-    // A scrub is a gesture of its own: a marker loop would pull it straight back.
-    this.releaseMarkers(slot);
-    await this.runtime.seekToPercent(slot, percent);
-    this.sample(slot);
+    this.host.seek(slot, percent);
   }
 
   async selectSubtune(slot: Slot, subtune: number): Promise<void> {
@@ -256,103 +184,17 @@ export class DeckService {
     }
 
     const target = Math.min(Math.max(Math.round(subtune), 1), current.subtuneCount);
-    const previousStatus = current.status;
-    const sidHash = current.loaded.identity.sidHash;
-
-    this.deckHand.drop(slot);
-    this.slip.abandon(slot);
+    this.handHost.drop(slot);
     // Before anything can close the set of the row the deck holds now.
     this.keeper.flush(slot);
-    const mySeq = ++this.sequence[slot];
-    this.store.setDeckBusy({ slot, busy: true });
-    this.store.setDeckSwitching({ slot, switching: true });
-    this.suspended[slot] = true;
-    this.runtime.stop(slot);
-    this.resetTuneShaping(slot);
-    this.loops.detach(slot);
-    this.grid.detach(slot);
-    this.sample(slot);
+    this.markers.detach(slot);
 
-    let failure: string | null = null;
-    try {
-      // The new subtune is recorded as the row's last and taken with its kept state in one step,
-      // before the first await.
-      const moved = this.sets.selectSubtune(holding, target);
-      const restored = this.takeRow(slot, moved);
-
-      const playable = await this.loader.resolveSubtune(
-        slot,
-        { sidHash, subtune: target },
-        (phase, reference) => {
-          if (this.sequence[slot] !== mySeq) {
-            return;
-          }
-          this.store.setDeckStatus({ slot, status: phase });
-          if (reference !== null) {
-            this.store.setDeckLoaded({ slot, reference });
-          }
-        }
-      );
-
-      if (this.sequence[slot] !== mySeq || playable === null) {
-        return;
-      }
-
-      this.runtime.load(slot, playable);
-      this.grid.attach(slot, playable.reference.identity, playable.index.beatGrid);
-      if (restored !== null) {
-        this.applyMutes(slot, restored.mixer.mutes);
-      }
-      this.store.setDeckDetectedKey({ slot, detectedKey: detectedKeyOf(playable.index) });
-      this.store.setDeckLoaded({ slot, reference: playable.reference });
-      this.store.setDeckStructure({
-        slot,
-        structure: {
-          loopStartFrame: playable.index.loopStartFrame,
-          loopPeriodFrames: playable.index.loopPeriodFrames,
-          endedAtFrame: playable.index.endedAtFrame,
-        },
-        lengthFrames: this.runtime.snapshot(slot).basis.positionBasisFrames,
-      });
-      this.store.setDeckTiming({ slot, playCallIntervalUs: this.runtime.playCallIntervalUs(slot) });
-      await this.loops.attach(slot, {
-        placementKey: `${moved.setId}:${moved.rowId}`,
-        identity: playable.reference.identity,
-        positions: this.sets.positionsFor(moved),
-      });
-
-      if (this.sequence[slot] !== mySeq) {
-        return;
-      }
-
-      // Restores the transport state the switch started from. A subtune shares no position with
-      // its sibling, so "the position it was at" has no meaning here — a resumed pause holds the
-      // new subtune at its own start rather than the old one's.
-      if (previousStatus === 'playing') {
-        await this.runtime.play(slot);
-      } else if (previousStatus === 'paused') {
-        await this.runtime.play(slot);
-        this.runtime.pause(slot);
-      }
-
-      if (this.sequence[slot] !== mySeq) {
-        return;
-      }
-      this.sample(slot);
-    } catch (error) {
-      failure = describeError(error);
-    } finally {
-      if (this.sequence[slot] === mySeq) {
-        this.suspended[slot] = false;
-        this.store.setDeckBusy({ slot, busy: false });
-        this.store.setDeckSwitching({ slot, switching: false });
-        this.applySnapshot(slot);
-        if (failure !== null) {
-          this.store.setDeckStatus({ slot, status: 'failed', error: failure });
-          logError(`DeckService: subtune select failed for slot ${slot}: ${failure}`);
-        }
-      }
-    }
+    // The new subtune is recorded as the row's last and taken with its kept state in one step,
+    // after the host has put the deck on loading and before its first wait.
+    const moved = this.sets.selectSubtune(holding, target);
+    const loading = this.host.selectSubtune(slot, target, undefined, this.hooksFor(slot, moved));
+    this.takeRow(slot, moved);
+    await loading;
   }
 
   /** Steps one subtune down. `selectSubtune` clamps to the tune's range and applies its own gates. */
@@ -368,307 +210,169 @@ export class DeckService {
   /** The speed fader: sets the tempo multiplier within 0.5x–1.5x. Refused while the deck has
    *  nothing shapeable loaded. */
   setSpeed(slot: Slot, multiplier: number): void {
-    if (!this.canShape(slot, 'setSpeed')) {
-      return;
-    }
-    this.runtime.markPress(slot, 'tempo');
-    this.deckSpeed.setFader(slot, multiplier);
-    this.reflectEngineControls(slot);
+    this.tempo.setFader(slot, multiplier);
   }
 
   /** Turns the speed fader by wheel `clicks` (upward positive) received at `timeStampMs`: slow
    *  clicks move it finely, fast ones by the full step. Refused like `setSpeed`. */
   turnSpeed(slot: Slot, clicks: number, timeStampMs: number): void {
-    if (!this.canShape(slot, 'turnSpeed')) {
-      return;
-    }
-    this.runtime.markPress(slot, 'tempo');
-    this.deckSpeed.turn(slot, clicks, timeStampMs);
-    this.reflectEngineControls(slot);
+    this.tempo.turnSpeed(slot, clicks, timeStampMs);
   }
 
   /** A speed jump button press, following the remembered-speed excursion rules within
    *  0.3x–1.7x. Refused while the deck has nothing shapeable loaded. */
-  jumpSpeed(slot: Slot, id: 'up' | 'home' | 'down'): void {
-    if (!this.canShape(slot, 'jumpSpeed')) {
-      return;
-    }
-    this.runtime.markPress(slot, 'tempo');
-    this.deckSpeed.jump(slot, id);
-    this.reflectEngineControls(slot);
+  jumpSpeed(slot: Slot, id: SpeedJump): void {
+    this.tempo.jumpSpeed(slot, id);
   }
 
   /** A nudge pad's press or release. A press is refused while the deck has nothing shapeable
-   *  loaded; a release is always honoured, so a nudge can never be left stuck. A non-finite or
-   *  non-positive `amount` falls back to the default. */
-  setNudge(
-    slot: Slot,
-    direction: NudgeDirection,
-    held: boolean,
-    amount: number = NUDGE_DEFAULT_AMOUNT
-  ): void {
-    if (held && !this.canShape(slot, 'setNudge')) {
-      return;
-    }
-    const usable = Number.isFinite(amount) && amount > 0 ? amount : NUDGE_DEFAULT_AMOUNT;
-    this.deckSpeed.setNudge(slot, direction, held, usable);
-    this.reflectEngineControls(slot);
+   *  loaded; a release is always honoured, so a nudge can never be left stuck. */
+  setNudge(slot: Slot, direction: NudgeDirection, held: boolean, amount?: number): void {
+    this.tempo.setNudge(slot, direction, held, amount);
   }
 
-  /** Latches or unlatches a voice's mute, and keeps it in the marker whose own settings are in
-   *  play. Refused while the deck has nothing shapeable loaded. */
+  /** Latches or unlatches a voice's mute. Refused while the deck has nothing shapeable loaded. */
   setVoiceMuted(slot: Slot, voice: number, muted: boolean): void {
-    if (!this.canShape(slot, 'setVoiceMuted')) {
-      return;
-    }
-    this.runtime.markPress(slot, 'mute');
-    this.runtime.setVoiceMuted(slot, voice, muted);
-    this.reflectEngineControls(slot);
-    this.loops.saveSettingsInPlay(slot);
+    this.shaping.setVoiceMuted(slot, voice, muted);
   }
 
   /** Holds or releases a voice. A release is always honoured — a hold must never be left stuck
    *  because the deck stopped being shapeable while the button was down. */
   setVoiceHeld(slot: Slot, voice: number, held: boolean): void {
-    if (held && !this.canShape(slot, 'setVoiceHeld')) {
-      return;
-    }
-    this.runtime.setVoiceHeld(slot, voice, held);
-    this.reflectEngineControls(slot);
+    this.shaping.setVoiceHeld(slot, voice, held);
   }
 
   /** One tap of the deck's Tap button: taps in a sequence fit the deck's beat grid. */
   tap(slot: Slot): void {
-    if (this.canShape(slot, 'tap')) {
-      this.grid.tap(slot);
-    }
+    this.gridHost.tap(slot);
   }
 
   /** Marks the playhead as a new cue and selects it. */
   addMarker(slot: Slot): void {
-    if (this.canShape(slot, 'addMarker')) {
-      this.loops.add(slot);
-    }
+    this.markers.add(slot);
   }
 
-  /** Copies the selected marker right after itself and selects the copy. A copy of the running or
-   *  queued marker takes its place in play without moving the playhead. */
+  /** Copies the selected marker right after itself and selects the copy. */
   duplicateMarker(slot: Slot): void {
-    if (this.canShape(slot, 'duplicateMarker')) {
-      this.loops.duplicate(slot);
-    }
+    this.markers.duplicate(slot);
   }
 
   /** Names a marker; an empty name returns it to its place in the list. */
   renameMarker(slot: Slot, id: string, name: string): void {
-    if (this.canShape(slot, 'renameMarker')) {
-      this.loops.rename(slot, id, name);
-    }
+    this.markers.rename(slot, id, name);
   }
 
   selectMarker(slot: Slot, id: string): void {
-    if (this.canShape(slot, 'selectMarker')) {
-      this.loops.select(slot, id);
-    }
+    this.markers.select(slot, id);
   }
 
   /** Moves the marker selection by `delta` places, stopping at the ends. */
   moveMarkerSelection(slot: Slot, delta: number): void {
-    if (this.canShape(slot, 'moveMarkerSelection')) {
-      this.loops.move(slot, delta);
-    }
+    this.markers.moveSelection(slot, delta);
   }
 
   /** Selects the marker at `index`, rounded and clamped into the list. */
   selectMarkerAt(slot: Slot, index: number): void {
-    if (this.canShape(slot, 'selectMarkerAt')) {
-      this.loops.selectAt(slot, index);
-    }
+    this.markers.selectAt(slot, index);
   }
 
   /** Halves or doubles the selected loop, keeping its start; a cue gains a 4-beat end. */
   resizeMarker(slot: Slot, direction: 'halve' | 'double'): void {
-    if (this.canShape(slot, 'resizeMarker')) {
-      this.loops.resize(slot, direction);
-    }
+    this.markers.resize(slot, direction);
   }
 
   /** Gives the selected marker an end exactly `beats` after its start. */
   setMarkerLength(slot: Slot, beats: number): void {
-    if (this.canShape(slot, 'setMarkerLength')) {
-      this.loops.setLength(slot, beats);
-    }
+    this.markers.setLength(slot, beats);
   }
 
   /** Shifts the selected marker, start and end together, by the deck's Move step. */
   moveMarker(slot: Slot, direction: -1 | 1): void {
-    if (this.canShape(slot, 'moveMarker')) {
-      this.loops.moveLoop(slot, direction);
-    }
+    this.markers.moveLoop(slot, direction);
   }
 
   /** Gives the selected loop one more or one fewer whole beat, keeping its start. */
   stepMarkerLength(slot: Slot, direction: -1 | 1): void {
-    if (this.canShape(slot, 'stepMarkerLength')) {
-      this.loops.stepLength(slot, direction);
-    }
+    this.markers.stepLength(slot, direction);
   }
 
   /** Sets how far the deck's Move controls shift a loop: beats, or one frame. */
   setMoveStep(slot: Slot, step: MoveStep): void {
-    if (this.canShape(slot, 'setMoveStep')) {
-      this.loops.setMoveStep(slot, step);
-    }
+    this.markers.setMoveStep(slot, step);
   }
 
   clearMarkerEnd(slot: Slot): void {
-    if (this.canShape(slot, 'clearMarkerEnd')) {
-      this.loops.clearEnd(slot);
-    }
+    this.markers.clearEnd(slot);
   }
 
   deleteMarker(slot: Slot): void {
-    if (this.canShape(slot, 'deleteMarker')) {
-      this.loops.remove(slot);
-    }
+    this.markers.remove(slot);
   }
 
   /** Flips the selected marker's GBL: unlatched it keeps its own settings, latched it shares the
-   *  main track's. On the marker running or in play it applies at once. */
+   *  main track's. */
   toggleMarkerGlobal(slot: Slot): void {
-    if (this.canShape(slot, 'toggleMarkerGlobal')) {
-      this.loops.toggleGlobal(slot);
-    }
+    this.markers.toggleGlobal(slot);
   }
 
-  /** Flips the selected loop's WRAP: lit, a scrubbed record backed past the loop's start wraps to
-   *  its end instead of stopping. Ignored on a cue. */
+  /** Flips the selected loop's WRAP. Ignored on a cue. */
   toggleMarkerWrap(slot: Slot): void {
-    if (this.canShape(slot, 'toggleMarkerWrap')) {
-      this.loops.toggleWrap(slot);
-    }
+    this.markers.toggleWrap(slot);
   }
 
-  /**
-   * Presses a marker — the selected one when `id` is omitted, and nothing when none is. A tile
-   * press (`id` given) selects its marker first, before playback may start. Idle, it starts
-   * looping, or queues behind the loop running; queued, it cancels; running, it lets go. A press
-   * that starts a marker on a deck that is not playing starts playback first, through the same
-   * path as Play.
-   */
+  /** Presses a marker — the selected one when `id` is omitted, and nothing when none is. Idle, it
+   *  starts looping, or queues behind the loop running; queued, it cancels; running, it lets go. A
+   *  press that starts a marker on a deck that is not playing starts playback first. */
   async toggleMarker(slot: Slot, id?: string): Promise<void> {
-    if (!this.canShape(slot, 'toggleMarker')) {
-      return;
-    }
-    if (id !== undefined) {
-      this.loops.select(slot, id);
-    }
-    const { selectedId, runningId, queuedId } = this.store.loops()[slot];
-    const target = id ?? selectedId;
-    if (target === null) {
-      return;
-    }
-    const starts = target !== runningId && target !== queuedId;
-    if (starts && this.store.deck(slot)().status !== 'playing') {
-      await this.togglePlayPause(slot);
-      if (this.store.deck(slot)().status !== 'playing') {
-        return;
-      }
-    }
-    this.runtime.markPress(slot, 'jump');
-    this.loops.toggle(slot, target);
+    this.markers.fire(slot, id);
   }
 
-  /**
-   * Jumps into a marker now — the selected one when `id` is omitted, and nothing when none is —
-   * without waiting for the lap, restarting it when it is the one running. A tile press (`id`
-   * given) selects its marker first, before playback may start. A deck that is not playing is
-   * started first, through the same path as Play, as `toggleMarker` does.
-   */
+  /** Jumps into a marker now — the selected one when `id` is omitted, and nothing when none is —
+   *  without waiting for the lap, restarting it when it is the one running. */
   async playMarkerNow(slot: Slot, id?: string): Promise<void> {
-    if (!this.canShape(slot, 'playMarkerNow')) {
-      return;
-    }
-    if (id !== undefined) {
-      this.loops.select(slot, id);
-    }
-    const target = id ?? this.store.loops()[slot].selectedId;
-    if (target === null) {
-      return;
-    }
-    if (this.store.deck(slot)().status !== 'playing') {
-      await this.togglePlayPause(slot);
-      if (this.store.deck(slot)().status !== 'playing') {
-        return;
-      }
-    }
-    this.runtime.markPress(slot, 'play-now');
-    this.loops.playNow(slot, target);
+    this.markers.playNow(slot, id);
   }
 
   /** Lets the running marker loop go and drops whatever is queued, and ends a live loop with it,
-   *  on the spot. The playhead never moves, except under slip: a departure lands the deck on the
-   *  outermost line first. */
+   *  on the spot. */
   stopMarkerLoop(slot: Slot): void {
-    if (this.canShape(slot, 'stopMarkerLoop')) {
-      this.slip.landOutermost(slot);
-      this.liveLoop.drop(slot);
-      this.loops.stop(slot);
-    }
+    this.markers.stopLoop(slot);
   }
 
   /** Pushes a live loop of the deck's size on the grid, or ends the one running back into the
    *  marker loop underneath. Nothing off the grid. */
   toggleLiveLoop(slot: Slot): void {
-    if (this.canShape(slot, 'toggleLiveLoop')) {
-      this.liveLoop.toggle(slot);
-    }
+    this.live.toggle(slot);
   }
 
   /** Ends a running live loop, as a hold's release does. Nothing when none runs. */
   endLiveLoop(slot: Slot): void {
-    if (this.canShape(slot, 'endLiveLoop')) {
-      this.liveLoop.end(slot);
-    }
+    this.live.end(slot);
   }
 
   /** Steps the deck's live loop size one rung of the grid's ladder, stopping at its ends. A
    *  running live loop follows. */
   stepLiveLoopSize(slot: Slot, direction: 'halve' | 'double'): void {
-    if (this.canShape(slot, 'stepLiveLoopSize')) {
-      const beats = this.liveLoop.steppedBeats(slot, direction);
-      if (beats !== null) {
-        this.setLiveLoopBeats(slot, beats);
-      }
-    }
+    this.live.step(slot, direction);
   }
 
   /** Loads both slots' cartridge bindings from the saved MIDI settings, reconciles them against
    *  what is currently enumerated, and installs the effects that keep reconciling from then on.
-   *  The constructor above builds the runtimes a bind can target; this is the separate call
-   *  `DjBootstrapService` makes in the same startup beat, so a spec can construct this service
-   *  without the settings ever loading. */
+   *  `DjBootstrapService` makes this call in the same startup beat that starts the host. */
   async hydrate(): Promise<void> {
     await this.hydrateDeckSettings();
     await this.bindings.hydrate();
   }
 
-  /** Turns a deck's slip on or off, and saves it with the MIDI settings. Switching it off ends a
-   *  departure running with no landing; switching it on starts nothing for one already running. */
+  /** Turns a deck's slip on or off, and saves it with the MIDI settings. */
   setSlip(slot: Slot, on: boolean): void {
-    this.store.setDeckSettings({ slot, slip: on });
-    if (!on) {
-      this.slip.abandon(slot);
-    }
-    this.persistence.scheduleSave();
+    this.live.setSlip(slot, on);
   }
 
   /** Sets a deck's live loop size in beats (at most `MAX_LIVE_LOOP_BEATS`), and saves it with the
    *  MIDI settings. A running live loop is resized to it. */
   setLiveLoopBeats(slot: Slot, beats: number): void {
-    this.store.setDeckSettings({ slot, liveLoopBeats: Math.min(beats, MAX_LIVE_LOOP_BEATS) });
-    this.persistence.scheduleSave();
-    this.liveLoop.resize(slot);
+    this.live.setBeats(slot, beats);
   }
 
   /** Seeds each deck's slip and live loop size from the saved MIDI settings; a deck with no entry,
@@ -700,237 +404,79 @@ export class DeckService {
   }
 
   identify(slot: Slot): void {
-    this.bindings.identify(slot);
+    this.host.identify(slot);
   }
 
-  /** The playhead as a share of the loaded tune's length, 0–100, read from the engine now; 0 while
-   *  the length is unknown. The store holds the playhead only as of the last transport transition,
-   *  so whatever needs it between those — the MIDI seek control — reads it here. */
+  /** The playhead as a share of the loaded tune's length, 0–100, from the deck's latest update; 0
+   *  while the length is unknown. The store holds the playhead only as of the last transport
+   *  transition, so whatever needs it between those — the MIDI seek control — reads it here. */
   playheadPercent(slot: Slot): number {
-    return scrubPercent(this.runtime.position(slot), this.store.deck(slot)().lengthFrames);
-  }
-
-  /** Records this slot's current playhead. Called by every explicit transport transition — never
-   *  per frame, since `PlayheadPainter` paints the moving playhead — and unconditional, so a stop
-   *  lands the bar back at the start even when the engine happened to land on the same frame it
-   *  was already holding. Specs exercise this indirectly, through the public commands that already
-   *  call it. */
-  private sample(slot: Slot): void {
-    this.store.samplePosition({ slot, positionFrames: this.runtime.position(slot) });
-  }
-
-  /** Applies `runtime.snapshot(slot)` onto the store: transport → status, the loaded tune's
-   *  current subtune, and the position basis mirrored onto `lengthFrames`. The one mapping the
-   *  subscription listener and the suspend-clearing exit both call, so neither path can disagree
-   *  with the other about what "the current snapshot" means. */
-  private applySnapshot(slot: Slot): void {
-    const snapshot = this.runtime.snapshot(slot);
-    if (snapshot.tune === null) {
-      // Nothing loaded: 'empty' is an application concept the engine has no notion of. A fresh
-      // player's own default transport would otherwise land here and overwrite it before anything
-      // was ever dropped.
-      return;
-    }
-
-    this.applied[slot] = { transport: snapshot.transport, subtune: snapshot.tune.subtune };
-
-    const status: DeckStatus =
-      snapshot.transport === 'ended' ? 'stopped' : snapshot.transport === 'error' ? 'failed' : snapshot.transport;
-
-    this.store.setDeckStatus({
-      slot,
-      status,
-      error: snapshot.transport === 'error' ? snapshot.error : null,
-    });
-
-    this.store.setDeckSubtune({ slot, subtune: snapshot.tune.subtune });
-
-    // subtuneCount has no action of its own to write independently — it lands only through
-    // `setDeckLoaded`, already called wherever a fresh `TuneReference` becomes known, so there is
-    // nothing to mirror here beyond what that call already landed.
-    const structure = this.store.deck(slot)().structure;
-    if (structure !== null) {
-      this.store.setDeckStructure({ slot, structure, lengthFrames: snapshot.basis.positionBasisFrames });
-    }
-  }
-
-  /** Whether the engine's transport or current subtune differs from what `applySnapshot` last
-   *  landed for this slot — the only notifications worth re-running its writes and logs for. */
-  private transitioned(slot: Slot): boolean {
-    const snapshot = this.runtime.snapshot(slot);
-    const applied = this.applied[slot];
-    return (
-      applied === null ||
-      applied.transport !== snapshot.transport ||
-      applied.subtune !== (snapshot.tune?.subtune ?? null)
-    );
-  }
-
-  /** Mirrors the engine's tempo, varispeed and voice state, and the speed controls' fader value
-   *  and nudge state, onto the store, writing only on a difference — every notification calls
-   *  this, including those during a load's suspended window. Samples the playhead when varispeed
-   *  ends, since the position poll stops with it. */
-  private reflectEngineControls(slot: Slot): void {
-    const { tempo, voices } = this.runtime.snapshot(slot);
-    const faderSpeed = this.deckSpeed.faderValue(slot);
-    const nudging = this.deckSpeed.isNudging(slot);
-    const nudgeHeld = this.deckSpeed.nudgeHeld(slot);
-    const deck = this.store.deck(slot)();
-    if (
-      deck.speed !== tempo.multiplier ||
-      deck.faderSpeed !== faderSpeed ||
-      deck.nudging !== nudging ||
-      deck.nudgeHeld.up !== nudgeHeld.up ||
-      deck.nudgeHeld.down !== nudgeHeld.down ||
-      deck.varispeed !== tempo.varispeed ||
-      !sameVoices(deck.voices, voices)
-    ) {
-      this.store.setDeckEngineControls({
-        slot,
-        speed: tempo.multiplier,
-        faderSpeed,
-        nudging,
-        nudgeHeld,
-        varispeed: tempo.varispeed,
-        voices,
-      });
-      if (deck.varispeed && !tempo.varispeed) {
-        this.sample(slot);
-      }
-    }
+    const position = this.host.latestUpdate(slot)?.position ?? this.store.positions[slot]();
+    return scrubPercent(position, this.store.deck(slot)().lengthFrames);
   }
 
   /**
    * The one load routine: a listing drop and a set row differ only in how the row is found. A row
-   * loaded by name is taken in the synchronous prologue; a drop's row is taken as soon as it is
-   * joined, if this load is still the newest. A failed load leaves the deck at home — or, once it
-   * has taken a row, on that row's restored state — and `failed`, which is never shapeable, so the
-   * keeper writes neither into a row.
+   * loaded by name is taken in the synchronous prologue, once the host has put the deck on loading;
+   * a drop's row is taken as soon as it is joined, if this load is still the newest. A failed load
+   * leaves the deck at home — or, once it has taken a row, on that row's restored state — and
+   * `failed`, which is never shapeable, so the keeper writes neither into a row.
    */
   private async loadOnto(slot: Slot, target: LoadTarget): Promise<void> {
-    this.deckHand.drop(slot);
-    this.slip.abandon(slot);
+    this.handHost.drop(slot);
     // Before anything can close the set of the row the deck holds now.
     this.keeper.flush(slot);
+    this.markers.detach(slot);
     const mySeq = ++this.sequence[slot];
-    this.store.setDeckBusy({ slot, busy: true });
-    this.store.setDeckSwitching({ slot, switching: true });
-    this.suspended[slot] = true;
 
-    // Always, idempotent on an already-stopped player: a drop during an older load's `play` must
-    // silence that tune, and the status alone cannot say whether one is currently sounding.
-    this.runtime.stop(slot);
-    // Synchronous, before the first await: it always lands ahead of the new tune's `play`, a failed
-    // load still ends at home, and a superseded load can never reset after a newer one has started.
-    this.resetTuneShaping(slot);
-    this.loops.detach(slot);
-    this.grid.detach(slot);
-    this.sample(slot);
-
-    let holding: DeckHolding | null = null;
-    let known: TuneReference | null = null;
-    let failure: string | null = null;
-    try {
-      const onPhase: LoadPhase = (phase, reference) => {
-        if (this.sequence[slot] !== mySeq) {
-          return;
-        }
-        this.store.setDeckStatus({ slot, status: phase });
-        const shown = reference ?? known;
-        if (shown !== null) {
-          this.store.setDeckLoaded({ slot, reference: shown });
-        }
-      };
-
-      let restored: DeckRowSettings | null;
-      if ('row' in target) {
-        holding = target.row;
-        restored = this.takeRow(slot, holding);
-      } else {
-        known = await this.loader.reference(slot, target.drop, onPhase);
-        if (known === null || this.sequence[slot] !== mySeq) {
-          // Either a newer command owns the slot now, or the loader's own generation guard already
-          // discarded this load in favour of one — nothing more to write either way.
-          return;
-        }
-        const joined = await this.sets.joinForDeck(known, target.drop);
-        if (this.sequence[slot] !== mySeq) {
-          return;
-        }
-        holding = joined;
-        restored = this.takeRow(slot, joined);
-      }
-
-      const playable = await this.loader.resolveRow(
+    if ('row' in target) {
+      const { row: holding } = target;
+      const source = decodeRowHost(this.sets.rowOf(holding)?.host)?.source ?? null;
+      const loading = this.host.loadTune(
         slot,
         { sidHash: holding.sidHash, subtune: holding.subtune },
-        decodeRowHost(this.sets.rowOf(holding)?.host)?.source ?? null,
-        onPhase
+        source === null ? null : { ...source },
+        this.hooksFor(slot, holding)
       );
-      if (this.sequence[slot] !== mySeq || playable === null) {
-        return;
-      }
-      this.sets.markAvailable(holding.rowId);
-
-      this.runtime.load(slot, playable);
-      this.grid.attach(slot, playable.reference.identity, playable.index.beatGrid);
-      if (restored !== null) {
-        // `loadTune` cleared every latched mute.
-        this.applyMutes(slot, restored.mixer.mutes);
-      }
-      this.store.setDeckDetectedKey({ slot, detectedKey: detectedKeyOf(playable.index) });
-      // Lands the reference even on a cache hit, when the loader's own callback above never fired
-      // for either phase.
-      this.store.setDeckLoaded({ slot, reference: playable.reference });
-      this.store.setDeckStructure({
-        slot,
-        structure: {
-          loopStartFrame: playable.index.loopStartFrame,
-          loopPeriodFrames: playable.index.loopPeriodFrames,
-          endedAtFrame: playable.index.endedAtFrame,
-        },
-        lengthFrames: this.runtime.snapshot(slot).basis.positionBasisFrames,
-      });
-      this.store.setDeckTiming({ slot, playCallIntervalUs: this.runtime.playCallIntervalUs(slot) });
-      await this.loops.attach(slot, {
-        placementKey: `${holding.setId}:${holding.rowId}`,
-        identity: playable.reference.identity,
-        positions: this.sets.positionsFor(holding),
-      });
-
-      if (this.sequence[slot] !== mySeq) {
-        return;
-      }
-      await this.runtime.play(slot);
-
-      if (this.sequence[slot] !== mySeq) {
-        return;
-      }
-      this.sample(slot);
-    } catch (error) {
-      failure = describeError(error);
-      if (
-        error instanceof RowUnavailableError &&
-        holding !== null &&
-        this.sequence[slot] === mySeq
-      ) {
-        this.sets.markUnavailable(holding.rowId, error.message);
-      }
-    } finally {
-      if (this.sequence[slot] === mySeq) {
-        this.suspended[slot] = false;
-        this.store.setDeckBusy({ slot, busy: false });
-        this.store.setDeckSwitching({ slot, switching: false });
-        // The notification that matters — `play()` announcing `playing` — arrives inside the
-        // suspended window above and is dropped there; this is what lands it, once, on the way out.
-        this.applySnapshot(slot);
-        if (failure !== null) {
-          // After the snapshot applies, so the engine's own `stopped` cannot overwrite the reason.
-          this.store.setDeckStatus({ slot, status: 'failed', error: failure });
-          logError(`DeckService: load failed for slot ${slot}: ${failure}`);
-        }
-      }
+      this.takeRow(slot, holding);
+      await loading;
+      return;
     }
+
+    let holding: DeckHolding | null = null;
+    await this.host.load(slot, target.drop, {
+      chooseTune: async (reference) => {
+        const joined = await this.sets.joinForDeck(reference, target.drop);
+        if (this.sequence[slot] !== mySeq) {
+          return reference.identity;
+        }
+        holding = joined;
+        this.takeRow(slot, joined);
+        return { sidHash: joined.sidHash, subtune: joined.subtune };
+      },
+      beforeSend: async (playable) => {
+        if (holding !== null && this.sequence[slot] === mySeq) {
+          await this.hooksFor(slot, holding).beforeSend?.(playable);
+        }
+      },
+    });
+  }
+
+  /** What a load of `holding`'s row adds to the host's: the row is available once its tune is in
+   *  hand, its markers are attached just before the tune is sent, and a tune that cannot be brought
+   *  back marks the row unavailable. */
+  private hooksFor(slot: Slot, holding: DeckHolding): LoadHooks {
+    return {
+      beforeSend: async (playable: Playable): Promise<void> => {
+        this.sets.markAvailable(holding.rowId);
+        await this.markers.attach(slot, {
+          placementKey: `${holding.setId}:${holding.rowId}`,
+          identity: playable.reference.identity,
+          positions: this.sets.positionsFor(holding),
+        });
+      },
+      onUnavailable: (reason) => this.sets.markUnavailable(holding.rowId, reason),
+    };
   }
 
   private currentSet() {
@@ -956,75 +502,36 @@ export class DeckService {
 
   /** Puts the deck on a row: records the holding, then lands the kept state of its subtune. One
    *  synchronous step, never split by an await — a holding without its restore, or the reverse,
-   *  would let a superseded or failed load write home values into a row. Returns the restored
-   *  settings, or null when the subtune keeps none and the deck stays at home. */
-  private takeRow(slot: Slot, holding: DeckHolding): DeckRowSettings | null {
+   *  would let a superseded or failed load write home values into a row. */
+  private takeRow(slot: Slot, holding: DeckHolding): void {
     this.sets.hold(slot, holding);
-    return this.restoreTuneShaping(slot, holding);
-  }
-
-  /** Lands the row's latched state for the holding's subtune, after `resetTuneShaping` has returned
-   *  the deck to home: the panel, mutes and speed fader. Holds, nudges and excursions stay
-   *  at home, and so does a subtune with nothing kept. */
-  private restoreTuneShaping(slot: Slot, holding: DeckHolding): DeckRowSettings | null {
     const settings = decodeRowSettings(this.sets.subtuneSettingsOf(holding));
-    if (settings === null) {
-      return null;
+    if (settings !== null) {
+      this.restore(slot, settings);
     }
+  }
+
+  /** Lands the row's latched state in the store, where the host's `load` reads it: the panel, mutes
+   *  and speed fader. Holds, nudges and excursions stay at home, and so does a subtune with nothing
+   *  kept. */
+  private restore(slot: Slot, settings: DeckRowSettings): void {
     this.store.restoreDeckPanel({ slot, panel: settings.mixer.panel });
-    this.mixerApplier.applyDeck(slot);
-    this.applyMutes(slot, settings.mixer.mutes);
-    this.deckSpeed.setFader(slot, settings.speed);
-    this.reflectEngineControls(slot);
-    return settings;
-  }
-
-  /** Latches each voice's mute on the engine and reflects it. */
-  private applyMutes(slot: Slot, mutes: readonly [boolean, boolean, boolean]): void {
-    mutes.forEach((muted, voice) => this.runtime.setVoiceMuted(slot, voice, muted));
-    this.reflectEngineControls(slot);
-  }
-
-  /** Returns the deck's tune-shaping controls to home on both the store and the engine: the SID
-   *  panel and detected key (via the applier), tempo, held nudges and any open speed excursion,
-   *  latched mutes and holds. */
-  private resetTuneShaping(slot: Slot): void {
-    this.mixerApplier.resetPanel(slot);
-    this.deckSpeed.reset(slot);
-    this.runtime.clearVoiceMutes(slot);
-    for (const voice of VOICES) {
-      this.runtime.setVoiceHeld(slot, voice, false);
-    }
-    this.reflectEngineControls(slot);
-  }
-
-  /** Drops the live loop and the marker loop, anything queued behind it or waiting for readiness,
-   *  and a marker's own settings in play; a no-op while none is set, so the engine is left alone.
-   *  A slip departure ends with no landing. */
-  private releaseMarkers(slot: Slot): void {
-    const { runningId, queuedId, settingsInPlayId } = this.store.loops()[slot];
-    this.slip.abandon(slot);
-    this.liveLoop.drop(slot);
-    if (runningId !== null || queuedId !== null || settingsInPlayId !== null) {
-      this.loops.disengage(slot);
-    }
-  }
-
-  /** The gate for the speed, voice and marker commands: true when the deck's controls are live,
-   *  otherwise warns once naming the slot and command, and returns false. */
-  private canShape(slot: Slot, command: string): boolean {
-    if (this.store.canShape(slot)()) {
-      return true;
-    }
-    logWarn(`DeckService: deck ${slot} has nothing shapeable loaded — ${command} refused.`);
-    return false;
+    this.store.setDeckEngineControls({
+      slot,
+      speed: settings.speed,
+      faderSpeed: settings.speed,
+      nudging: false,
+      nudgeHeld: { up: false, down: false },
+      varispeed: false,
+      voices: settings.mixer.mutes.map((muted) => ({ muted, held: false })),
+    });
   }
 
   /** One `requestAnimationFrame` loop for both decks, running only while one of them is `playing`
    *  or the engine is in varispeed (a hand moves the playhead of a paused deck), and paused while
    *  the document is hidden — the POC's `animationFrameSignal` bridge rule. On the frames
    *  `LivePaintPacer` picks, about 30 a second whatever the display's refresh rate, it paints each
-   *  such deck's playhead readouts and SID panel when its polled frame actually moved, and feeds its
+   *  such deck's playhead readouts and SID panel when its latest update's frame actually moved, and feeds its
    *  waveform renderer and paints its slip's second playhead on every one of them, moved or not.
    *  It never writes the store: a store write per frame meant a change-detection pass per frame,
    *  and the garbage behind it, on the main thread the decks' frame clocks share; the store's
@@ -1058,7 +565,7 @@ export class DeckService {
       // Before the unchanged-position return: a record held still under a hand keeps delivering
       // frames though the playhead does not move, and the waveforms must go flat rather than freeze.
       this.waveFeed.paint(slot);
-      const position = this.runtime.position(slot);
+      const position = this.host.latestUpdate(slot)?.position ?? null;
       if (position === painted[slot]) {
         // The slip's second playhead follows its own count, which runs on under a held record.
         this.playheadPainter.paintReturn(slot);

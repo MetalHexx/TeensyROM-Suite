@@ -12,6 +12,7 @@ import {
 } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
 import { DeviceStore } from '../../device/device-store';
+import { PressOrigin } from '../bench/press-origin';
 import { DjStore } from '../dj-store';
 import {
   BEAT_GRID_STORE,
@@ -346,6 +347,179 @@ describe('DeckHost', () => {
           expect.objectContaining({ value: 1 }),
         ])
       );
+    });
+  });
+
+  describe('loading for a set row', () => {
+    const ROW_TUNE: TuneIdentity = { sidHash: 'hash-a', subtune: 2 };
+
+    it('plays the identity it is given, not the file start subtune, and lets the caller write the load first', async () => {
+      const started = start();
+      const beforeSend = vi.fn(async () => {
+        store.setDeckEngineControls({
+          slot: 'A',
+          speed: 1.25,
+          faderSpeed: 1.25,
+          nudging: false,
+          nudgeHeld: { up: false, down: false },
+          varispeed: false,
+          voices: store.decks().A.voices,
+        });
+      });
+
+      await host.loadTune('A', ROW_TUNE, null, { beforeSend });
+
+      expect(beforeSend).toHaveBeenCalledTimes(1);
+      expect(started.commandsOf('load')[0]).toMatchObject({
+        deck: 'A',
+        tune: 'hash-a',
+        subtune: 2,
+        speed: 1.25,
+      });
+    });
+
+    it('fetches the file only when the cache no longer holds the tune, and plays what it brings back', async () => {
+      const started = start();
+      resolve.mockImplementationOnce(async () => null);
+      TestBed.inject(DeviceStore).usableDevices = signal<Device[]>([device()]) as never;
+
+      await host.loadTune('A', ROW_TUNE, SOURCE, {});
+
+      expect(insert).toHaveBeenCalledTimes(1);
+      expect(started.commandsOf('load')).toHaveLength(1);
+    });
+
+    it.each([
+      ['where it was found is unknown', null, 'is not cached and where it was found is unknown'],
+      ['the device is not connected', { ...SOURCE, deviceId: '9999' }, 'is not connected'],
+    ])('says the tune is unavailable when %s', async (_why, source, reason) => {
+      start();
+      const onUnavailable = vi.fn();
+      resolve.mockImplementationOnce(async () => null);
+      TestBed.inject(DeviceStore).usableDevices = signal<Device[]>([device()]) as never;
+
+      await host.loadTune('A', ROW_TUNE, source, { onUnavailable });
+
+      expect(onUnavailable).toHaveBeenCalledWith(expect.stringContaining(reason));
+      expect(store.decks().A.status).toBe('failed');
+      expect(desk?.commandsOf('load')).toHaveLength(0);
+    });
+
+    it('says the tune is unavailable when the file has changed since it was added', async () => {
+      start();
+      const onUnavailable = vi.fn();
+      resolve.mockImplementationOnce(async () => null);
+      hashOfNextDrop = 'hash-other';
+      TestBed.inject(DeviceStore).usableDevices = signal<Device[]>([device()]) as never;
+
+      await host.loadTune('A', ROW_TUNE, SOURCE, { onUnavailable });
+
+      expect(onUnavailable).toHaveBeenCalledWith(expect.stringContaining('has changed since'));
+    });
+
+    it('does not report an ordinary failure as an unavailable tune', async () => {
+      start();
+      const onUnavailable = vi.fn();
+      resolve.mockRejectedValueOnce(new Error('scan failed'));
+
+      await host.loadTune('A', ROW_TUNE, SOURCE, { onUnavailable });
+
+      expect(onUnavailable).not.toHaveBeenCalled();
+      expect(store.decks().A.error).toBe('scan failed');
+    });
+
+    it('lets a drop pick which subtune of the file plays', async () => {
+      const started = start();
+
+      await host.load('A', SOURCE, {
+        chooseTune: async (reference) => ({ ...reference.identity, subtune: 3 }),
+      });
+
+      expect(started.commandsOf('load')[0]).toMatchObject({ tune: 'hash-a', subtune: 3 });
+    });
+
+    it('leaves a load overtaken while its caller was choosing unsent', async () => {
+      const started = start();
+      let release: (identity: TuneIdentity) => void = () => undefined;
+      const choosing = host.load('A', SOURCE, {
+        chooseTune: () => new Promise<TuneIdentity>((resolveChoice) => (release = resolveChoice)),
+      });
+      await flush();
+
+      await host.load('A', SOURCE);
+      release({ sidHash: 'hash-a', subtune: 3 });
+      await choosing;
+
+      expect(started.commandsOf('load')).toHaveLength(1);
+      expect(started.commandsOf('load')[0].subtune).toBe(1);
+    });
+
+    it('brings a listing file reference in for a set row, and analyses a tune by identity', async () => {
+      start();
+
+      expect((await host.fetchReference(SOURCE)).identity.sidHash).toBe('hash-a');
+      expect(insert).toHaveBeenCalledTimes(1);
+      await host.fetchReference(SOURCE);
+      expect(insert).toHaveBeenCalledTimes(1);
+
+      const onScanStart = vi.fn();
+      expect((await host.analyze(ROW_TUNE, onScanStart)).reference.identity).toEqual(ROW_TUNE);
+      resolve.mockResolvedValueOnce(null);
+      await expect(host.analyze(ROW_TUNE, onScanStart)).rejects.toThrow('no longer available');
+    });
+  });
+
+  describe('requests and observers', () => {
+    it('sends a request to the desk as it is, and drops it with a warning while there is none', () => {
+      expect(host.request({ kind: 'describe', deck: 'A' })).toBe(false);
+      expect(logWarn).toHaveBeenCalled();
+
+      const started = start();
+      expect(host.request({ kind: 'keep-deliveries', deck: 'A', capacity: 64 })).toBe(true);
+
+      expect(started.sent.at(-1)).toEqual({ kind: 'keep-deliveries', deck: 'A', capacity: 64 });
+    });
+
+    it('tells an observer each press, stamped, and whether a controller caused it', () => {
+      start();
+      const seen: [string, number | undefined, boolean][] = [];
+      const stop = host.onPress((command, fromController) =>
+        seen.push([command.kind, command.pressedAtMs, fromController])
+      );
+      const origin = TestBed.inject(PressOrigin);
+
+      host.play('A');
+      origin.begin(1);
+      host.pause('A');
+      origin.end();
+      stop();
+      host.stop('A');
+
+      expect(seen).toEqual([
+        ['play', time.ms, false],
+        ['pause', 1, true],
+      ]);
+    });
+
+    it('points every deck at a lookahead the bench tries, held to the range, and back at the saved one', () => {
+      start();
+
+      host.tryLookahead(100);
+      settleEffects();
+      expect(lastOutput('A')?.lookaheadMs).toBe(40);
+      expect(lastOutput('B')?.lookaheadMs).toBe(40);
+
+      host.tryLookahead(null);
+      settleEffects();
+      expect(lastOutput('A')?.lookaheadMs).toBe(store.send.lookaheadMs());
+    });
+
+    it('says where the decks run and what each is pointed at', () => {
+      expect(host.placementOf()).toBeNull();
+      start();
+
+      expect(host.placementOf()).toBe('in-process');
+      expect(host.outputOf('A')?.lookaheadMs).toBe(store.send.lookaheadMs());
     });
   });
 

@@ -79,10 +79,11 @@ export function clampLookaheadMs(ms: number): number {
 }
 
 /**
- * Which way the decks' packets go right now and at what lookahead, plus the cartridges the timing
- * helper currently lists. The supervisor decides the path; `DeckRuntime`'s port façade reads it on
- * every send. With no `ASID_SENDER_LINK` provided the path never leaves `'mixer'`, so a deck sends
- * exactly as it did before the helper existed.
+ * Which way the old `DeckRuntime`'s packets go and at what lookahead, plus the cartridges the timing
+ * helper lists. Nothing the app runs reads it any more: the decks live in the DJ package, which
+ * `DeckPlacement` places once, and the supervisor no longer moves them. It stays for the old
+ * runtime's façade, which reads it on every send, until that goes. With no `ASID_SENDER_LINK`
+ * provided the path never leaves `'mixer'`.
  */
 @Injectable({ providedIn: 'root' })
 export class DeckSendRoute {

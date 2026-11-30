@@ -4,18 +4,25 @@ import {
   OnDestroy,
   effect,
   inject,
+  isDevMode,
   runInInjectionContext,
+  signal,
   untracked,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { DetectedBeatGrid } from '@sidablist/analysis';
-import type { DeckCommand, DeckUpdate, DjReport } from '@sidablist/dj';
-import type { Playable, TuneIdentity, TuneReference } from '@sidablist/tunes';
-import { FILE_CONTENT_SERVICE, midiPortDeviceToken } from '@teensyrom-nx/domain';
+import type { DeckCommand, DeckUpdate, DjReport, DjRequest } from '@sidablist/dj';
+import type { Playable, ResolveOptions, TuneIdentity, TuneReference } from '@sidablist/tunes';
+import {
+  FILE_CONTENT_SERVICE,
+  midiPortDeviceToken,
+  type FileContent,
+} from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
+import { installDeckBench } from '../bench/deck-bench';
 import { PressOrigin } from '../bench/press-origin';
 import { DeviceStore } from '../../device/device-store';
-import { DjFileKeyUtil } from '../dj-file-key.util';
+import { DjFileKeyUtil, type DjFileKey } from '../dj-file-key.util';
 import {
   DjStore,
   EMPTY_DECK_LOOPS,
@@ -41,6 +48,30 @@ import { numberedSettingsOf } from './panel-settings';
 import { TuneBytes } from './tune-bytes';
 
 const BYTES_GONE_MESSAGE = 'tune bytes are no longer available — drop it again';
+
+/** A set row's tune is not in the cache and could not be brought back: the message names the file
+ *  and why. Anything else a load throws is an ordinary load failure. */
+export class TuneUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TuneUnavailableError';
+  }
+}
+
+/** What a caller threads through a load: the steps of its own that belong between the host's. */
+export interface LoadHooks {
+  /** A drop's file is known: returns the tune of it to play (a set row's last subtune). Without it
+   *  the file's own start subtune plays. */
+  readonly chooseTune?: (reference: TuneReference) => Promise<TuneIdentity>;
+  /** The tune is resolved and its `load` is about to be built. Whatever this writes to the store's
+   *  panel, mutes and speed goes into the command. */
+  readonly beforeSend?: (playable: Playable) => Promise<void> | void;
+  /** A row's tune could not be brought back. */
+  readonly onUnavailable?: (reason: string) => void;
+}
+
+/** A command the DJ pressed, with whether a controller message caused it. */
+export type PressObserver = (command: DeckCommand, fromController: boolean) => void;
 
 const RESUMABLE_STATUSES: readonly DeckStatus[] = ['playing', 'paused', 'stopped'];
 
@@ -82,6 +113,8 @@ function detectedKeyOf(index: {
  * `DeckReports` teaches the store from what the package reports. It does not know which placement
  * it is driving.
  *
+ * In dev builds it also puts the `djBench` console handle on the window.
+ *
  * Until the placement is decided there is no desk: the latest load request and output of each deck
  * wait for it, and a press is dropped and logged.
  */
@@ -103,6 +136,9 @@ export class DeckHost implements OnDestroy {
 
   private readonly tuneBytes = new TuneBytes();
   private readonly listeners = new Set<(report: DjReport) => void>();
+  private readonly pressObservers = new Set<PressObserver>();
+  /** A lookahead the dev bench tries, in place of the saved one, until the page reloads. */
+  private readonly lookaheadOverride = signal<number | null>(null);
   private desk: DjDesk | null = null;
   private stopReports: (() => void) | null = null;
   private started = false;
@@ -113,6 +149,17 @@ export class DeckHost implements OnDestroy {
   private readonly outputs: Record<Slot, DeckOutputRequest | null> = { A: null, B: null };
   /** The `load` command of each deck's latest request, held until the desk exists. */
   private readonly waitingLoads: Record<Slot, DeckCommand | null> = { A: null, B: null };
+
+  /** Dev builds only: the bench's handle on the window, which keeps its readings fresh by asking
+   *  each deck to `describe` itself. Last of the fields, which it reads, and up before the painters
+   *  add their commands to the handle. */
+  private readonly takeDownBench = isDevMode()
+    ? installDeckBench({
+        host: this,
+        time: this.time,
+        loading: (slot) => this.store.decks()[slot].busy || this.store.decks()[slot].switching,
+      })
+    : null;
 
   /** Starts the placement and installs what keeps the decks' outputs current. Once; further calls change nothing. */
   start(): void {
@@ -142,9 +189,53 @@ export class DeckHost implements OnDestroy {
    * load carries are read from the store when it is sent, so a row's kept settings are restored
    * into the store right after this is called, as they are today.
    */
-  async load(slot: Slot, source: LoadSource): Promise<void> {
+  async load(slot: Slot, source: LoadSource, hooks: LoadHooks = {}): Promise<void> {
     const generation = this.begin(slot);
-    await this.run(slot, generation, () => this.resolveDrop(slot, generation, source), 'playing');
+    await this.run(
+      slot,
+      generation,
+      () => this.resolveDrop(slot, generation, source, hooks),
+      'playing',
+      hooks
+    );
+  }
+
+  /**
+   * Brings a set row's tune to a deck and plays it: the tune is resolved from the cache by
+   * `identity`, and fetched from `source` first only when the cache no longer holds it. A tune that
+   * cannot be brought back, or whose file has changed, ends the load at failed and is reported to
+   * `hooks.onUnavailable`.
+   */
+  async loadTune(
+    slot: Slot,
+    identity: TuneIdentity,
+    source: LoadSource | null,
+    hooks: LoadHooks = {}
+  ): Promise<void> {
+    const generation = this.begin(slot);
+    await this.run(
+      slot,
+      generation,
+      () => this.resolveTune(slot, generation, identity, source),
+      'playing',
+      hooks
+    );
+  }
+
+  /** The reference of a listing file for a set row: seen this session, or fetched and inserted. */
+  async fetchReference(source: LoadSource): Promise<TuneReference> {
+    const key = DjFileKeyUtil.create(source.deviceId, source.storageType, source.path);
+    return this.store.seen()[key] ?? (await this.fetchAndInsert(source, key));
+  }
+
+  /** Resolves `identity`, scanning when its index is not cached; `onScanStart` fires only for a
+   *  real scan. Throws when the bytes are gone. */
+  async analyze(identity: TuneIdentity, onScanStart: () => void): Promise<Playable> {
+    const playable = await this.resolver.resolve(identity, { onScanStart });
+    if (playable === null) {
+      throw new Error(BYTES_GONE_MESSAGE);
+    }
+    return playable;
   }
 
   play(slot: Slot, eventTimeMs?: number): boolean {
@@ -178,7 +269,12 @@ export class DeckHost implements OnDestroy {
    * deck's own transport, so a paused deck holds at the new start. `subtune` is clamped to the
    * tune's range.
    */
-  async selectSubtune(slot: Slot, subtune: number, eventTimeMs?: number): Promise<void> {
+  async selectSubtune(
+    slot: Slot,
+    subtune: number,
+    eventTimeMs?: number,
+    hooks: LoadHooks = {}
+  ): Promise<void> {
     const deck = this.store.decks()[slot];
     if (deck.busy || !RESUMABLE_STATUSES.includes(deck.status) || deck.loaded === null) {
       return;
@@ -208,6 +304,7 @@ export class DeckHost implements OnDestroy {
         return playable;
       },
       ends,
+      hooks,
       pressedAtMs
     );
   }
@@ -230,12 +327,26 @@ export class DeckHost implements OnDestroy {
     if (desk === null) {
       return false;
     }
-    desk.send(
+    const stamped =
       command.pressedAtMs === undefined
         ? { ...command, pressedAtMs: this.pressedAt(eventTimeMs) }
-        : command
-    );
+        : command;
+    desk.send(stamped);
+    if (this.pressObservers.size > 0) {
+      const fromController = this.pressOrigin.fromController(Number(this.time.now()));
+      for (const observer of [...this.pressObservers]) {
+        observer(stamped, fromController);
+      }
+    }
     return true;
+  }
+
+  /** Asks a deck for a reading (its picture, registers or deliveries) and changes nothing. Dropped
+   *  and logged, returning false, while there is no desk. */
+  request(request: DjRequest): boolean {
+    const desk = this.deskFor(request.kind, request.deck);
+    desk?.send(request);
+    return desk !== null;
   }
 
   /** Shows the deck's name on its cartridge's display. */
@@ -248,6 +359,29 @@ export class DeckHost implements OnDestroy {
     return this.reports.latestUpdate(slot);
   }
 
+  /** Listens for every press the DJ makes through `press`, with whether a controller message caused
+   *  it; returns the way to stop. For the dev bench. */
+  onPress(observer: PressObserver): () => void {
+    this.pressObservers.add(observer);
+    return () => void this.pressObservers.delete(observer);
+  }
+
+  /** Where the decks run, once that is decided; null until then. */
+  placementOf(): DeskPlacement | null {
+    return this.placement.placement();
+  }
+
+  /** The output a deck is pointed at now; null before it is first worked out. */
+  outputOf(slot: Slot): DeckOutputRequest | null {
+    return this.outputs[slot];
+  }
+
+  /** Tries `ms` as the lookahead of every deck's output in place of the saved one (held to the
+   *  allowed range), or the saved one again with null. Not saved; for the dev bench. */
+  tryLookahead(ms: number | null): void {
+    this.lookaheadOverride.set(ms === null ? null : clampLookaheadMs(ms));
+  }
+
   /** Listens for every report the desk gives, once the store has taken it; returns the way to stop. */
   onReport(listener: (report: DjReport) => void): () => void {
     this.listeners.add(listener);
@@ -255,6 +389,7 @@ export class DeckHost implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.takeDownBench?.();
     this.stopReports?.();
     this.stopReports = null;
     this.desk?.dispose();
@@ -331,7 +466,7 @@ export class DeckHost implements OnDestroy {
         portId === null
           ? null
           : { portId, token: name === undefined ? null : midiPortDeviceToken(name) },
-      lookaheadMs: clampLookaheadMs(this.store.send.lookaheadMs()),
+      lookaheadMs: clampLookaheadMs(this.lookaheadOverride() ?? this.store.send.lookaheadMs()),
       targetClockHz: machineClockHz(known?.videoStandard),
     };
   }
@@ -400,6 +535,7 @@ export class DeckHost implements OnDestroy {
     generation: number,
     resolve: () => Promise<Playable | null>,
     ends: 'playing' | 'paused' | 'stopped',
+    hooks: LoadHooks,
     pressedAtMs?: number
   ): Promise<void> {
     try {
@@ -407,31 +543,43 @@ export class DeckHost implements OnDestroy {
       if (playable === null || this.generations[slot] !== generation) {
         return;
       }
-      await this.send(slot, generation, playable, ends, pressedAtMs);
+      await this.send(slot, generation, playable, ends, hooks, pressedAtMs);
     } catch (error) {
       if (this.generations[slot] === generation) {
         const reason = describeError(error);
         this.reports.loadFailed(slot, reason);
         logError(`DeckHost: load failed for deck ${slot}: ${reason}`);
+        if (error instanceof TuneUnavailableError) {
+          hooks.onUnavailable?.(reason);
+        }
       }
     }
   }
 
   /**
    * The host's half of a drop: the tune is resolved from what this session has seen when its bytes
-   * are still held, else fetched from the cartridge and inserted first. Null when overtaken.
+   * are still held, else fetched from the cartridge and inserted first. `hooks.chooseTune` picks
+   * which of the file's subtunes plays. Null when overtaken.
    */
   private async resolveDrop(
     slot: Slot,
     generation: number,
-    source: LoadSource
+    source: LoadSource,
+    hooks: LoadHooks
   ): Promise<Playable | null> {
     const isStale = (): boolean => this.generations[slot] !== generation;
     const key = DjFileKeyUtil.create(source.deviceId, source.storageType, source.path);
     const seen = this.store.seen()[key];
+    let chosen: TuneIdentity | null = null;
+    const tuneOf = async (reference: TuneReference): Promise<TuneIdentity> =>
+      (chosen ??= (await hooks.chooseTune?.(reference)) ?? reference.identity);
 
     if (seen !== undefined) {
-      const playable = await this.resolver.resolve(seen.identity, {
+      const identity = await tuneOf(seen);
+      if (isStale()) {
+        return null;
+      }
+      const playable = await this.resolver.resolve(identity, {
         onScanStart: () => this.scanStarted(slot, generation, seen),
       });
       if (isStale()) {
@@ -442,19 +590,15 @@ export class DeckHost implements OnDestroy {
       }
     }
 
-    const content = await firstValueFrom(
-      this.fileContent.getFileContent(source.deviceId, source.storageType, source.path)
-    );
+    const reference = await this.fetchAndInsert(source, key, isStale);
+    if (reference === null) {
+      return null;
+    }
+    const identity = await tuneOf(reference);
     if (isStale()) {
       return null;
     }
-    const reference = await this.inserter.insert(new Uint8Array(content.bytes));
-    if (isStale()) {
-      return null;
-    }
-    this.store.markSeen({ key, reference });
-
-    const playable = await this.resolver.resolve(reference.identity, {
+    const playable = await this.resolver.resolve(identity, {
       onScanStart: () => this.scanStarted(slot, generation, reference),
     });
     if (isStale()) {
@@ -464,6 +608,125 @@ export class DeckHost implements OnDestroy {
       throw new Error(BYTES_GONE_MESSAGE);
     }
     return playable;
+  }
+
+  /**
+   * A set row's tune: from the cache when its bytes are there; on a miss, fetched from `source` and
+   * inserted first. On a miss it throws `TuneUnavailableError` when `source` is unknown, its device
+   * is not connected, the fetch fails, or the fetched file is no longer the row's tune. A scan
+   * failure after the bytes are in hand is an ordinary error. Null when overtaken.
+   */
+  private async resolveTune(
+    slot: Slot,
+    generation: number,
+    identity: TuneIdentity,
+    source: LoadSource | null
+  ): Promise<Playable | null> {
+    const isStale = (): boolean => this.generations[slot] !== generation;
+    let fetched: TuneReference | null = null;
+    const options: ResolveOptions = {
+      onScanStart: () => this.scanStarted(slot, generation, fetched),
+    };
+
+    let playable = await this.resolver.resolve(identity, options);
+    if (isStale()) {
+      return null;
+    }
+    if (playable === null) {
+      fetched = await this.fetchMissing(identity, source, isStale);
+      if (fetched === null) {
+        return null;
+      }
+      playable = await this.resolver.resolve(identity, options);
+      if (isStale()) {
+        return null;
+      }
+    }
+    if (playable === null) {
+      throw new Error(BYTES_GONE_MESSAGE);
+    }
+    return playable;
+  }
+
+  /** Brings back a row's tune from where it was found. Null when overtaken. */
+  private async fetchMissing(
+    identity: TuneIdentity,
+    source: LoadSource | null,
+    isStale: () => boolean
+  ): Promise<TuneReference | null> {
+    if (source === null) {
+      throw new TuneUnavailableError(
+        `${this.titleOf(identity.sidHash)} is not cached and where it was found is unknown`
+      );
+    }
+    if (!this.deviceStore.usableDevices().some((device) => device.deviceId === source.deviceId)) {
+      throw new TuneUnavailableError(
+        `${source.fileName} is not cached and ${source.deviceId} is not connected`
+      );
+    }
+    const key = DjFileKeyUtil.create(source.deviceId, source.storageType, source.path);
+    const reference = await this.fetchAndInsert(
+      source,
+      key,
+      isStale,
+      (error) =>
+        new TuneUnavailableError(`${source.fileName} could not be fetched: ${describeError(error)}`)
+    );
+    if (reference !== null && reference.identity.sidHash !== identity.sidHash) {
+      throw new TuneUnavailableError(
+        `${source.fileName} on ${source.deviceId} has changed since it was added`
+      );
+    }
+    return reference;
+  }
+
+  /** The title an open set shows for the tune, else its hash. */
+  private titleOf(sidHash: string): string {
+    for (const set of Object.values(this.store.sets.open())) {
+      const row = set.rows.find((candidate) => candidate.tune.sidHash === sidHash);
+      if (row !== undefined) {
+        return row.tune.title;
+      }
+    }
+    return sidHash;
+  }
+
+  /** Fetches the file, inserts it and notes it as seen. With `isStale`, checked after each await,
+   *  an overtaken call stops and resolves null; `fetchFailure` turns a failed fetch (not a failed
+   *  insert) into the error to throw instead. */
+  private fetchAndInsert(source: LoadSource, key: DjFileKey): Promise<TuneReference>;
+  private fetchAndInsert(
+    source: LoadSource,
+    key: DjFileKey,
+    isStale: () => boolean,
+    fetchFailure?: (error: unknown) => Error
+  ): Promise<TuneReference | null>;
+  private async fetchAndInsert(
+    source: LoadSource,
+    key: DjFileKey,
+    isStale: () => boolean = () => false,
+    fetchFailure?: (error: unknown) => Error
+  ): Promise<TuneReference | null> {
+    let content: FileContent;
+    try {
+      content = await firstValueFrom(
+        this.fileContent.getFileContent(source.deviceId, source.storageType, source.path)
+      );
+    } catch (error) {
+      if (isStale()) {
+        return null;
+      }
+      throw fetchFailure === undefined ? error : fetchFailure(error);
+    }
+    if (isStale()) {
+      return null;
+    }
+    const reference = await this.inserter.insert(new Uint8Array(content.bytes));
+    if (isStale()) {
+      return null;
+    }
+    this.store.markSeen({ key, reference });
+    return reference;
   }
 
   /** The resolver began a scan: the deck shows indexing, with the tune's header when it is known. */
@@ -483,8 +746,13 @@ export class DeckHost implements OnDestroy {
     generation: number,
     playable: Playable,
     ends: 'playing' | 'paused' | 'stopped',
+    hooks: LoadHooks,
     pressedAtMs?: number
   ): Promise<void> {
+    await hooks.beforeSend?.(playable);
+    if (this.generations[slot] !== generation) {
+      return;
+    }
     const { reference, index, bytes } = playable;
     const { sidHash, subtune } = reference.identity;
     this.tuneBytes.keep(slot, sidHash, bytes);

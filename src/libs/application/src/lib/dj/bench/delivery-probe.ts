@@ -43,11 +43,11 @@ export interface LagTimelineRow {
 }
 
 /**
- * Bench instrumentation for one deck's frame delivery, built in dev builds only. `DeckRuntime`'s
- * port façade hands it every timestamped send, and it records two things per frame: how late the
- * frame reached the port against the time it fell due, and how far apart it was asked to land from
- * the frame before. A timestamp already in the past goes out at once, so a frame lands at the later
- * of its timestamp and the moment it was sent.
+ * Bench instrumentation for one deck's frame delivery, built in dev builds only. The bench hands it
+ * every deck update, stamped as the sink stamps a frame (its due time plus the lookahead), and it
+ * records two things per frame: how late the frame reached the page against the time it fell due,
+ * and how far apart it was asked to land from the frame before. A timestamp already in the past goes
+ * out at once, so a frame lands at the later of its timestamp and the moment it was handed over.
  *
  * The lag goes into a histogram that covers everything since the last `reset`, however long, and
  * into a second one per 10 s timeline row, so a stall shows where it landed. The spacing keeps
@@ -79,8 +79,8 @@ export class DeliveryProbe {
     this.scheduleAheadMs = ms;
   }
 
-  record(timestampMs: number): void {
-    const nowMs = performance.now();
+  /** One send: stamped `timestampMs`, handed over at `nowMs` (the page's clock; now by default). */
+  record(timestampMs: number, nowMs: number = performance.now()): void {
     if (Number.isNaN(this.firstSendMs)) {
       this.firstSendMs = nowMs;
     }

@@ -121,6 +121,12 @@ export class PressProbe {
     this.pendingFromController = fromController;
   }
 
+  /** A press of `kind` that the package reports landed `waitMs` after it began. One reading each,
+   *  so a press the package took is never `noFrame` or `superseded`. */
+  landed(kind: PressKind, waitMs: number, fromController = false): void {
+    this.record(PRESS_KINDS.indexOf(kind), waitMs, fromController);
+  }
+
   /** The engine has taken the pending press (a knob's panel apply); from now on a carrying send can end it. */
   applied(): void {
     this.armed = true;

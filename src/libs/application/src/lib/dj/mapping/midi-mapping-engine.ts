@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, computed, inject, isDevMode } from '@angular/co
 import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
 import { PressOrigin } from '../bench/press-origin';
-import type { HandTarget } from '../deck-hand';
+import type { HandTarget } from '../host/deck-hand-host';
 import { HAND_GRIP_SECONDS } from './hand-settings';
 import { slowTurnStep } from '../mixer/slow-turn';
 import { MappableControls, type MappableControl } from './mappable-controls';

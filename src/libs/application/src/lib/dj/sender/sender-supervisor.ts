@@ -9,17 +9,17 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { milliseconds } from '@sidablist/core';
 import { ALERT_SERVICE, type IAlertService } from '@teensyrom-nx/domain';
 import { logInfo, logWarn, LogType } from '@teensyrom-nx/utils';
 import { installSenderBench } from '../bench/sender-bench';
-import { DeckRuntime } from '../deck-runtime';
+import { DeckHost } from '../host/deck-host';
+import { DeckPlacement } from '../host/deck-placement';
 import { DjStore } from '../dj-store';
 import { MidiSettingsPersistence } from '../midi-settings-persistence';
 import { ASID_SENDER_LINK, MIDI_ACCESS } from '../ports';
 import type { AsidSenderEvent, IMidiAccess } from '../ports';
-import { DECK_SLOTS, type Slot } from '../slot';
-import { DeckSendRoute, clampLookaheadMs, tickSourceOf, type SendPath } from './deck-send-route';
+import { DECK_SLOTS } from '../slot';
+import { clampLookaheadMs } from './deck-send-route';
 import {
   SenderHealth,
   type SenderCommand,
@@ -33,16 +33,18 @@ import {
  * when the helper may carry the decks' packets, when it has failed, when to retry and what to tell
  * the user all live in `SenderHealth`.
  *
+ * It does not place the decks: `DeckPlacement` decides once where they run, and from then on the
+ * machine's `route` commands move nothing. The DJ's switch only takes effect at the next start
+ * once that is decided; before it, the switch still closes or opens the helper.
+ *
  * With no `ASID_SENDER_LINK` provided there is nothing to supervise: `start` does nothing and the
- * decks keep sending from the mixer.
+ * decks run on the mixer page.
  */
 @Injectable({ providedIn: 'root' })
 export class SenderSupervisor {
   private readonly link = inject(ASID_SENDER_LINK, { optional: true });
   private readonly midiAccess: IMidiAccess = inject(MIDI_ACCESS);
   private readonly alertService: IAlertService = inject(ALERT_SERVICE);
-  private readonly runtime = inject(DeckRuntime);
-  private readonly route = inject(DeckSendRoute);
   private readonly store = inject(DjStore);
   private readonly persistence = inject(MidiSettingsPersistence);
   private readonly injector = inject(Injector);
@@ -52,9 +54,6 @@ export class SenderSupervisor {
   private started = false;
   /** True once the saved settings have been applied; the sender does not open before. */
   private readonly settingsReady = signal(false);
-  /** Whether each deck was playing the last time the cartridges were known to be in step with it:
-   *  when the decks moved onto the sender, and at every answer it has given since. */
-  private readonly playingWhenInStep = new Map<Slot, boolean>();
 
   /** Where the machine stands, for the dev bench. */
   readonly state: Signal<SenderHealthState> = this.healthState.asReadonly();
@@ -67,7 +66,7 @@ export class SenderSupervisor {
    * settings are loaded and applied first. The effect feeds the machine `midi-granted` the first
    * time the mixer's MIDI access reads `granted` and the settings have landed; until then nothing
    * opens, so an app that is never granted MIDI never loads the helper, and one the DJ switched off
-   * never flashes it. Dev builds also get the sender's bench keys and commands.
+   * never flashes it. Dev builds also get the sender's bench key and commands.
    */
   start(): void {
     if (this.started || this.link === null) {
@@ -91,36 +90,40 @@ export class SenderSupervisor {
     });
     if (isDevMode()) {
       runInInjectionContext(this.injector, () =>
-        installSenderBench({ supervisor: this, route: this.route, runtime: this.runtime, link })
+        installSenderBench({
+          supervisor: this,
+          // Looked up when the bench asks: the host depends on the placement, which depends on this.
+          host: () => this.injector.get(DeckHost),
+          link,
+        })
       );
     }
   }
 
-  /** Sets how far ahead the sender stamps its frames. On the sender path each deck takes it from its
-   *  next frame; on the mixer path it waits in the route for the next move onto the sender. Frames
-   *  already held keep their stamps. */
+  /** Sets how far ahead the decks render and stamp their frames, and saves it. The host keeps every
+   *  deck's output at the saved value, so each deck takes it up from its next frame. */
   setLookahead(ms: number): void {
-    const lookaheadMs = clampLookaheadMs(ms);
-    this.store.setSendSettings({ lookaheadMs });
-    this.route.setLookahead('sender', milliseconds(lookaheadMs));
-    if (this.route.path() === 'sender') {
-      for (const slot of DECK_SLOTS) {
-        this.runtime.setScheduleAhead(slot, milliseconds(lookaheadMs));
-      }
-    }
+    this.store.setSendSettings({ lookaheadMs: clampLookaheadMs(ms) });
     this.persistence.scheduleSave();
   }
 
-  /** The DJ's switch: off closes the sender and puts the decks on the mixer; on opens it again. */
+  /**
+   * The DJ's switch. Once the decks' placement is decided it only saves the setting: closing the
+   * helper under decks that run in it would silence them with no alert and no rebuild, so the
+   * switch applies at the next start. Before then it closes or opens the helper, so a saved off
+   * keeps the helper from opening.
+   */
   setEnabled(on: boolean): void {
     this.store.setSendSettings({ senderEnabled: on });
-    this.feed({ kind: 'enable', on });
+    if (this.injector.get(DeckPlacement).placement() === null) {
+      this.feed({ kind: 'enable', on });
+    } else {
+      logInfo(
+        LogType.Midi,
+        `ASID sender: switch recorded as ${on ? 'on' : 'off'}; the decks keep their placement until the next start`
+      );
+    }
     this.persistence.scheduleSave();
-  }
-
-  /** The dev flip: the sender if the decks are on the mixer, the mixer if they are on the sender. */
-  flip(): void {
-    this.feed({ kind: 'prefer', path: this.health.path === 'sender' ? 'mixer' : 'sender' });
   }
 
   /** The dev break: the failure path a real failure takes, on purpose. */
@@ -134,7 +137,6 @@ export class SenderSupervisor {
     const { send } = await this.persistence.load();
     const lookaheadMs = clampLookaheadMs(send.lookaheadMs);
     this.store.setSendSettings({ lookaheadMs, senderEnabled: send.senderEnabled });
-    this.route.setLookahead('sender', milliseconds(lookaheadMs));
     if (!send.senderEnabled) {
       this.feed({ kind: 'enable', on: false });
     }
@@ -155,38 +157,11 @@ export class SenderSupervisor {
         this.feed({ kind: 'tick', decksPlaying: this.anyDeckPlaying() });
         return;
       case 'outputs':
-        this.onOutputs(event.tokens);
-        return;
-      case 'pong':
-        if (this.route.path() === 'sender') {
-          this.noteDecksInStep();
-        }
-        this.feed(event);
+        // Which cartridges the helper lists is for the helper's own host: the decks no longer
+        // follow it from this page.
         return;
       default:
         this.feed(event);
-    }
-  }
-
-  /**
-   * Replaces the cartridge list in the route. A cartridge newly listed while the decks send through
-   * the helper has not heard the start handshake — the helper only just opened it — so a deck
-   * bound to it that is playing or paused hears it again, before its next frame.
-   */
-  private onOutputs(tokens: readonly string[]): void {
-    const previous = this.route.setSenderTokens(tokens);
-    if (this.route.path() !== 'sender') {
-      return;
-    }
-    for (const slot of DECK_SLOTS) {
-      const token = this.runtime.deviceToken(slot);
-      if (token === null || previous.has(token) || !this.route.isListedBySender(token)) {
-        continue;
-      }
-      const { transport } = this.runtime.snapshot(slot);
-      if (transport === 'playing' || transport === 'paused') {
-        this.runtime.resync(slot);
-      }
     }
   }
 
@@ -212,10 +187,9 @@ export class SenderSupervisor {
         return;
       case 'close':
         this.link?.close();
-        this.route.setSenderTokens([]);
         return;
       case 'route':
-        this.routeTo(command.path);
+        // The decks stay where the placement put them; the machine's path no longer moves them.
         return;
       case 'self-test':
         this.runSelfTest();
@@ -226,67 +200,6 @@ export class SenderSupervisor {
       case 'log':
         logInfo(LogType.Midi, `ASID sender: ${command.message}`);
         return;
-    }
-  }
-
-  /** The whole switch in one synchronous step, in this order: the path, then each deck's lookahead
-   *  for it, then each deck's tick source, then each playing deck's register image. Frames are only
-   *  made in the clocks' callbacks on this thread, so none can slip in between a `close` and the
-   *  new path — and in the other order a frame the sender still held could leave after today's
-   *  sending had started, and the image would be undone by a late frame. The tick changes in the
-   *  same step for the same reason: a deck ticking from the other source while the path has moved
-   *  would make frames for the wrong send path, and a wake the sender sent before the switch is
-   *  ignored by the clock once its source is changed. */
-  private routeTo(path: SendPath): void {
-    const leavingTheSender = path === 'mixer' && this.route.path() === 'sender';
-    this.route.setPath(path);
-    const lookahead = this.route.lookaheadFor(path);
-    for (const slot of DECK_SLOTS) {
-      this.runtime.setScheduleAhead(slot, lookahead);
-    }
-    const tickSource = tickSourceOf(path);
-    for (const slot of DECK_SLOTS) {
-      this.runtime.setTickSource(slot, tickSource);
-    }
-    if (leavingTheSender) {
-      this.replayTransportThatMayHaveBeenLost();
-    }
-    for (const slot of DECK_SLOTS) {
-      this.runtime.sendRegisterImage(slot);
-    }
-    if (path === 'sender') {
-      this.noteDecksInStep();
-    }
-  }
-
-  /** Records which decks are playing now, at a moment the cartridges are known to match them. */
-  private noteDecksInStep(): void {
-    for (const slot of DECK_SLOTS) {
-      this.playingWhenInStep.set(slot, this.runtime.isPlaying(slot));
-    }
-  }
-
-  /**
-   * A sender that has hung is only noticed up to a second later, and what the decks sent it in
-   * between — a start, a stop, a pause — may never have reached a cartridge. The register image
-   * below restores a deck that is playing; nothing else restores one whose transport changed in
-   * that window. So a deck that began since the sender last answered hears the start handshake it
-   * missed (before the image and the frames, which follow), and one that ended hears the stop. A
-   * deck whose transport did not change is sent nothing extra, so a healthy playing deck is not
-   * restarted. The pause's gate-off frame belongs to the player and is not rebuilt here.
-   */
-  private replayTransportThatMayHaveBeenLost(): void {
-    for (const slot of DECK_SLOTS) {
-      const was = this.playingWhenInStep.get(slot);
-      if (was === undefined) {
-        continue;
-      }
-      const playing = this.runtime.isPlaying(slot);
-      if (!was && playing) {
-        this.runtime.resync(slot);
-      } else if (was && !playing) {
-        this.runtime.sendStop(slot);
-      }
     }
   }
 
@@ -319,6 +232,6 @@ export class SenderSupervisor {
   }
 
   private anyDeckPlaying(): boolean {
-    return DECK_SLOTS.some((slot) => this.runtime.isPlaying(slot));
+    return DECK_SLOTS.some((slot) => this.store.decks()[slot].status === 'playing');
   }
 }

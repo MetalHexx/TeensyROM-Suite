@@ -1,36 +1,33 @@
 import { inject, Injectable } from '@angular/core';
 import {
+  DeckHost,
   DeckMemoryKeeper,
   DeckService,
   DjSets,
   MidiControllers,
   MidiInputRouter,
-  MixerApplier,
   SenderSupervisor,
 } from '@teensyrom-nx/application';
 import { logWarn } from '@teensyrom-nx/utils';
 
 /**
- * Starts the DJ transport at application boot: injecting `DeckService` builds both decks'
- * runtimes, and `hydrate()` loads their MIDI bindings — auto-connecting on its own when the
+ * Starts the DJ transport at application boot: it starts the host, which decides where the decks
+ * run (in the timing helper or on this page), adds both decks to the DJ package there and keeps
+ * their outputs current; `hydrate()` loads their MIDI bindings — auto-connecting on its own when the
  * origin has already granted Web MIDI — so a reload opens the page bound and ready to play with
- * no click. It also installs the mixer applier that keeps each deck's engine in step with the mixer
- * state, and the memory keeper that keeps each deck's settings in the row it holds; loads the saved
- * MIDI controllers and mappings, and starts routing controller input to them. It also hydrates the
- * DJ library — the saved sets and the current one — whose own failure path alerts and suppresses
- * saves for the session, so it never rejects. It starts the sender supervisor, which opens the
- * timing helper once MIDI is granted. Bindings hydration, mappings hydration and the applier,
- * keeper and supervisor starts are non-critical — a failure logs a warning and the decks simply
- * stay unbound, unmixed, unmapped, unremembered or on the mixer's own sending, the one owner of
- * that failure path.
+ * no click. It also installs the memory keeper that keeps each deck's settings in the row it holds;
+ * loads the saved MIDI controllers and mappings, and starts routing controller input to them. It
+ * also hydrates the DJ library — the saved sets and the current one — whose own failure path alerts
+ * and suppresses saves for the session, so it never rejects. It starts the sender supervisor, which
+ * opens the timing helper once MIDI is granted. Host start, bindings hydration, mappings hydration
+ * and the keeper and supervisor starts are non-critical — a failure logs a warning and the decks
+ * simply stay unplaced, unbound, unmapped or unremembered, the one owner of that failure path.
  */
 @Injectable({ providedIn: 'root' })
 export class DjBootstrapService {
   private readonly deckService = inject(DeckService);
   private readonly senderSupervisor = inject(SenderSupervisor);
-  // After `deckService`, whose constructor builds both decks' runtimes — the applier's first pass
-  // needs them. A field, not an `inject()` in `init()`, which runs outside an injection context.
-  private readonly mixerApplier = inject(MixerApplier);
+  private readonly deckHost = inject(DeckHost);
   private readonly deckMemoryKeeper = inject(DeckMemoryKeeper);
   private readonly midiControllers = inject(MidiControllers);
   private readonly midiInputRouter = inject(MidiInputRouter);
@@ -38,9 +35,9 @@ export class DjBootstrapService {
 
   init(): void {
     try {
-      this.mixerApplier.install();
+      this.deckHost.start();
     } catch (error) {
-      logWarn(`DjBootstrap: mixer install failed — ${error instanceof Error ? error.message : String(error)}`);
+      logWarn(`DjBootstrap: host failed to start — ${error instanceof Error ? error.message : String(error)}`);
     }
 
     try {

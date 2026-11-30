@@ -1,8 +1,9 @@
 import { Injectable, computed, effect, inject, isDevMode, untracked } from '@angular/core';
-import { SID_REGISTER_COUNT, VOICE_COUNT, createDeliveryBatch, readSidField } from '@sidablist/core';
+import { SID_REGISTER_COUNT, VOICE_COUNT, readSidField } from '@sidablist/core';
 import type { DeliveryBatch, SidField } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from './deck-runtime';
+import type { DjReport } from '@sidablist/dj';
+import { DeckHost } from './host/deck-host';
 import { DjStore } from './dj-store';
 import { DECK_SLOTS, type Slot } from './slot';
 import { WAVE_HISTORY_CAPACITY } from './wave-feed-targets';
@@ -35,20 +36,22 @@ const CONTROL_BYTES_PER_VOICE = 2;
 /** Everything the feed keeps per deck. The buffers are allocated once and reused by every paint. */
 interface SlotFeed {
   target: DeckWaveTarget | null;
-  readonly batch: DeliveryBatch;
   readonly scratch: Uint8Array;
   readonly fields: WaveVoiceFields;
   /** The gate each voice ended the previous entry with: 1 open, 0 closed. */
   readonly previousGates: Uint8Array;
   /** The slot's history was turned off because its renderer failed. */
   historyOff: boolean;
+  /** The deck has been asked to keep history, which a deck not yet on a desk cannot be. */
+  historyAsked: boolean;
+  /** The buffer checked out for a drain whose answer has not come; one drain is out at a time. */
+  awaiting: WaveFeedWriter | null;
   faultWarned: boolean;
 }
 
 function createSlotFeed(): SlotFeed {
   return {
     target: null,
-    batch: createDeliveryBatch(WAVE_HISTORY_CAPACITY),
     scratch: new Uint8Array(SID_REGISTER_COUNT),
     fields: {
       frequency: 0,
@@ -65,21 +68,24 @@ function createSlotFeed(): SlotFeed {
     },
     previousGates: new Uint8Array(VOICE_COUNT),
     historyOff: false,
+    historyAsked: false,
+    awaiting: null,
     faultWarned: false,
   };
 }
 
 /**
- * Feeds each deck's waveform renderer from the engine's delivery history, straight to the target
- * and outside the store and change detection. The decks' animation-frame loop calls `paint` on the
- * frames it paints on; each paint drains the deck's history, decodes every entry's three voices and
- * hands the renderer one message. The deck's state (playing, held, flat) follows its status and is
+ * Feeds each deck's waveform renderer from the package's delivery history, straight to the target
+ * and outside the store and change detection. The package keeps the history on a `keep-deliveries`
+ * request; the decks' animation-frame loop calls `paint` on the frames it paints on, each paint asks
+ * for a `deliveries` drain, and the answer (core's `DeliveryBatch`) is decoded, every entry's three
+ * voices, and handed to the renderer as one message. The deck's state (playing, held, flat) follows its status and is
  * sent when it changes, with one paint so the entries the loop no longer paints — a pause's gate-off,
  * a stop's re-init — still reach the renderer. Never writes the store.
  */
 @Injectable({ providedIn: 'root' })
 export class SidWaveFeed {
-  private readonly runtime = inject(DeckRuntime);
+  private readonly host = inject(DeckHost);
   private readonly store = inject(DjStore);
   private readonly slots: Record<Slot, SlotFeed> = { A: createSlotFeed(), B: createSlotFeed() };
   private suppressed = false;
@@ -94,6 +100,7 @@ export class SidWaveFeed {
   private handOffMaxMs = 0;
 
   constructor() {
+    this.host.onReport((report) => this.onReport(report));
     for (const slot of DECK_SLOTS) {
       // Narrow on purpose, as the panel painter's effect is: `deck(slot)` carries every deck field.
       const status = computed(() => this.store.deck(slot)().status);
@@ -118,6 +125,8 @@ export class SidWaveFeed {
     const state = this.slots[slot];
     state.target = target;
     state.historyOff = false;
+    state.historyAsked = false;
+    state.awaiting = null;
     state.previousGates.fill(0);
     if (this.suppressed) {
       target.setSuppressed(true);
@@ -134,31 +143,68 @@ export class SidWaveFeed {
     };
   }
 
-  /** One drain, decode and hand-off. A no-op with nothing attached or while suppressed; a fault
-   *  warns once per deck and skips the paint. */
+  /** Asks for a drain of the deck's history, once a buffer is free to take it, and decodes and
+   *  hands it over when the answer arrives. A no-op with nothing attached or while suppressed, and
+   *  while a drain is still out. */
   paint(slot: Slot): void {
     const state = this.slots[slot];
     const target = state.target;
-    if (target === null || this.suppressed) {
+    if (target === null || this.suppressed || state.awaiting !== null) {
       return;
     }
-    let writer: WaveFeedWriter | null = null;
     try {
       if (target.isFailed()) {
         if (!state.historyOff) {
           state.historyOff = true;
-          this.runtime.keepDeliveries(slot, 0);
+          this.setHistory(slot, 0);
         }
         return;
       }
-      writer = target.acquire();
+      const writer = target.acquire();
       if (writer === null) {
+        // Nothing is asked for, so the history keeps its entries until a buffer comes free.
         this.poolMisses++;
         return;
       }
+      state.awaiting = writer;
+      if (!this.host.request({ kind: 'deliveries', deck: slot })) {
+        state.awaiting = null;
+        target.discard();
+      }
+    } catch (error) {
+      state.awaiting = null;
+      this.fault(slot, state, 'could not be fed', error);
+    }
+  }
+
+  private onReport(report: DjReport): void {
+    const slot = DECK_SLOTS.find((candidate) => candidate === report.deck);
+    if (slot === undefined) {
+      return;
+    }
+    if (report.kind === 'deliveries') {
+      this.handOff(slot, report.batch);
+      return;
+    }
+    // An attach before the deck had a desk asked for nothing: the deck's first report says it has one.
+    const state = this.slots[slot];
+    if (state.target !== null && !state.historyAsked && !state.historyOff && !this.suppressed) {
+      this.setHistory(slot, WAVE_HISTORY_CAPACITY);
+    }
+  }
+
+  /** Decodes a drained batch into the buffer checked out for it, then hands it over: a fault warns
+   *  once per deck and skips the paint. */
+  private handOff(slot: Slot, batch: DeliveryBatch): void {
+    const state = this.slots[slot];
+    const target = state.target;
+    let writer = state.awaiting;
+    state.awaiting = null;
+    if (target === null || writer === null) {
+      return;
+    }
+    try {
       const startMs = this.measuring ? performance.now() : 0;
-      const { batch } = state;
-      this.runtime.drainDeliveries(slot, batch);
       if (batch.count === 0 && !batch.restarted && batch.dropped === 0) {
         writer = null;
         target.discard();
@@ -168,7 +214,7 @@ export class SidWaveFeed {
         state.previousGates.fill(0);
       }
       for (let entry = 0; entry < batch.count; entry++) {
-        this.writeEntry(state, writer, entry);
+        this.writeEntry(state, batch, writer, entry);
       }
       writer.finish(batch.restarted, batch.dropped);
       writer = null;
@@ -191,11 +237,15 @@ export class SidWaveFeed {
           // The renderer is already misbehaving; the fault below is the one worth reporting.
         }
       }
-      if (!state.faultWarned) {
-        state.faultWarned = true;
-        const message = error instanceof Error ? error.message : String(error);
-        logWarn(`SidWaveFeed: deck ${slot} could not be fed — ${message}`);
-      }
+      this.fault(slot, state, 'could not be fed', error);
+    }
+  }
+
+  private fault(slot: Slot, state: SlotFeed, what: string, error: unknown): void {
+    if (!state.faultWarned) {
+      state.faultWarned = true;
+      const message = error instanceof Error ? error.message : String(error);
+      logWarn(`SidWaveFeed: deck ${slot} ${what} — ${message}`);
     }
   }
 
@@ -235,9 +285,9 @@ export class SidWaveFeed {
     };
   }
 
-  /** Dev builds only: adds the wave commands to the `djBench` handle the runtime installed. The
-   *  feed is created after the runtime, so the handle exists by now; without it (a production
-   *  build, or a runtime that never installed one) nothing is added. */
+  /** Dev builds only: adds the wave commands to the `djBench` handle the bench installed. The feed
+   *  is created after the bench, so the handle exists by now; without it (a production build, or a
+   *  host that never installed one) nothing is added. */
   private installBenchCommands(): void {
     const bench = (globalThis as { djBench?: Record<string, unknown> }).djBench;
     if (!bench) {
@@ -250,11 +300,7 @@ export class SidWaveFeed {
     };
     bench['history'] = (on: boolean): boolean => {
       for (const slot of DECK_SLOTS) {
-        try {
-          this.runtime.keepDeliveries(slot, on ? WAVE_HISTORY_CAPACITY : 0);
-        } catch {
-          // A slot that is not built has no history to switch.
-        }
+        this.setHistory(slot, on ? WAVE_HISTORY_CAPACITY : 0);
       }
       return on;
     };
@@ -269,8 +315,13 @@ export class SidWaveFeed {
 
   /** Decodes one history entry into the writer: each voice's fields from the entry's registers,
    *  with the gate as the entry ends and whether it opened within the entry. */
-  private writeEntry(state: SlotFeed, writer: WaveFeedWriter, entry: number): void {
-    const { batch, scratch, fields, previousGates } = state;
+  private writeEntry(
+    state: SlotFeed,
+    batch: DeliveryBatch,
+    writer: WaveFeedWriter,
+    entry: number
+  ): void {
+    const { scratch, fields, previousGates } = state;
     const base = entry * SID_REGISTER_COUNT;
     for (let i = 0; i < SID_REGISTER_COUNT; i++) {
       scratch[i] = batch.registers[base + i];
@@ -306,19 +357,10 @@ export class SidWaveFeed {
     }
   }
 
-  /** Asks the slot's engine for `capacity` entries of history (0 is off). An unbuilt slot throws;
-   *  that warns once per deck instead. */
+  /** Asks the slot's deck to keep `capacity` entries of history (0 is off). */
   private setHistory(slot: Slot, capacity: number): void {
-    try {
-      this.runtime.keepDeliveries(slot, capacity);
-    } catch (error) {
-      const state = this.slots[slot];
-      if (!state.faultWarned) {
-        state.faultWarned = true;
-        const message = error instanceof Error ? error.message : String(error);
-        logWarn(`SidWaveFeed: deck ${slot} could not keep its history — ${message}`);
-      }
-    }
+    const asked = this.host.request({ kind: 'keep-deliveries', deck: slot, capacity });
+    this.slots[slot].historyAsked = asked && capacity > 0;
   }
 }
 

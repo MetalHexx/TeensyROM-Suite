@@ -2,7 +2,8 @@ import { Injectable, computed, effect, inject } from '@angular/core';
 import { SID_REGISTER_COUNT, readSidField } from '@sidablist/core';
 import type { SidField } from '@sidablist/core';
 import { LIVE_LEVEL_STEPS, liveLevelStep, logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from './deck-runtime';
+import type { DjReport } from '@sidablist/dj';
+import { DeckHost } from './host/deck-host';
 import { DjStore } from './dj-store';
 import { DECK_SLOTS, type Slot } from './slot';
 import type { DeckPanelTargets, PanelLevelTarget, PanelLightTarget } from './sid-panel-targets';
@@ -94,18 +95,20 @@ function createSlotPaint(): SlotPaint {
 /**
  * Paints a deck's live SID registers straight into the panel's indicators, bypassing the store and
  * change detection. The decks' animation-frame loop calls `paint` on the frames it paints on, about
- * 30 a second, when the engine has built a new frame; each paint reads the registers once and
- * writes only the rings and lights whose shown value changed. While the deck is not playing that
+ * 30 a second, when the deck has moved; each paint asks the package for the deck's registers
+ * (`written` and `sent`), and the answer paints the rings and lights whose shown value changed, so
+ * the panel shows what the deck sent about a frame ago. While the deck is not playing that
  * loop does not paint it, so one extra paint is scheduled for anything that changes in the
  * meantime (a lock press, a stop re-init, a load, a hand letting go). Never writes the store.
  */
 @Injectable({ providedIn: 'root' })
 export class SidPanelPainter {
-  private readonly runtime = inject(DeckRuntime);
+  private readonly host = inject(DeckHost);
   private readonly store = inject(DjStore);
   private readonly slots: Record<Slot, SlotPaint> = { A: createSlotPaint(), B: createSlotPaint() };
 
   constructor() {
+    this.host.onReport((report) => this.onReport(report));
     for (const slot of DECK_SLOTS) {
       // Narrow on purpose: `deck(slot)` carries every deck field — speed, voices, the hand — and an
       // effect reading it whole would rerun for each of them. (The playhead lives in `positions`.)
@@ -142,25 +145,38 @@ export class SidPanelPainter {
     };
   }
 
-  /** One read and a paint of whatever changed, now. A no-op with nothing attached; a failed read
-   *  warns once per deck and skips the paint. */
+  /** Asks for the deck's registers; they paint when the answer arrives. A no-op with nothing
+   *  attached. */
   paint(slot: Slot): void {
-    const state = this.slots[slot];
-    const targets = state.targets;
-    if (targets === null) {
+    if (this.slots[slot].targets !== null) {
+      this.host.request({ kind: 'registers', deck: slot });
+    }
+  }
+
+  /** Paints a `registers` answer into the deck's indicators; a malformed one warns once per deck
+   *  and skips the paint. */
+  private onReport(report: DjReport): void {
+    if (report.kind !== 'registers') {
       return;
     }
-    try {
-      this.runtime.readRegisters(slot, state.written, state.sent);
-    } catch (error) {
+    const slot = DECK_SLOTS.find((candidate) => candidate === report.deck);
+    const state = slot === undefined ? undefined : this.slots[slot];
+    if (slot === undefined || state === undefined || state.targets === null) {
+      return;
+    }
+    if (report.written.length !== SID_REGISTER_COUNT || report.sent.length !== SID_REGISTER_COUNT) {
       if (!state.faultWarned) {
         state.faultWarned = true;
-        const message = error instanceof Error ? error.message : String(error);
-        logWarn(`SidPanelPainter: deck ${slot} could not be painted — ${message}`);
+        logWarn(`SidPanelPainter: deck ${slot} answered with ${report.sent.length} registers`);
       }
       return;
     }
+    state.written.set(report.written);
+    state.sent.set(report.sent);
+    this.render(state.targets, state);
+  }
 
+  private render(targets: DeckPanelTargets, state: SlotPaint): void {
     // Nothing below allocates: index loops over fixed caches and descriptors built at module load.
     const { written, sent, levels, lights } = state;
 

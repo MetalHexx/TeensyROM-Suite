@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { logError } from '@teensyrom-nx/utils';
 import type { PlainValue } from '@sidablist/tunes';
-import { DeckSpeed } from './deck-speed';
+import { DeckTempo } from './host/deck-tempo';
 import {
   DjStore,
   type DeckHolding,
@@ -90,7 +90,7 @@ function mutesOf(voices: readonly DeckVoiceState[]): DeckMixerSettings['mutes'] 
 @Injectable({ providedIn: 'root' })
 export class DeckMemoryKeeper {
   private readonly store = inject(DjStore);
-  private readonly deckSpeed = inject(DeckSpeed);
+  private readonly tempo = inject(DeckTempo);
   private readonly sets = inject(DjSets);
   private readonly injector = inject(Injector);
 
@@ -187,6 +187,6 @@ export class DeckMemoryKeeper {
       settingsInPlayId !== null && mainSettings !== null
         ? mainSettings
         : { panel: observed.panel, mutes: mutesOf(observed.voices) };
-    return { mixer, speed: this.deckSpeed.keptSpeed(slot) };
+    return { mixer, speed: this.tempo.keptSpeed(slot) };
   }
 }
