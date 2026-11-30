@@ -8,10 +8,10 @@ import {
   type VoiceStripState,
   type VoiceSwitch,
 } from '../dj-store';
-import { FILTER_TYPE_BITS, WAVEFORM_BITS } from '../mixer/engine-settings';
 import { PANEL_RANGES, bounded } from '../mixer/panel-ranges';
 import { DECK_SLOTS, type Slot } from '../slot';
 import { DeckHost } from './deck-host';
+import { FILTER_TYPE_BITS, WAVEFORM_BITS } from './panel-settings';
 import { canShape } from './shape-gate';
 
 export type VoiceKnob =

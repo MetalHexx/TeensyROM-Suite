@@ -1,5 +1,7 @@
 import { clamp } from '@sidablist/core';
-import { KEY_SEMITONE_RANGE } from './pitch';
+
+/** ±12 semitones, integer: the panel's Key control, the host's own range. */
+const KEY_SEMITONE_RANGE = 12;
 
 /** One panel knob's travel. A knob's position is its raw offset in the field's own units, so full
  *  travel each way spans the field's whole range. `step` is the snap for a stepped knob, `null` for

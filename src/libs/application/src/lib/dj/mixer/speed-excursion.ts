@@ -26,7 +26,7 @@ export const NUDGE_DEFAULT_AMOUNT = 0.05;
  *  Opening a fresh excursion seeds `remembered` from `getMultiplier()` — whatever value the caller
  *  supplies — rather than trusting an internally tracked value, since a tempo change made outside
  *  `jumpUp`/`jumpDown`/`home` (the fader, or a tune load) never calls back into this module.
- *  `DeckSpeed` supplies the fader's value, deliberately excluding any held nudge. Direction is tracked
+ *  `DeckTempo` supplies the fader's value, deliberately excluding any held nudge. Direction is tracked
  *  separately from the multiplier because "same button again" versus "opposite button" cannot be
  *  told apart from the multiplier's value alone once a jump has clamped.
  */

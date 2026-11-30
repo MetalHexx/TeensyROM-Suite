@@ -1,8 +1,9 @@
 import { computed } from '@angular/core';
+import { lengthLadder } from '@sidablist/analysis';
 import { DjState, WritableStore } from '../dj-store';
 import type { Slot } from '../slot';
 import { percentOf } from '../loops/loop-marker-math';
-import { beatsLabel, lengthLadder, nearestRungIndex } from '../grid/beat-math';
+import { beatsLabel, nearestRungIndex } from '../grid/beat-math';
 
 /** One size the live loop's picker offers. */
 export interface LiveLoopSizeOption {

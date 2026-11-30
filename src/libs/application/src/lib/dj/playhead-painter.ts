@@ -1,9 +1,10 @@
 import { Injectable, computed, effect, inject, type Signal } from '@angular/core';
+import { beatsPerMinute, inGridSpan } from '@sidablist/analysis';
+import { clamp } from '@sidablist/core';
 import type { DeckUpdate } from '@sidablist/dj';
 import { DeckHost } from './host/deck-host';
 import { DjStore, type DeckBeatGrid, type DeckLoopsState } from './dj-store';
-import { bpmOf, formatBpm, inGridSpan } from './grid/beat-math';
-import { clamp } from './loops/loop-marker-math';
+import { formatBpm } from './grid/beat-math';
 import { formatElapsed } from './selectors/transport-time';
 import type { DeckPlayheadTargets } from './playhead-targets';
 import type { Slot } from './slot';
@@ -175,7 +176,7 @@ export class PlayheadPainter {
     const interval = playCallIntervalUs();
     const bpmText = formatBpm(
       grid && interval && inGridSpan(grid, position)
-        ? bpmOf(grid.beatFrames, interval, speed())
+        ? beatsPerMinute(grid.beatFrames, interval, speed())
         : null
     );
     if (state.bpmText !== bpmText) {

@@ -45,7 +45,6 @@ export * from './lib/dj/playhead-painter';
 export * from './lib/dj/playhead-targets';
 export * from './lib/dj/mixer.service';
 export * from './lib/dj/mixer/panel-ranges';
-export * from './lib/dj/mixer/pitch';
 export * from './lib/dj/mixer/speed-range';
 export * from './lib/dj/mixer/speed-readout';
 export * from './lib/dj/mapping';

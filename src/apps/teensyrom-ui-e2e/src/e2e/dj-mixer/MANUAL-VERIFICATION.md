@@ -274,7 +274,7 @@ CLI-PARITY-9), the initial chunks only, in bytes (both built with the same `node
 | `styles` | 35,125 | 35,125 (0) |
 
 The new components add 0 B: they live in `dj.ts` and the ui chunk did not grow. The 16.3 kB is the
-application layer: the loops state, `DeckLoops`, the loops selectors, the marker commands on
+application layer: the loops state, the loops selectors, the marker commands on
 `DeckService` and the loop controls with their style layer, which the lazy DJ route's store pulls
 into the shared application chunk (the same effect the ASID-DJ-8 table describes). The initial
 JavaScript is over the 2.00 MB budget by 131 kB here against 114 kB on `main`; that warning is

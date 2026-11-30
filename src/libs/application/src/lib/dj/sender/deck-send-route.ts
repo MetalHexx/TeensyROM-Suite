@@ -3,17 +3,10 @@ import { MAX_DECK_LOOKAHEAD_MS, MIN_DECK_LOOKAHEAD_MS } from '@teensyrom-nx/asid
 import { milliseconds } from '@sidablist/core';
 import type { Milliseconds } from '@sidablist/core';
 import { ASID_SENDER_LINK } from '../ports';
-import type { TickSource } from '../ports';
 
 /** Where the decks' packets go: `'mixer'` is today's sending, from the mixer page's own MIDI
  *  access; `'sender'` is the timing helper's hidden frame. */
 export type SendPath = 'mixer' | 'sender';
-
-/** The tick source a deck's clock runs from on this path: the sender's wake on the sender path, the
- *  audio graph otherwise. */
-export function tickSourceOf(path: SendPath): TickSource {
-  return path === 'sender' ? 'sender' : 'audio';
-}
 
 /**
  * How far past its due time each frame is stamped for the MIDI stack: not at all, so Chrome sends
@@ -79,10 +72,9 @@ export function clampLookaheadMs(ms: number): number {
 }
 
 /**
- * Which way the old `DeckRuntime`'s packets go and at what lookahead, plus the cartridges the timing
- * helper lists. Nothing the app runs reads it any more: the decks live in the DJ package, which
- * `DeckPlacement` places once, and the supervisor no longer moves them. It stays for the old
- * runtime's façade, which reads it on every send, until that goes. With no `ASID_SENDER_LINK`
+ * Which way the decks' packets go and at what lookahead, plus the cartridges the timing helper
+ * lists. Nothing the app runs reads it any more: the decks live in the DJ package, which
+ * `DeckPlacement` places once, and the supervisor no longer moves them. With no `ASID_SENDER_LINK`
  * provided the path never leaves `'mixer'`.
  */
 @Injectable({ providedIn: 'root' })
