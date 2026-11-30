@@ -159,6 +159,7 @@ cd <unpacked>/api
 - ❌ **Assets not found**: AppContext.BaseDirectory issue (Phase 03 concern)
 - ❌ **CLI cannot find the engine**: `api/` and `cli/` must sit side by side (`../api/TeensyRom.Api[.exe]`)
 - ❌ **`assemble` says `wwwroot/index.html` is missing**: run Step 1 before Step 2
+- ❌ **`assemble` says a Mac file has no code signature**: the package was built with an SDK older than .NET 10 (check `dotnet --version` from the repo root)
 
 ### Step 5: Try `trom update` against a fake feed
 
@@ -216,7 +217,7 @@ bash .github/scripts/package.sh publish linux-arm64  1.0.0-local ./src/publish/l
 bash .github/scripts/package.sh assemble linux-arm64 1.0.0-local ./src/publish/linux-arm64 ./src/publish/out
 ```
 
-`assemble` sets the executable bits and writes `.tar.gz` for macOS and Linux.
+`assemble` sets the executable bits, checks the Mac signatures (macOS packages only), and writes `.tar.gz` for macOS and Linux.
 
 **Note**: Cross-platform builds work from any OS, but testing requires the target OS. Under WSL, run `assemble` from the WSL shell for a Linux package so `chmod` and the tar modes are real.
 

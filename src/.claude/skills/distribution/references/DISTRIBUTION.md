@@ -337,7 +337,7 @@ pnpm nx build teensyrom-ui --configuration=production
 bash .github/scripts/package.sh publish win-x64 1.2.0 ./src/publish/win-x64
 bash .github/scripts/package.sh assemble win-x64 1.2.0 ./src/publish/win-x64 ./src/publish/out
 ```
-`assemble` errors name the missing piece (`api/wwwroot/index.html`, `cli/` holding more than `trom[.exe]`, a `--version` mismatch).
+`assemble` errors name the missing piece (`api/wwwroot/index.html`, `cli/` holding more than `trom[.exe]`, a Mac file with no valid code signature, a `--version` mismatch).
 
 **Common issues**:
 - Missing dependencies: Check `pnpm-lock.yaml` committed
@@ -591,11 +591,11 @@ https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v1.2.0/TeensyROM-
 
 ### Code Signing
 
-**Current state**: Executables are NOT code-signed
+**Current state**: No developer identity is used anywhere. On macOS, `trom` and `TeensyRom.Api` carry an ad-hoc signature, which the .NET 10 SDK writes on any build OS; Apple Silicon refuses to run a program without one. `package.sh assemble` runs `.github/scripts/mac_signatures.py` and fails a Mac package whose programs, or (in `osx-arm64`) whose libraries, are unsigned or do not match their signature. Windows executables are not signed.
 
 **Impact**:
 - **Windows**: SmartScreen warning on first launch ("Windows protected your PC")
-- **macOS**: Gatekeeper blocks unsigned apps (user must approve in System Preferences)
+- **macOS**: an ad-hoc signature is not a Developer ID signature, so Gatekeeper still asks about a quarantined download (user must choose "Open Anyway"). Homebrew does not quarantine formula downloads.
 - **Linux**: No impact (code signing not required)
 
 **Future enhancement**:
@@ -625,7 +625,7 @@ https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v1.2.0/TeensyROM-
 3. Merge and create new release
 4. Users update with `trom update` (or `brew upgrade teensyrom-suite`)
 
-**Update integrity**: `trom update` downloads over HTTPS from the GitHub release and installs only a package whose SHA-256 matches the asset's GitHub `digest`. The packages are not code-signed.
+**Update integrity**: `trom update` downloads over HTTPS from the GitHub release and installs only a package whose SHA-256 matches the asset's GitHub `digest`. The packages are not signed with a developer identity; the Mac programs carry an ad-hoc signature.
 
 ---
 
