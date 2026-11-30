@@ -2,12 +2,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import type { DetectedBeatGrid } from '@sidablist/analysis';
 import type { Playable, TuneIdentity, TuneReference } from '@sidablist/tunes';
 import { FILE_CONTENT_SERVICE, StorageType, type Device } from '@teensyrom-nx/domain';
 import { DeviceStore } from '../../device/device-store';
 import { DeckHost } from '../host/deck-host';
 import { DJ_DESK_FACTORY, type DeskPlacement } from '../host/dj-desk';
 import { DjStore } from '../dj-store';
+import { MidiSettingsPersistence } from '../midi-settings-persistence';
 import type { LoadSource } from '../load-source';
 import {
   ASID_SENDER_LINK,
@@ -17,6 +19,7 @@ import {
   MIDI_ACCESS,
   TUNE_INSERTER,
   TUNE_RESOLVER,
+  type TuneBeatGrids,
 } from '../ports';
 import type { SenderHealthState } from '../sender/sender-health';
 import { SenderSupervisor } from '../sender/sender-supervisor';
@@ -39,29 +42,38 @@ const SOURCE: LoadSource = {
 
 const SUBTUNES = 3;
 
-function tuneBytes(): Uint8Array {
-  const bytes = sidBytes(SID_MODEL_6581, WRITING_TUNE);
+/** What a fixture's tune and scan hold beyond the defaults. */
+export interface DeskFixtureOptions {
+  /** The beat grid the tune's scan found; none by default. */
+  readonly beatGrid?: DetectedBeatGrid;
+  /** The tune's machine code: the default writes one SID register every frame. */
+  readonly payload?: readonly number[];
+}
+
+function tuneBytes(payload: readonly number[]): Uint8Array {
+  const bytes = sidBytes(SID_MODEL_6581, payload);
   new DataView(bytes.buffer).setUint16(0x0e, SUBTUNES, false);
   return bytes;
 }
 
-function playableOf(identity: TuneIdentity): Playable {
+function playableOf(identity: TuneIdentity, options: DeskFixtureOptions): Playable {
+  const payload = options.payload ?? WRITING_TUNE;
   const reference: TuneReference = {
     identity,
     title: `Tune ${identity.sidHash}`,
     author: 'Author',
     released: '2024',
     subtuneCount: SUBTUNES,
-    byteLength: tuneBytes().length,
+    byteLength: tuneBytes(payload).length,
   };
   return {
     reference,
-    bytes: tuneBytes(),
+    bytes: tuneBytes(payload),
     index: {
       loopStartFrame: null,
       loopPeriodFrames: null,
       endedAtFrame: null,
-      beatGrid: null,
+      beatGrid: options.beatGrid ?? null,
       tonic: null,
       mode: null,
       camelot: null,
@@ -71,7 +83,10 @@ function playableOf(identity: TuneIdentity): Playable {
 
 /** The host over the real in-process desk, with a tune that writes a SID register every frame and a
  *  wake the spec fires by hand. Call it inside a spec that mocks `@teensyrom-nx/utils`. */
-export function createDeskFixture(sender: SenderHealthState = 'unavailable') {
+export function createDeskFixture(
+  sender: SenderHealthState = 'unavailable',
+  options: DeskFixtureOptions = {}
+) {
   TestBed.resetTestingModule();
   const time = new FakeTime();
   const wake = new ManualWake();
@@ -91,6 +106,11 @@ export function createDeskFixture(sender: SenderHealthState = 'unavailable') {
     return desk;
   };
 
+  const beatGrids = {
+    load: vi.fn(async (): Promise<TuneBeatGrids | null> => null),
+    save: vi.fn(async (_grids: TuneBeatGrids): Promise<void> => undefined),
+  };
+
   TestBed.configureTestingModule({
     providers: [
       DeckHost,
@@ -106,7 +126,11 @@ export function createDeskFixture(sender: SenderHealthState = 'unavailable') {
         provide: FILE_CONTENT_SERVICE,
         useValue: {
           getFileContent: vi.fn(() =>
-            of({ bytes: tuneBytes().buffer, byteLength: 0, fileName: 'tune.sid' })
+            of({
+              bytes: tuneBytes(options.payload ?? WRITING_TUNE).buffer,
+              byteLength: 0,
+              fileName: 'tune.sid',
+            })
           ),
         },
       },
@@ -115,15 +139,16 @@ export function createDeskFixture(sender: SenderHealthState = 'unavailable') {
         useValue: {
           insert: vi.fn(
             async (): Promise<TuneReference> =>
-              playableOf({ sidHash: 'hash-a', subtune: 1 }).reference
+              playableOf({ sidHash: 'hash-a', subtune: 1 }, options).reference
           ),
         },
       },
       {
         provide: TUNE_RESOLVER,
-        useValue: { resolve: vi.fn(async (id: TuneIdentity) => playableOf(id)) },
+        useValue: { resolve: vi.fn(async (id: TuneIdentity) => playableOf(id, options)) },
       },
-      { provide: BEAT_GRID_STORE, useValue: { load: vi.fn(async () => null), save: vi.fn() } },
+      { provide: MidiSettingsPersistence, useValue: { scheduleSave: vi.fn() } },
+      { provide: BEAT_GRID_STORE, useValue: beatGrids },
     ],
   });
 
@@ -156,5 +181,5 @@ export function createDeskFixture(sender: SenderHealthState = 'unavailable') {
     return desk;
   }
 
-  return { store, host, time, run, playTune, source: SOURCE };
+  return { store, host, time, run, playTune, beatGrids, source: SOURCE };
 }

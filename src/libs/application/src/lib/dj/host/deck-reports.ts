@@ -39,20 +39,22 @@ function slotOf(deck: string): Slot | null {
 }
 
 /** The marker whose resolved bounds are `startFrame` and `endFrame` (a loop's end may fall between
- *  two frames), or null. */
-function markerAt(
+ *  two frames), or null. Of several with the same bounds, `preferredId`'s when it is one of them,
+ *  else the first: a copy keeps the role it was handed. */
+export function markerAt(
   markers: readonly DeckLoopMarker[],
   startFrame: number,
-  endFrame: number | null
+  endFrame: number | null,
+  preferredId: string | null = null
 ): string | null {
-  const found = markers.find(
+  const matches = markers.filter(
     (marker) =>
       resolvedFrame(marker.start) === startFrame &&
       (marker.end === null
         ? endFrame === null
         : endFrame !== null && Math.abs(resolvedFrame(marker.end) - endFrame) < 1)
   );
-  return found?.id ?? null;
+  return (matches.find((marker) => marker.id === preferredId) ?? matches[0])?.id ?? null;
 }
 
 /** The grid the store shows for the package's `grid`: the one it already has when the numbers
@@ -75,6 +77,20 @@ function gridShown(current: DeckBeatGrid | null, grid: DeckPicture['grid']): Dec
     endFrame: null,
     source: 'tap',
   };
+}
+
+/** The running marker whose edit waits for the end of the pass: the list already shows its new
+ *  bounds while the deck plays the old ones, so the picture names it by the bounds it has pending. */
+function editedRunningId(loops: DeckLoopsState, picture: DeckPicture): string | null {
+  const { pendingBounds } = picture;
+  const edited = loops.markers.find((marker) => marker.id === loops.runningId);
+  return pendingBounds !== null &&
+    edited !== undefined &&
+    resolvedFrame(edited.start) === pendingBounds.startFrame &&
+    edited.end !== null &&
+    Math.abs(resolvedFrame(edited.end) - pendingBounds.endFrame) < 1
+    ? edited.id
+    : null;
 }
 
 function sameBounds(
@@ -370,10 +386,13 @@ export class DeckReports {
     const runningId =
       runningBounds === null
         ? null
-        : markerAt(loops.markers, runningBounds.start, runningBounds.end);
+        : markerAt(loops.markers, runningBounds.start, runningBounds.end, loops.runningId) ??
+          editedRunningId(loops, picture);
     const target = picture.queued ?? picture.waiting;
     const queuedId =
-      target === null ? null : markerAt(loops.markers, target.startFrame, target.endFrame);
+      target === null
+        ? null
+        : markerAt(loops.markers, target.startFrame, target.endFrame, loops.queuedId);
     const settingsInPlayId = picture.settingsInPlay === 'loop' ? runningId : null;
 
     const patch: DeckLoopPicturePatch = {};
