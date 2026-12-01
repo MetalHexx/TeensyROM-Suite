@@ -14,7 +14,7 @@ TeensyROM Suite is ready for your Apple Silicon Mac: install it with Homebrew an
 
 - **[Apple Silicon](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#macos)**: Trom Terminal and Trom API start with no manual signing. If 1.0.0-beta.3 wouldn't start on your Mac, update with Homebrew, below
 - **[Homebrew install](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#macos)**: the install steps cover the trust step newer versions of Homebrew ask for
-- **[Guided updates](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#update)**: if Homebrew needs your trust before an upgrade, `trom update` says so and gives you the command
+- **[Guided updates](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#update)**: once you're on 1.0.0-beta.4, if Homebrew needs your trust before a later upgrade, `trom update` says so and gives you the command
 
 ### Update
 - Already on a suite release: `trom update` (`trom update --check` only looks).
