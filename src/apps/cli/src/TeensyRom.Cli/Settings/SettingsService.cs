@@ -93,7 +93,12 @@ namespace TeensyRom.Cli.Settings
             {
                 settings = InitDefaultSettings();
                 if (replaceFile) TryWriteDefaults(settings);
-                else _fileLeftInPlace = true;
+                else
+                {
+                    _fileLeftInPlace = true;
+                    // The file this run couldn't read may say no to the release check: don't look one up on a guess.
+                    settings.UpdateCheck = false;
+                }
             }
             ValidateAndLogSettings(settings);
 

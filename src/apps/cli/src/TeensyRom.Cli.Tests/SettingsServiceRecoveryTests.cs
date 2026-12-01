@@ -142,6 +142,19 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void GetSettings_FromAFileThatWasLeftInPlace_DoesNotCheckForReleases()
+    {
+        File.WriteAllText(SettingsPath, CorruptJson);
+        SettingsService service;
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            service = NewService();
+        }
+
+        service.GetSettings().UpdateCheck.Should().BeFalse();
+    }
+
+    [Fact]
     public void SaveSettings_AfterTheFileWasLeftInPlace_DoesNotOverwriteIt()
     {
         File.WriteAllText(SettingsPath, CorruptJson);
