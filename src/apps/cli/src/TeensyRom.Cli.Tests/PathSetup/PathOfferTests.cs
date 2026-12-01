@@ -84,6 +84,21 @@ public sealed class PathOfferTests : IDisposable
     }
 
     [Fact]
+    public async Task Yes_WhenTheRecordCannotBeSaved_LeavesThePathAlone_AndSaysSo()
+    {
+        var offer = Create();
+        _settings.SavesThatSucceed = 1;
+        Answer(offer, 'y');
+
+        var act = () => offer.Subject.MaybeOfferAsync([]);
+
+        await act.Should().NotThrowAsync();
+        _store.Writes.Should().Be(0);
+        offer.Consoles.StdErr.Should().Contain("Couldn't add trom to your PATH");
+        offer.Consoles.StdOut.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AnAnsweredOffer_IsNeverMadeAgain()
     {
         var settings = _settings.GetSettings();

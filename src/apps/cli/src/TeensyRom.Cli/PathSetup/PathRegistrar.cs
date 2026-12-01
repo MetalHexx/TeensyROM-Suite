@@ -1,3 +1,4 @@
+using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.Settings;
 
 namespace TeensyRom.Cli.PathSetup;
@@ -52,8 +53,19 @@ internal sealed class PathRegistrar(PathEnvironment env, IUserPathStore? userPat
 
         var changed = !entries.SequenceEqual(before);
 
+        // Record what trom is about to own before the PATH changes: an entry trom added but never recorded would be
+        // invisible to status and left behind by remove. The stale entries stay recorded until they're off the PATH.
+        var owned = recorded.Concat(kept.Where(entry => !recorded.Contains(entry))).ToList();
+        if (changed && !owned.SequenceEqual(recorded) && !Record(owned))
+        {
+            throw new CliException(CliExitCode.Failed,
+                $"Couldn't save the record of the PATH entries trom manages, so the PATH was left as it is. {folder} was not added.");
+        }
+
         if (changed) userPath.Write(string.Join(';', entries));
-        if (!kept.SequenceEqual(recorded)) Record(kept);
+
+        // Dropping the stale entries from the record is tidying: one left recorded is off the PATH, so status and remove skip it.
+        if (!kept.SequenceEqual(owned)) Record(kept);
 
         return new PathChange(changed, folder, [WindowsLocation]);
     }
@@ -65,6 +77,7 @@ internal sealed class PathRegistrar(PathEnvironment env, IUserPathStore? userPat
         var entries = before.Where(entry => !recorded.Any(added => Same(added, entry))).ToList();
         var changed = entries.Count != before.Count;
 
+        // The PATH first, then the record: an entry still recorded after it's off the PATH is skipped by status and remove.
         if (changed) userPath.Write(string.Join(';', entries));
         if (recorded.Count > 0) Record([]);
 
@@ -81,11 +94,12 @@ internal sealed class PathRegistrar(PathEnvironment env, IUserPathStore? userPat
             .ToList();
     }
 
-    private void Record(List<string> entries)
+    /// <returns>Whether the record was saved.</returns>
+    private bool Record(List<string> entries)
     {
         var settings = settingsService.GetSettings();
         settings.PathEntriesAdded = entries;
-        settingsService.SaveSettings(settings);
+        return settingsService.SaveSettings(settings);
     }
 
     private static List<string> Split(string? value) =>

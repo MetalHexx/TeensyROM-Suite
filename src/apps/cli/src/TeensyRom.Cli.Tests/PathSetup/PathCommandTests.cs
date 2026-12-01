@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using System.Text.Json;
+using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.PathSetup;
 
 namespace TeensyRom.Cli.Tests.PathSetup;
@@ -43,6 +44,20 @@ public sealed class PathCommandTests : IDisposable
 
         exitCode.Should().Be(0);
         return JsonDocument.Parse(host.Consoles.StdOut).RootElement.Clone();
+    }
+
+    [Fact]
+    public async Task Add_WhenTheRecordCannotBeSaved_FailsAndLeavesThePathAlone()
+    {
+        var store = new FakeUserPathStore(@"C:\Tools");
+        var registrar = new PathRegistrar(_sandbox.Environment(_folder, PathPlatform.Windows, pathVariable: string.Empty), store, new InMemorySettings { SavesThatSucceed = 0 });
+        using var host = new TestHost(configure: services => services.AddSingleton(registrar));
+
+        var exitCode = await host.RunAsync("path", "add");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        host.Consoles.StdErr.Should().Contain("PATH was left as it is");
+        store.Writes.Should().Be(0);
     }
 
     [Fact]

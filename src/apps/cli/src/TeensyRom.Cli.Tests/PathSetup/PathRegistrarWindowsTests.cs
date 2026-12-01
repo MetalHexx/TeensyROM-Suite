@@ -1,3 +1,4 @@
+using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.PathSetup;
 
 namespace TeensyRom.Cli.Tests.PathSetup;
@@ -115,6 +116,54 @@ public sealed class PathRegistrarWindowsTests : IDisposable
 
         store.Value.Should().Be($"{firstFolder};{secondFolder}");
         _settings.GetSettings().PathEntriesAdded.Should().Equal(firstFolder, secondFolder);
+    }
+
+    [Fact]
+    public void Add_WhenTheRecordCannotBeSaved_LeavesThePathAlone_AndFails()
+    {
+        var folder = _sandbox.InstallFolder("trom");
+        var store = new FakeUserPathStore(@"C:\Tools");
+        _settings.SavesThatSucceed = 0;
+
+        var act = () => Registrar(folder, store).Add();
+
+        act.Should().Throw<CliException>().Which.Code.Should().Be(CliExitCode.Failed);
+        store.Writes.Should().Be(0);
+        store.Value.Should().Be(@"C:\Tools");
+    }
+
+    [Fact]
+    public void Add_FromANewFolder_WhenDroppingTheStaleRecordFails_StillAddsAndManagesTheNewEntry()
+    {
+        var oldFolder = _sandbox.InstallFolder("old");
+        var store = new FakeUserPathStore(@"C:\Tools");
+        Registrar(oldFolder, store).Add();
+        File.Delete(Path.Combine(oldFolder, "trom.exe"));
+        var newFolder = _sandbox.InstallFolder("new");
+        var registrar = Registrar(newFolder, store);
+        _settings.SavesThatSucceed = 1;
+
+        var change = registrar.Add();
+
+        change.Changed.Should().BeTrue();
+        store.Value.Should().Be($@"C:\Tools;{newFolder}");
+        registrar.Status().Entries.Select(entry => entry.Folder).Should().Equal(newFolder);
+    }
+
+    [Fact]
+    public void Remove_WhenTheRecordCannotBeCleared_StillTakesTheEntryOff()
+    {
+        var folder = _sandbox.InstallFolder("trom");
+        var store = new FakeUserPathStore(@"C:\Tools");
+        var registrar = Registrar(folder, store);
+        registrar.Add();
+        _settings.SavesThatSucceed = 0;
+
+        var change = registrar.Remove();
+
+        change.Changed.Should().BeTrue();
+        store.Value.Should().Be(@"C:\Tools");
+        registrar.Status().Entries.Should().BeEmpty();
     }
 
     [Fact]

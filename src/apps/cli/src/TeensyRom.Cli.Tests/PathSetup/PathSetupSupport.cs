@@ -25,12 +25,17 @@ internal sealed class InMemorySettings : ISettingsService
 {
     private TeensySettings _settings = new();
 
+    /// <summary>How many more saves succeed; after that each save keeps nothing and returns false, as a failed write does.</summary>
+    public int SavesThatSucceed { get; set; } = int.MaxValue;
+
     public IObservable<TeensySettings> Settings => Observable.Return(_settings);
 
     public TeensySettings GetSettings() => _settings.GetClone();
 
     public bool SaveSettings(TeensySettings settings)
     {
+        if (SavesThatSucceed <= 0) return false;
+        SavesThatSucceed--;
         _settings = settings.GetClone();
         return true;
     }
