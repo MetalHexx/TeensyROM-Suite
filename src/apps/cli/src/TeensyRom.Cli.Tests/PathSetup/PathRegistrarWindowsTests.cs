@@ -1,3 +1,4 @@
+using NSubstitute;
 using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.PathSetup;
 
@@ -10,7 +11,7 @@ public sealed class PathRegistrarWindowsTests : IDisposable
 
     public void Dispose() => _sandbox.Dispose();
 
-    private PathRegistrar Registrar(string installFolder, FakeUserPathStore store, string? pathVariable = null) =>
+    private PathRegistrar Registrar(string installFolder, IUserPathStore store, string? pathVariable = null) =>
         new(_sandbox.Environment(installFolder, PathPlatform.Windows, pathVariable: pathVariable), store, _settings);
 
     [Fact]
@@ -148,6 +149,20 @@ public sealed class PathRegistrarWindowsTests : IDisposable
         change.Changed.Should().BeTrue();
         store.Value.Should().Be($@"C:\Tools;{newFolder}");
         registrar.Status().Entries.Select(entry => entry.Folder).Should().Equal(newFolder);
+    }
+
+    [Fact]
+    public void Add_WhenThePathCannotBeWritten_TakesBackTheRecord()
+    {
+        var folder = _sandbox.InstallFolder("trom");
+        var store = Substitute.For<IUserPathStore>();
+        store.Read().Returns(@"C:\Tools");
+        store.When(s => s.Write(Arg.Any<string>())).Do(_ => throw new UnauthorizedAccessException("Access denied."));
+
+        var act = () => Registrar(folder, store).Add();
+
+        act.Should().Throw<UnauthorizedAccessException>();
+        _settings.GetSettings().PathEntriesAdded.Should().BeEmpty();
     }
 
     [Fact]

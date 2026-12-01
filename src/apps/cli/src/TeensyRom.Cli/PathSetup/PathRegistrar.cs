@@ -62,7 +62,20 @@ internal sealed class PathRegistrar(PathEnvironment env, IUserPathStore? userPat
                 $"Couldn't save the record of the PATH entries trom manages, so the PATH was left as it is. {folder} was not added.");
         }
 
-        if (changed) userPath.Write(string.Join(';', entries));
+        if (changed)
+        {
+            try
+            {
+                userPath.Write(string.Join(';', entries));
+            }
+            catch
+            {
+                // The PATH didn't change: take back the claim on the new entry, or one the user adds by hand later would
+                // be counted as trom's and taken off by remove. Best effort; the write's own error is what's reported.
+                if (!owned.SequenceEqual(recorded)) Record(recorded);
+                throw;
+            }
+        }
 
         // Dropping the stale entries from the record is tidying: one left recorded is off the PATH, so status and remove skip it.
         if (!kept.SequenceEqual(owned)) Record(kept);
