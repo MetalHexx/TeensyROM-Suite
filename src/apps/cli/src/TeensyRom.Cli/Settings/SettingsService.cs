@@ -37,7 +37,7 @@ namespace TeensyRom.Cli.Settings
         public string? StartupNotice { get; private set; }
 
         /// <summary>
-        /// The file couldn't be read, or couldn't be copied before defaults replaced it, so it was left as it is. A save
+        /// The file couldn't be read, couldn't be copied, or couldn't be replaced with defaults, so it was left as it is. A save
         /// in this process would put the defaults over it with no copy, so saves are refused until the next run.
         /// </summary>
         private bool _fileLeftInPlace;
@@ -63,7 +63,9 @@ namespace TeensyRom.Cli.Settings
 
             var replaceFile = true;
 
-            if (File.Exists(path))
+            var hadFile = File.Exists(path);
+
+            if (hadFile)
             {
                 string? content = null;
                 try
@@ -92,11 +94,12 @@ namespace TeensyRom.Cli.Settings
             if(settings is null)
             {
                 settings = InitDefaultSettings();
-                if (replaceFile) TryWriteDefaults(settings);
-                else
+                // A file that wasn't replaced is still the user's: run on the defaults without overwriting it.
+                var replaced = replaceFile && TryWriteDefaults(settings);
+                if (hadFile && !replaced)
                 {
                     _fileLeftInPlace = true;
-                    // The file this run couldn't read may say no to the release check: don't look one up on a guess.
+                    // The file this run couldn't use may say no to the release check: don't look one up on a guess.
                     settings.UpdateCheck = false;
                 }
             }
@@ -193,15 +196,18 @@ namespace TeensyRom.Cli.Settings
         }
 
         /// <summary>Saves the defaults the CLI started with. A home it can't write to leaves them in memory for this run.</summary>
-        private void TryWriteDefaults(TeensySettings settings)
+        /// <returns>Whether the defaults were saved.</returns>
+        private bool TryWriteDefaults(TeensySettings settings)
         {
             try
             {
                 WriteSettings(settings);
+                return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Notify($"The CLI's default settings couldn't be saved to {_settingsFilePath} ({ex.Message}), so they last only for this run.");
+                return false;
             }
         }
 

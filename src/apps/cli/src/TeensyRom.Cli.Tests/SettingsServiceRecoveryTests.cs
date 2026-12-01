@@ -155,6 +155,25 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void GetSettings_WhenABadFileIsCopiedButCannotBeReplaced_LeavesItAndRefusesSaves()
+    {
+        // Another process reading the file without sharing delete stops the replace on Windows; Unix renames over it.
+        if (!OperatingSystem.IsWindows()) return;
+        File.WriteAllText(SettingsPath, CorruptJson);
+        SettingsService service;
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            service = NewService();
+            service.SaveSettings(service.GetSettings() with { HasIndexed = true }).Should().BeFalse();
+        }
+
+        CorruptCopies().Should().ContainSingle();
+        File.ReadAllText(SettingsPath).Should().Be(CorruptJson);
+        service.GetSettings().UpdateCheck.Should().BeFalse();
+        service.StartupNotice.Should().Contain("couldn't be saved");
+    }
+
+    [Fact]
     public void SaveSettings_AfterTheFileWasLeftInPlace_DoesNotOverwriteIt()
     {
         File.WriteAllText(SettingsPath, CorruptJson);
