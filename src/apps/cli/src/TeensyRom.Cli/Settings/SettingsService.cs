@@ -30,6 +30,12 @@ namespace TeensyRom.Cli.Settings
         private BehaviorSubject<TeensySettings> _settings;
         private readonly ILoggingService _logger;
 
+        /// <summary>
+        /// Set when the settings file couldn't be used at startup and defaults are in use: a sentence for the user,
+        /// already in the log. Null when the file loaded (or was created) normally.
+        /// </summary>
+        public string? StartupNotice { get; private set; }
+
         private string _settingsFilePath => SettingsConstants.SettingsPath;
 
         public SettingsService(ILoggingService logger)
@@ -53,21 +59,32 @@ namespace TeensyRom.Cli.Settings
 
             if (File.Exists(path))
             {
-                var content = ReadWithRetry(path);
+                string? content = null;
                 try
                 {
-                    settings = Deserialize(content);
+                    content = ReadWithRetry(path);
                 }
-                catch (JsonException ex)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    _logger.InternalError($"The settings file {path} couldn't be read, so the CLI is starting with default settings: {ex.Message}");
-                    replaceFile = KeepCorruptCopy(path, content);
+                    Notify($"The CLI's settings file {path} couldn't be read ({ex.Message}), so default settings are in use. The file was left as it is.");
+                    replaceFile = false;
+                }
+                if (content is not null)
+                {
+                    try
+                    {
+                        settings = Deserialize(content);
+                    }
+                    catch (JsonException ex)
+                    {
+                        replaceFile = KeepCorruptCopy(path, content, ex);
+                    }
                 }
             }
             if(settings is null)
             {
                 settings = InitDefaultSettings();
-                if (replaceFile) WriteSettings(settings);
+                if (replaceFile) TryWriteDefaults(settings);
             }
             ValidateAndLogSettings(settings);
 
@@ -123,20 +140,39 @@ namespace TeensyRom.Cli.Settings
         /// process read, so another process that has already replaced the file can't leave a copy of the defaults instead.
         /// </summary>
         /// <returns>Whether the copy was written. When it wasn't, the file is left as it is.</returns>
-        private bool KeepCorruptCopy(string path, string content)
+        private bool KeepCorruptCopy(string path, string content, JsonException error)
         {
             var copy = $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}";
             try
             {
                 File.WriteAllText(copy, content);
-                _logger.InternalError($"The unreadable settings file was kept as {copy}");
+                Notify($"The CLI's settings file {path} isn't valid ({error.Message}), so default settings are in use. The old file was kept as {copy}.");
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _logger.InternalError($"The unreadable settings file couldn't be copied, so it is left in place: {ex.Message}");
+                Notify($"The CLI's settings file {path} isn't valid ({error.Message}), so default settings are in use. The file was left as it is: it couldn't be copied ({ex.Message}).");
                 return false;
             }
+        }
+
+        /// <summary>Saves the defaults the CLI started with. A home it can't write to leaves them in memory for this run.</summary>
+        private void TryWriteDefaults(TeensySettings settings)
+        {
+            try
+            {
+                WriteSettings(settings);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Notify($"The CLI's default settings couldn't be saved to {_settingsFilePath} ({ex.Message}), so they last only for this run.");
+            }
+        }
+
+        private void Notify(string message)
+        {
+            _logger.InternalError(message);
+            StartupNotice ??= message;
         }
 
         private void WriteSettings(TeensySettings settings)

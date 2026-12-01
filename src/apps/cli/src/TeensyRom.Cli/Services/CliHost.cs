@@ -247,6 +247,7 @@ internal static class CliHost
 
         var settings = settingsService.GetSettings();
         logService.Enabled = settings.EnableDebugLogs;
+        if (settingsService.StartupNotice is { } notice) output.Notice(notice);
 
         var httpClient = new HttpClient(new ApiLoggingHandler(logService))
         {

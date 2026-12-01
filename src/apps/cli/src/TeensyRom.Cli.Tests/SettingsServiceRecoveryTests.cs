@@ -74,6 +74,53 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void GetSettings_FromAFileThatIsNotJson_TellsTheUserWhereTheOldFileIs()
+    {
+        File.WriteAllText(SettingsPath, CorruptJson);
+
+        var service = NewService();
+
+        service.StartupNotice.Should().Contain(CorruptCopies().Single());
+    }
+
+    [Fact]
+    public void GetSettings_FromAFileThatLoads_HasNoNotice()
+    {
+        NewService().SaveSettings(new TeensySettings { StorageType = TeensyStorageType.USB });
+
+        NewService().StartupNotice.Should().BeNull();
+    }
+
+    [Fact]
+    public void GetSettings_FromAFileAnotherProcessHoldsOpen_StartsWithDefaultsAndLeavesTheFile()
+    {
+        File.WriteAllText(SettingsPath, CorruptJson);
+        SettingsService service;
+
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            service = NewService();
+        }
+
+        service.GetSettings().StorageType.Should().Be(new TeensySettings().StorageType);
+        service.StartupNotice.Should().NotBeNull();
+        File.ReadAllText(SettingsPath).Should().Be(CorruptJson);
+        CorruptCopies().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetSettings_WhenTheDefaultsCannotBeSaved_StartsWithDefaults()
+    {
+        File.Delete(SettingsPath);
+        Directory.CreateDirectory(SettingsPath);
+
+        var service = NewService();
+
+        service.GetSettings().StorageType.Should().Be(new TeensySettings().StorageType);
+        service.StartupNotice.Should().NotBeNull();
+    }
+
+    [Fact]
     public void SaveSettings_WhenTheFileCannotBeWritten_ReturnsFalse()
     {
         var service = NewService();
