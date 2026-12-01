@@ -142,6 +142,22 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void SaveSettings_AfterTheFileWasLeftInPlace_DoesNotOverwriteIt()
+    {
+        File.WriteAllText(SettingsPath, CorruptJson);
+        SettingsService service;
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            service = NewService();
+        }
+
+        var saved = service.SaveSettings(service.GetSettings() with { HasIndexed = true });
+
+        saved.Should().BeFalse();
+        File.ReadAllText(SettingsPath).Should().Be(CorruptJson);
+    }
+
+    [Fact]
     public void GetSettings_WhenTheDefaultsCannotBeSaved_StartsWithDefaults()
     {
         File.Delete(SettingsPath);

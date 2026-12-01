@@ -36,6 +36,12 @@ namespace TeensyRom.Cli.Settings
         /// </summary>
         public string? StartupNotice { get; private set; }
 
+        /// <summary>
+        /// The file couldn't be read, or couldn't be copied before defaults replaced it, so it was left as it is. A save
+        /// in this process would put the defaults over it with no copy, so saves are refused until the next run.
+        /// </summary>
+        private bool _fileLeftInPlace;
+
         private string _settingsFilePath => SettingsConstants.SettingsPath;
 
         public SettingsService(ILoggingService logger)
@@ -87,6 +93,7 @@ namespace TeensyRom.Cli.Settings
             {
                 settings = InitDefaultSettings();
                 if (replaceFile) TryWriteDefaults(settings);
+                else _fileLeftInPlace = true;
             }
             ValidateAndLogSettings(settings);
 
@@ -117,6 +124,11 @@ namespace TeensyRom.Cli.Settings
                 _logger.InternalError("Writing Settings value");
                 var settingsString = JsonConvert.SerializeObject(settings, JsonSettings);
                 _logger.InternalError(settingsString);
+                return false;
+            }
+            if (_fileLeftInPlace)
+            {
+                _logger.InternalError($"Not saving: {_settingsFilePath} couldn't be used when the CLI started and was left as it is, so it isn't overwritten. Fix or remove it, then try again.");
                 return false;
             }
             try
