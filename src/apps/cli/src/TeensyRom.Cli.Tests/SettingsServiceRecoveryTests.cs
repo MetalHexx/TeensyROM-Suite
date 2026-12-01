@@ -102,6 +102,20 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
         consoles.StdErr.Should().Contain("isn't valid").And.Contain(CorruptCopies().Single());
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   \n")]
+    [InlineData("null")]
+    public void GetSettings_FromAFileThatHoldsNoSettings_KeepsACopyAndSaysSo(string content)
+    {
+        File.WriteAllText(SettingsPath, content);
+
+        var service = NewService();
+
+        service.StartupNotice.Should().Contain(CorruptCopies().Single());
+        File.ReadAllText(CorruptCopies().Single()).Should().Be(content);
+    }
+
     [Fact]
     public void GetSettings_FromAFileThatLoads_HasNoNotice()
     {

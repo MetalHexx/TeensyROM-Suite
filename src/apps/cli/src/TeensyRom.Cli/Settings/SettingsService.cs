@@ -73,7 +73,8 @@ namespace TeensyRom.Cli.Settings
                 {
                     try
                     {
-                        settings = Deserialize(content);
+                        // An empty file, or one holding only `null`, parses to nothing: as unusable as broken JSON.
+                        settings = Deserialize(content) ?? throw new JsonSerializationException("The file holds no settings.");
                     }
                     catch (JsonException ex)
                     {
@@ -137,13 +138,13 @@ namespace TeensyRom.Cli.Settings
 
         /// <summary>
         /// Writes the content of a settings file that couldn't be parsed next to it, as
-        /// <c>Settings.json.corrupt-&lt;UTC time&gt;</c>, before defaults replace it. The content written is what this
+        /// <c>Settings.json.corrupt-&lt;UTC time&gt;-&lt;random&gt;</c>, before defaults replace it. The content written is what this
         /// process read, so another process that has already replaced the file can't leave a copy of the defaults instead.
         /// </summary>
         /// <returns>Whether the copy was written. When it wasn't, the file is left as it is.</returns>
         private bool KeepCorruptCopy(string path, string content, JsonException error)
         {
-            var copy = $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}";
+            var copy = $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid().ToString("N")[..8]}";
             try
             {
                 File.WriteAllText(copy, content);
@@ -190,7 +191,7 @@ namespace TeensyRom.Cli.Settings
         private void Notify(string message)
         {
             _logger.InternalError(message);
-            StartupNotice ??= message;
+            StartupNotice = StartupNotice is null ? message : $"{StartupNotice} {message}";
         }
 
         private void WriteSettings(TeensySettings settings)

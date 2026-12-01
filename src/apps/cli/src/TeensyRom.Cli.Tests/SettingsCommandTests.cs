@@ -139,6 +139,21 @@ public sealed class SettingsCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Set_WhenTheSaveFails_ExitsWithFailureAndSaysSo()
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetSettings().Returns(_ => new TeensySettings());
+        settings.SaveSettings(default!).ReturnsForAnyArgs(false);
+        using var host = new TestHost(configure: services => services.AddSingleton(settings));
+
+        var exitCode = await host.RunAsync("settings", "set", "storage", "usb");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        host.Consoles.StdErr.Should().Contain("Couldn't save the CLI's settings.");
+        host.Consoles.StdOut.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Show_Plain_IsOneFieldPerLine_WithTheSavedValues()
     {
         Save(new TeensySettings { StorageType = TeensyStorageType.USB, AlwaysPromptStorage = false, EnableDebugLogs = true, UpdateCheck = false });
