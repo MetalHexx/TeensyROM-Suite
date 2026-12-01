@@ -1,3 +1,5 @@
+using Spectre.Console;
+using Spectre.Console.Testing;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
@@ -81,6 +83,23 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
         var service = NewService();
 
         service.StartupNotice.Should().Contain(CorruptCopies().Single());
+    }
+
+    [Fact]
+    public void CliHost_StartingFromAFileThatIsNotJson_PutsTheNoticeOnStderrAndNothingOnStdout()
+    {
+        File.WriteAllText(SettingsPath, CorruptJson);
+        var consoles = new TestConsoles();
+        var logConsole = new TestConsole();
+        var original = AnsiConsole.Console;
+        AnsiConsole.Console = logConsole;
+
+        try { CliHost.Create(consoles.Consoles); }
+        finally { AnsiConsole.Console = original; }
+
+        consoles.StdOut.Should().BeEmpty();
+        logConsole.Output.Should().BeEmpty("the CLI logger writes to stdout and is quiet until the settings are read");
+        consoles.StdErr.Should().Contain("isn't valid").And.Contain(CorruptCopies().Single());
     }
 
     [Fact]

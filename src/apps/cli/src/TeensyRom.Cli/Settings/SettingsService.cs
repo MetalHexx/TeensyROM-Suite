@@ -77,7 +77,8 @@ namespace TeensyRom.Cli.Settings
                     }
                     catch (JsonException ex)
                     {
-                        replaceFile = KeepCorruptCopy(path, content, ex);
+                        settings = ReadIfRepaired(path, content);
+                        if (settings is null) replaceFile = KeepCorruptCopy(path, content, ex);
                     }
                 }
             }
@@ -153,6 +154,23 @@ namespace TeensyRom.Cli.Settings
             {
                 Notify($"The CLI's settings file {path} isn't valid ({error.Message}), so default settings are in use. The file was left as it is: it couldn't be copied ({ex.Message}).");
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Another <c>trom</c> process may have recovered the file, and even saved a change to it, since this one read
+        /// it: that file is used rather than overwritten with defaults. Null when the file is unchanged or still bad.
+        /// </summary>
+        private static TeensySettings? ReadIfRepaired(string path, string content)
+        {
+            try
+            {
+                var current = ReadWithRetry(path);
+                return current == content ? null : Deserialize(current);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                return null;
             }
         }
 
