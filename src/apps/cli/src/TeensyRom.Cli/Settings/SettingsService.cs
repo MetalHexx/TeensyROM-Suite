@@ -34,8 +34,8 @@ namespace TeensyRom.Cli.Settings
 
         public SettingsService(ILoggingService logger)
         {
-            _settings = new BehaviorSubject<TeensySettings>(GetSettings());
             _logger = logger;
+            _settings = new BehaviorSubject<TeensySettings>(GetSettings());
         }
 
         public TeensySettings GetSettings()
@@ -49,14 +49,25 @@ namespace TeensyRom.Cli.Settings
 
             var path = _settingsFilePath;
 
+            var replaceFile = true;
+
             if (File.Exists(path))
             {
-                settings = Deserialize(ReadWithRetry(path));
+                var content = ReadWithRetry(path);
+                try
+                {
+                    settings = Deserialize(content);
+                }
+                catch (JsonException ex)
+                {
+                    _logger.InternalError($"The settings file {path} couldn't be read, so the CLI is starting with default settings: {ex.Message}");
+                    replaceFile = KeepCorruptCopy(path, content);
+                }
             }
             if(settings is null)
             {
                 settings = InitDefaultSettings();
-                WriteSettings(settings);
+                if (replaceFile) WriteSettings(settings);
             }
             ValidateAndLogSettings(settings);
 
@@ -100,9 +111,32 @@ namespace TeensyRom.Cli.Settings
             {
                 _logger.InternalError("An error ocurred writing settings to disk");
                 _logger.InternalError(ex.ToString());
+                return false;
             }
             _logger.Internal($"Exiting SaveSettings");
             return true;
+        }
+
+        /// <summary>
+        /// Writes the content of a settings file that couldn't be parsed next to it, as
+        /// <c>Settings.json.corrupt-&lt;UTC time&gt;</c>, before defaults replace it. The content written is what this
+        /// process read, so another process that has already replaced the file can't leave a copy of the defaults instead.
+        /// </summary>
+        /// <returns>Whether the copy was written. When it wasn't, the file is left as it is.</returns>
+        private bool KeepCorruptCopy(string path, string content)
+        {
+            var copy = $"{path}.corrupt-{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}";
+            try
+            {
+                File.WriteAllText(copy, content);
+                _logger.InternalError($"The unreadable settings file was kept as {copy}");
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.InternalError($"The unreadable settings file couldn't be copied, so it is left in place: {ex.Message}");
+                return false;
+            }
         }
 
         private void WriteSettings(TeensySettings settings)
