@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace TeensyRom.Cli.Update;
 
 /// <param name="Problem">Why Homebrew couldn't upgrade, as a sentence; null when it did.</param>
@@ -13,7 +15,7 @@ internal interface IBrewUpdater
 }
 
 /// <summary>Updates through the Homebrew that installed the suite, using that prefix's own <c>brew</c> and <c>trom</c>.</summary>
-internal sealed class BrewUpdater(IProcessRunner runner) : IBrewUpdater
+internal sealed partial class BrewUpdater(IProcessRunner runner) : IBrewUpdater
 {
     internal const string Formula = "teensyrom-suite";
 
@@ -31,7 +33,11 @@ internal sealed class BrewUpdater(IProcessRunner runner) : IBrewUpdater
 
         var upgrade = await runner.RunAsync(brew, ["upgrade", Formula], UpgradeTimeout, onLine, ct);
 
-        return upgrade.Succeeded ? new BrewResult(true, null) : new BrewResult(false, $"`brew upgrade {Formula}` failed: {upgrade.Describe()}.");
+        if (upgrade.Succeeded) return new BrewResult(true, null);
+
+        return new BrewResult(false, UntrustedTap(upgrade) is { } tap
+            ? $"Homebrew won't upgrade TeensyROM Suite because its tap, {tap}, isn't trusted. If you trust it, run `brew trust --tap {tap}`, then run `trom update` again."
+            : $"`brew upgrade {Formula}` failed: {upgrade.Describe()}.");
     }
 
     public async Task<SemVersion?> InstalledVersionAsync(string prefix, CancellationToken ct = default)
@@ -40,4 +46,15 @@ internal sealed class BrewUpdater(IProcessRunner runner) : IBrewUpdater
 
         return result.Succeeded ? result.ReportedTromVersion : null;
     }
+
+    /// <summary>The tap Homebrew refused to load the suite's formula from, under either of its names, because it isn't trusted; null when there is no such refusal.</summary>
+    private static string? UntrustedTap(ProcessResult upgrade) =>
+        Refusal().Matches($"{upgrade.StdErr}\n{upgrade.StdOut}")
+            .Where(refusal => refusal.Groups["formula"].Value.Split('/')[^1] is Formula or "teensyrom-web")
+            .Select(refusal => refusal.Groups["tap"].Value)
+            .FirstOrDefault();
+
+    // The tap goes into a command the user is told to paste, so nothing but owner/name in this alphabet may match.
+    [GeneratedRegex(@"Refusing to load formula (?<formula>\S+) from untrusted tap (?<tap>[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)\.(?=\s|\z)")]
+    private static partial Regex Refusal();
 }

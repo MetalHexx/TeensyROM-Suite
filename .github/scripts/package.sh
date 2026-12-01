@@ -2,7 +2,7 @@
 # Builds the TeensyROM Suite release package.
 #
 #   package.sh publish  <rid> <version> <dir>        dotnet publish the API into <dir>/api and the CLI into <dir>/cli
-#   package.sh assemble <rid> <version> <dir> <out>  turn <dir> into <out>/TeensyROM-Suite-<version>-<rid>.zip|.tar.gz
+#   package.sh assemble <rid> <version> <dir> <out>  turn <dir> into <out>/TeensyROM-Suite-<version>-<rid>.zip|.tar.gz (Mac signatures checked)
 #
 # <rid> is win-x64, osx-x64, osx-arm64, linux-x64 or linux-arm64. assemble prints the archive path as its last line.
 # Runs on Linux, macOS, Git Bash and WSL; assemble works in a temp folder on the local file system because
@@ -123,6 +123,11 @@ assemble() {
   done
 
   chmod +x "$tmp/api/$api_exe" "$tmp/cli/$cli_exe"
+
+  if [[ "$rid" == osx-* ]]; then
+    "$py" "$repo/.github/scripts/mac_signatures.py" "$rid" "TeensyROM-Suite-$version-$rid" "$tmp" \
+      || die "the $rid package has unsigned Mac files (see above)."
+  fi
 
   if [[ "$rid" == win-* ]]; then
     archive="$out/TeensyROM-Suite-$version-$rid.zip"

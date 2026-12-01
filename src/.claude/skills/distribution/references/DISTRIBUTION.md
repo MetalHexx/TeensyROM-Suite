@@ -114,7 +114,7 @@ cli/
 | Kind | `trom update` |
 |------|---------------|
 | Release (packaged, outside a Homebrew `Cellar`) | Replaces the install in place, as below |
-| Homebrew (packaged, path has a `/Cellar/` segment) | Stops the engine, runs `<prefix>/bin/brew update` and `brew upgrade teensyrom-suite`, verifies `<prefix>/bin/trom --version`, restarts the engine. Says so when Homebrew doesn't offer the new version yet |
+| Homebrew (packaged, path has a `/Cellar/` segment) | Stops the engine, runs `<prefix>/bin/brew update` and `brew upgrade teensyrom-suite`, verifies `<prefix>/bin/trom --version`, restarts the engine. Says so when Homebrew doesn't offer the new version yet, or when it refuses the upgrade because the tap isn't trusted |
 | Source | Refused, pointing to `docs/contributing.md` |
 | Unknown (no packaged or source engine found) | Refused, pointing to the releases page |
 
@@ -124,7 +124,7 @@ cli/
 
 **Newer-engine guard**: a packaged `trom` never replaces a running engine that is newer than itself; it says to start `trom` again. This protects menus left open across an update.
 
-**Homebrew**: `ApplyAsync` stops the engine, runs `brew update` and `brew upgrade teensyrom-suite` (output streamed to stderr), reads `<prefix>/bin/trom --version`, and starts the engine again through `<prefix>/bin/trom` even when brew failed (brew leaves whatever it linked). It fails with "Homebrew doesn't offer … yet" when the installed version is not newer than before.
+**Homebrew**: `ApplyAsync` stops the engine, runs `brew update` and `brew upgrade teensyrom-suite` (output streamed to stderr), reads `<prefix>/bin/trom --version`, and starts the engine again through `<prefix>/bin/trom` even when brew failed (brew leaves whatever it linked). It fails with "Homebrew doesn't offer … yet" when the installed version is not newer than before. When Homebrew refuses `brew upgrade` because the tap isn't trusted, the failure names the tap from Homebrew's line and the `brew trust --tap <tap>` command and asks to run `trom update` again; `trom` never trusts a tap itself.
 
 **Platform**: `PlatformRid.Current` maps the OS and `RuntimeInformation.ProcessArchitecture` to `win-x64`, `osx-x64`, `osx-arm64`, `linux-x64` or `linux-arm64`; any other combination has no package, and `trom update` says so.
 
@@ -137,7 +137,8 @@ cli/
 ### Development Mode
 
 **Requirements**:
-- .NET 9 SDK
+- .NET 10 SDK
+- ASP.NET Core 9 runtime (the app runs on .NET 9)
 - Node.js 20.x + pnpm
 - Two separate processes
 
@@ -159,14 +160,14 @@ pnpm start
 ### Production Build
 
 **Requirements**:
-- .NET 9 SDK (build machine only)
+- .NET 10 SDK (build machine only)
 - Node.js 20.x + pnpm (build machine only)
 - **End users need nothing** (self-contained executable)
 
 **Single executable**:
 - Serves both API and frontend from port 10213
 - No external dependencies
-- Self-contained .NET runtime
+- Self-contained: each package bundles the .NET 9 runtime
 
 ---
 
@@ -196,14 +197,15 @@ GitHub Actions automates the entire release process:
 3. `update-formula` - Update Homebrew formula (no condition: runs for every tag, pre-releases included)
 4. `release` - Create GitHub Release with artifacts
 
-**`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it and runs `.github/scripts/package.sh publish` then `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
+**`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it, runs the signature checker's tests, then `.github/scripts/package.sh publish` and `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
 
 **`.github/workflows/package-test.yml`** (pull requests touching `.github/workflows/{build-packages,package-test,release}.yml`, `.github/scripts/**`, `Formula/**`, `src/apps/cli/**`, `src/apps/api/src/TeensyRom.Api/**`, `src/apps/Version.props` or `src/apps/packaging/**`, plus manual dispatch). It builds osx-arm64, osx-x64, linux-x64 and linux-arm64 and installs them without publishing, secrets or pushes:
-- `macos` (arm64 on `macos-15`, x64 on `macos-15-intel`): a fake release feed, a local Homebrew tap with the real formula rewritten by `update-formula.sh` to `file://` URLs, `brew install`, `package-smoke.sh` on `$(brew --prefix)/bin/trom`, then `brew test`.
+- `macos` (arm64 on `macos-15`, x64 on `macos-15-intel`): a fake release feed, a local Homebrew tap with the real formula rewritten by `update-formula.sh` to `file://` URLs, `brew install` by the full formula name from that local tap (Homebrew trusts it as part of the install, so there is no trust step), `package-smoke.sh` on `$(brew --prefix)/bin/trom`, then `brew test`.
 - `linux` (a matrix: x64 on `ubuntu-latest`, ARM64 on `ubuntu-24.04-arm`): untar the package, `package-smoke.sh` on `cli/trom`, then `trom path add`, `status` and `remove` with a diff of `~/.bashrc`.
 
 **Scripts** (`.github/scripts/`):
 - `package.sh publish|assemble`: builds the package layout (see `release-local`).
+- `mac_signatures.py <rid> <package-name> <dir>`: run by `assemble` on a Mac package; fails it when a checked file is unsigned or does not match its signature. Its tests are `test_mac_signatures.py`.
 - `update-formula.sh <formula> <version> <sha_arm> <sha_x64> [url_arm url_x64]`: the formula seds, portable between GNU and BSD sed; used by the release and by package-test.
 - `fake_release_feed.py <dir> <next-version> <assets…>`: writes a GitHub-shaped `releases.json` (real `sha256:` digests, `http://127.0.0.1` URLs, an older release and a draft); `--digest wrong|none` writes bad digests.
 - `package-smoke.sh <trom> <version> [release|homebrew]`: `--version`, `api start` (HTTPS listening), `/api/version` over http and over `https://localhost:<port>`, `/` as `text/html`, `ui --no-open`, `init`, `update --check` against the fake feed, `api status`, `api stop`.
@@ -336,7 +338,7 @@ pnpm nx build teensyrom-ui --configuration=production
 bash .github/scripts/package.sh publish win-x64 1.2.0 ./src/publish/win-x64
 bash .github/scripts/package.sh assemble win-x64 1.2.0 ./src/publish/win-x64 ./src/publish/out
 ```
-`assemble` errors name the missing piece (`api/wwwroot/index.html`, `cli/` holding more than `trom[.exe]`, a `--version` mismatch).
+`assemble` errors name the missing piece (`api/wwwroot/index.html`, `cli/` holding more than `trom[.exe]`, a Mac file with no valid code signature, a `--version` mismatch).
 
 **Common issues**:
 - Missing dependencies: Check `pnpm-lock.yaml` committed
@@ -383,8 +385,11 @@ macOS users can install via Homebrew using a self-hosted tap:
 
 ```bash
 brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite
+brew trust --tap metalhexx/teensyrom-suite
 brew install teensyrom-suite
 ```
+
+Homebrew asks you to trust a tap that isn't one of its own before it installs from that tap.
 
 **Formula location**: `Formula/teensyrom-suite.rb` (repository root)
 
@@ -478,6 +483,11 @@ The formula also has a `caveats` block (omitted here) that teaches `trom ui`, `t
 **Add tap** (first time only):
 ```bash
 brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite
+```
+
+**Trust the tap** (first time only; Homebrew 6.0 and newer require it):
+```bash
+brew trust --tap metalhexx/teensyrom-suite
 ```
 
 **Install**:
@@ -590,11 +600,11 @@ https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v1.2.0/TeensyROM-
 
 ### Code Signing
 
-**Current state**: Executables are NOT code-signed
+**Current state**: No developer identity is used anywhere. On macOS, `trom` and `TeensyRom.Api` carry an ad-hoc signature, which the .NET 10 SDK writes on any build OS; Apple Silicon refuses to run a program without one. `package.sh assemble` runs `.github/scripts/mac_signatures.py` and fails a Mac package whose programs, or (in `osx-arm64`) whose libraries, are unsigned or do not match their signature. Windows executables are not signed.
 
 **Impact**:
 - **Windows**: SmartScreen warning on first launch ("Windows protected your PC")
-- **macOS**: Gatekeeper blocks unsigned apps (user must approve in System Preferences)
+- **macOS**: an ad-hoc signature is not a Developer ID signature, so Gatekeeper still asks about a quarantined download (user must choose "Open Anyway"). Homebrew does not quarantine formula downloads.
 - **Linux**: No impact (code signing not required)
 
 **Future enhancement**:
@@ -624,7 +634,7 @@ https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v1.2.0/TeensyROM-
 3. Merge and create new release
 4. Users update with `trom update` (or `brew upgrade teensyrom-suite`)
 
-**Update integrity**: `trom update` downloads over HTTPS from the GitHub release and installs only a package whose SHA-256 matches the asset's GitHub `digest`. The packages are not code-signed.
+**Update integrity**: `trom update` downloads over HTTPS from the GitHub release and installs only a package whose SHA-256 matches the asset's GitHub `digest`. The packages are not signed with a developer identity; the Mac programs carry an ad-hoc signature.
 
 ---
 

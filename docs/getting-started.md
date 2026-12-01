@@ -47,8 +47,11 @@ Install with Homebrew:
 
 ```bash
 brew tap MetalHexx/TeensyROM-Suite https://github.com/MetalHexx/TeensyROM-Suite
+brew trust --tap metalhexx/teensyrom-suite
 brew install teensyrom-suite
 ```
+
+Homebrew asks you to trust a tap that isn't one of its own before it installs from that tap.
 
 Then run `trom ui` to start the suite and [open Trom UI](#open-trom-ui).
 

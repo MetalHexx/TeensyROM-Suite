@@ -109,6 +109,46 @@ public sealed class ChildProcessTests
         result.Problem.Should().Contain("`brew upgrade teensyrom-suite` failed");
     }
 
+    // What Homebrew writes to stderr when it won't load a formula from a tap the user hasn't trusted.
+    private static string Refusal(string formula, string tap) =>
+        $"Error: Refusing to load formula {formula} from untrusted tap {tap}.\n"
+        + $"Run `brew trust --formula {formula}` or `brew trust {tap}` to trust it.\n";
+
+    private static FakeProcessRunner FailedUpgrade(string stderr) =>
+        new((_, args) => args[0] == "update" ? FakeProcessRunner.Ok() : new ProcessResult(1, "", stderr));
+
+    [Theory]
+    [InlineData("metalhexx/teensyrom-suite/teensyrom-suite", "metalhexx/teensyrom-suite")]
+    [InlineData("metalhexx/teensyrom-web/teensyrom-suite", "metalhexx/teensyrom-web")]
+    [InlineData("metalhexx/teensyrom-web/teensyrom-web", "metalhexx/teensyrom-web")]
+    [InlineData("some.one/my.tap/teensyrom-suite", "some.one/my.tap")]
+    public async Task BrewUpdater_WhenTheTapIsNotTrusted_NamesItInTheCommandToTrustIt_AndRunsNothingMore(string formula, string tap)
+    {
+        var runner = FailedUpgrade(Refusal(formula, tap));
+
+        var result = await new BrewUpdater(runner).UpgradeAsync("/opt/homebrew", _ => { });
+
+        result.Ok.Should().BeFalse();
+        result.Problem.Should().Contain($"`brew trust --tap {tap}`").And.Contain("`trom update`");
+        runner.Calls.Select(call => string.Join(' ', call.Args)).Should().Equal("update", "upgrade teensyrom-suite");
+    }
+
+    public static TheoryData<string> OtherUpgradeFailures => new()
+    {
+        "Warning: Skipping metalhexx/teensyrom-suite because it is not trusted. Run `brew trust metalhexx/teensyrom-suite` to trust it.\n",
+        Refusal("someone/tools/other-tool", "someone/tools"),
+        Refusal("someone/tools/teensyrom-suite", "someone/tools;reboot")
+    };
+
+    [Theory]
+    [MemberData(nameof(OtherUpgradeFailures))]
+    public async Task BrewUpdater_WhenTheUpgradeFailsForAnythingElse_SuggestsNoTrust(string stderr)
+    {
+        var result = await new BrewUpdater(FailedUpgrade(stderr)).UpgradeAsync("/opt/homebrew", _ => { });
+
+        result.Problem.Should().Contain("`brew upgrade teensyrom-suite` failed").And.NotContain("brew trust");
+    }
+
     [Fact]
     public async Task BrewUpdater_ReadsTheInstalledVersionFromTheTromOnThePrefix()
     {
