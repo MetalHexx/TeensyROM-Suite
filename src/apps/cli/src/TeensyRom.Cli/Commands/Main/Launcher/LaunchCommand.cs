@@ -3,7 +3,6 @@ using Spectre.Console.Cli;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Helpers;
 using TeensyRom.Cli.Services;
-using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 
 namespace TeensyRom.Cli.Commands.Main.Launcher
@@ -22,7 +21,7 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
         private readonly IndexCommand _indexCommand;
         private readonly IDeviceService _devices;
 
-        public LaunchCommand(ITypeResolver resolver, ISettingsService settingsService, IDeviceService devices)
+        public LaunchCommand(ITypeResolver resolver, IDeviceService devices)
         {
             _randomCommand = (resolver.Resolve(typeof(RandomCommand)) as RandomCommand)!;
             _searchCommand = (resolver.Resolve(typeof(SearchCommand)) as SearchCommand)!;

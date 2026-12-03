@@ -91,25 +91,12 @@ namespace TeensyRom.Cli.Commands.Main
         }
 
         /// <summary>
-        /// Says so when a folder index left the storage without a full index; only the root is one. The device is read
-        /// again because the selected snapshot predates the index, and an unreadable listing says nothing.
+        /// Says so when a folder index left the storage without a full index (see
+        /// <see cref="IndexNotices.ReadAfterFolderIndexAsync"/>).
         /// </summary>
         private async Task NoticeWhenFolderLeftStorageUnindexedAsync(string path, TeensyStorageType storageType)
         {
-            if (path is "" or "/" || devices.SelectedDevice is not { } selected) return;
-
-            IReadOnlyList<DeviceSummary> found;
-
-            try
-            {
-                found = await devices.FindAsync(fullScan: false);
-            }
-            catch (TeensyApiException)
-            {
-                return;
-            }
-
-            if (found.FirstOrDefault(device => device.Id == selected.Id) is not { } current || current.IsIndexed(storageType)) return;
+            if (await IndexNotices.ReadAfterFolderIndexAsync(devices, path, CancellationToken.None) is not { } current || current.IsIndexed(storageType)) return;
 
             AnsiConsole.WriteLine();
             RadHelper.WriteLine(IndexNotices.Partial(current, storageType, path).Message);

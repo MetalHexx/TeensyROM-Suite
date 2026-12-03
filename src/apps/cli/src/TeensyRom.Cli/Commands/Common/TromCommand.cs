@@ -100,26 +100,12 @@ internal abstract class DeviceCommand<T>(
     }
 
     /// <summary>
-    /// Warns, after a folder was indexed, when tr-web still holds no full index of a storage just indexed: only a root
-    /// index makes one. Does nothing for a root path. The device is read again because the selected snapshot predates the
-    /// index; an unreadable listing says nothing, as the index already succeeded.
+    /// Warns, after a folder was indexed, when tr-web still holds no full index of a storage just indexed. Says nothing
+    /// for a root path or an unreadable listing (see <see cref="IndexNotices.ReadAfterFolderIndexAsync"/>).
     /// </summary>
     protected async Task NoticeWhenFolderLeftStorageUnindexedAsync(string path, IReadOnlyList<TeensyStorageType> storages, CancellationToken ct)
     {
-        if (path is "" or "/" || devices.SelectedDevice is not { } selected) return;
-
-        IReadOnlyList<DeviceSummary> found;
-
-        try
-        {
-            found = await devices.FindAsync(fullScan: false, ct);
-        }
-        catch (TeensyApiException)
-        {
-            return;
-        }
-
-        if (found.FirstOrDefault(device => device.Id == selected.Id) is not { } current) return;
+        if (await IndexNotices.ReadAfterFolderIndexAsync(devices, path, ct) is not { } current) return;
 
         foreach (var storageType in storages.Where(storageType => !current.IsIndexed(storageType)))
         {

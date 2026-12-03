@@ -1,3 +1,4 @@
+using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Output;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Storage.Entities;
@@ -43,6 +44,28 @@ internal static class IndexNotices
             device.Id,
             storageName,
             fix);
+    }
+
+    /// <summary>
+    /// The selected device as tr-web reports it after a folder index, for the caller to check which storages still hold
+    /// no full index (only a root index makes one). Null for a root path, with no device selected, when the listing
+    /// can't be read (the index already succeeded) or the device isn't listed. The listing is read again because the
+    /// selected snapshot predates the index.
+    /// </summary>
+    public static async Task<DeviceSummary?> ReadAfterFolderIndexAsync(IDeviceService devices, string path, CancellationToken ct)
+    {
+        if (path is "" or "/" || devices.SelectedDevice is not { } selected) return null;
+
+        try
+        {
+            var found = await devices.FindAsync(fullScan: false, ct);
+
+            return found.FirstOrDefault(device => device.Id == selected.Id);
+        }
+        catch (TeensyApiException)
+        {
+            return null;
+        }
     }
 
     private static string StorageName(TeensyStorageType storage) => storage == TeensyStorageType.USB ? "usb" : "sd";
