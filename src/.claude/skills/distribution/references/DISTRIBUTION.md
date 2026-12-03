@@ -70,12 +70,12 @@ The published application:
 1. **Bundles .NET 9 runtime** - No .NET SDK required on target machine
 2. **Serves Angular SPA** - All frontend files embedded in wwwroot
 3. **Provides API endpoints** - RadEndpoints at `/api/*` paths
-4. **Enables SignalR hubs** - Real-time communication at `/api/logHub`, `/api/audioHub`, `/api/transferHub`
+4. **Enables SignalR hubs** - Real-time communication at `/api/logHub`, `/api/audioHub`, `/api/transferHub`, `/api/indexHub`
 5. **Handles SPA routing** - Unknown routes serve `index.html` for Angular routing
 
 **Runtime URL Structure**:
 - API routes: `http://localhost:10213/api/devices`, `http://localhost:10213/api/files`, etc.
-- SignalR hubs: `http://localhost:10213/api/logHub`, `http://localhost:10213/api/audioHub`, `http://localhost:10213/api/transferHub`
+- SignalR hubs: `http://localhost:10213/api/logHub`, `http://localhost:10213/api/audioHub`, `http://localhost:10213/api/transferHub`, `http://localhost:10213/api/indexHub`
 - SPA routes: `http://localhost:10213/` (index.html), `http://localhost:10213/player/music` (Angular routing)
 
 ### Package Layout and Home

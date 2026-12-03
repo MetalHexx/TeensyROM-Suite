@@ -40,7 +40,7 @@ Each takes `--device <name>` and `--json`.
 - Unfavorite on request: `trom file unfavorite "<path>"`.
 - Ban only after confirming: `trom file ban "<path>"`. A ban applies to every TeensyROM, and you can lift it later with `trom file unban` (see `library.md`, Curating).
 
-When stderr carries an `indexIncomplete` notice, gently remind the user and offer the index build.
+When stderr carries an `indexIncomplete` or `indexPartial` notice, gently remind the user and offer the index build.
 
 ## Timed sets
 

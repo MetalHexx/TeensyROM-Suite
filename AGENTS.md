@@ -127,7 +127,7 @@ The project uses strict ESLint rules to enforce Clean Architecture:
 #### .NET Standards
 - **APIs**: Use RadEndpoints for minimal API endpoints
 - **Commands/Queries**: MediatR handlers with CQRS pattern
-- **Real-time**: SignalR hubs for device events and logging
+- **Real-time**: SignalR hubs for logs, transfers, and index status
 - **Domain Logic**: Keep pure in TeensyRom.Core projects
 
 #### File Organization
@@ -207,7 +207,7 @@ pnpm nx build teensyrom-ui --configuration=production
 - **Search**: Light search engine syntax with metadata querying
 
 #### Real-time Communication
-- **SignalR Hubs**: Device events, logs, and status updates
+- **SignalR Hubs**: Device logs, transfer job snapshots, and index status updates
 - **Frontend Subscriptions**: Use infrastructure layer services
 - **Connection Management**: Automatic reconnection and error handling
 
