@@ -51,9 +51,19 @@ namespace TeensyRom.Api.Endpoints.Files.Index
 			// Determine if this is a full index operation
 			var isFullIndex = string.IsNullOrWhiteSpace(r.StartingPath) || r.StartingPath == StorageHelper.Remote_Path_Root;
 
-			var result = r.StorageType is TeensyStorageType.SD
-				? await HandleCaching(r, device.SdStorage, isFullIndex, ct)
-				: await HandleCaching(r, device.UsbStorage, isFullIndex, ct);
+			bool result;
+			try
+			{
+				result = r.StorageType is TeensyStorageType.SD
+					? await HandleCaching(r, device.SdStorage, isFullIndex, ct)
+					: await HandleCaching(r, device.UsbStorage, isFullIndex, ct);
+			}
+			catch
+			{
+				// A link failure escapes the read as an exception, after the cache is already deleted.
+				if (isFullIndex) reconciler.ClearRecord(r.DeviceId, r.StorageType);
+				throw;
+			}
 
 			if (!result)
 			{

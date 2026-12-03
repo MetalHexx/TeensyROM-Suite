@@ -113,6 +113,19 @@ public sealed class IndexCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Execute_OfAFolderWithSquareBrackets_SaysSoWithoutThrowing()
+    {
+        IndexingLogs("Indexing completed for SD storage.");
+        Selected(Device(sdIndexed: true));
+        ListedAfterIndexing(Device(sdIndexed: false));
+
+        var result = await Run("/music/[Games]");
+
+        result.Should().Be(0);
+        _console.Output.Should().Contain("/music/[Games] was refreshed, but Alpha's SD storage isn't fully indexed");
+    }
+
+    [Fact]
     public async Task Execute_OfTheRoot_IsAFullIndex_SoItSaysNothing_AndDoesNotReadTheDevices()
     {
         Selected(Device(sdIndexed: false));

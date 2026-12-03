@@ -61,9 +61,7 @@ export class AppBootstrapService {
         .start()
         .catch((error) =>
           logWarn(
-            `AppBootstrap: Transfer tracking failed to start - ${
-              error instanceof Error ? error.message : String(error)
-            }`
+            `AppBootstrap: Transfer tracking failed to start - ${error instanceof Error ? error.message : String(error)}`
           )
         );
       void this.indexStatusTracker
@@ -114,7 +112,7 @@ export class AppBootstrapService {
         const effectRef = effect(() => {
           const isLoading = this.settingsStore.isLoading();
           const settings = this.settingsStore.settings();
-
+          
           // Wait until not loading AND settings exist
           if (!isLoading && settings !== null) {
             logInfo(LogType.Success, 'AppBootstrap: Settings loaded and available');
@@ -126,9 +124,7 @@ export class AppBootstrapService {
             effectRef.destroy();
           } else if (!isLoading && settings === null) {
             // Loading finished but no settings - still resolve to unblock
-            logWarn(
-              'AppBootstrap: Settings load completed but settings are null, continuing with defaults'
-            );
+            logWarn('AppBootstrap: Settings load completed but settings are null, continuing with defaults');
             untracked(() => {
               resolve();
             });

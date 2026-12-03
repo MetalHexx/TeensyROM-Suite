@@ -99,7 +99,7 @@ namespace TeensyRom.Cli.Commands.Main
             if (await IndexNotices.ReadAfterFolderIndexAsync(devices, path, CancellationToken.None) is not { } current || current.IsIndexed(storageType)) return;
 
             AnsiConsole.WriteLine();
-            RadHelper.WriteLine(IndexNotices.Partial(current, storageType, path).Message);
+            RadHelper.WriteLine(IndexNotices.Partial(current, storageType, path).Message.EscapeBrackets());
         }
 
         /// <summary>

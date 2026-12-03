@@ -53,8 +53,7 @@ export const DeviceStore = signalStore(
       store
         .devices()
         .filter(
-          (device) =>
-            device.isEnabled && device.deviceState !== DeviceConnectionState.ConnectionLost
+          (device) => device.isEnabled && device.deviceState !== DeviceConnectionState.ConnectionLost
         )
     );
 

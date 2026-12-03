@@ -3,6 +3,7 @@ using RadEndpoints.Testing;
 using System.Net;
 using TeensyRom.Api.Endpoints.Files.Index;
 using TeensyRom.Core.Abstractions;
+using TeensyRom.Core.Common;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Settings;
@@ -92,6 +93,35 @@ public class IndexEndpointTests
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.InternalServerError);
         _reconciler.Received(1).ClearRecord(DeviceId, TeensyStorageType.SD);
         _settingsProvider.DidNotReceive().SaveDeviceSettings(Arg.Any<DeviceSettings>());
+    }
+
+    [Fact]
+    public async Task Handle_FullIndexThrowsALinkFailure_ClearsTheRecordAndLetsTheExceptionOut()
+    {
+        var endpoint = GivenDevice(LeaseDoubles.Free());
+        _sdStorage.CacheAll(Arg.Any<CancellationToken>()).Returns<bool>(_ => throw new TeensyLinkException("link dropped"));
+
+        var run = () => endpoint.Handle(
+            new IndexRequest { DeviceId = DeviceId, StorageType = TeensyStorageType.SD },
+            CancellationToken.None);
+
+        await run.Should().ThrowAsync<TeensyLinkException>();
+        _reconciler.Received(1).ClearRecord(DeviceId, TeensyStorageType.SD);
+        _settingsProvider.DidNotReceive().SaveDeviceSettings(Arg.Any<DeviceSettings>());
+    }
+
+    [Fact]
+    public async Task Handle_FolderIndexThrowsALinkFailure_ClearsNothing()
+    {
+        var endpoint = GivenDevice(LeaseDoubles.Free());
+        _sdStorage.Cache(Arg.Any<DirectoryPath>(), Arg.Any<CancellationToken>()).Returns<bool>(_ => throw new TeensyLinkException("link dropped"));
+
+        var run = () => endpoint.Handle(
+            new IndexRequest { DeviceId = DeviceId, StorageType = TeensyStorageType.SD, StartingPath = "/music" },
+            CancellationToken.None);
+
+        await run.Should().ThrowAsync<TeensyLinkException>();
+        _reconciler.DidNotReceive().ClearRecord(Arg.Any<string>(), Arg.Any<TeensyStorageType>());
     }
 
     [Fact]
