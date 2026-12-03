@@ -3,6 +3,7 @@ import { patchState, WritableStateSource } from '@ngrx/signals';
 import { IStorageService, DEVICE_STORAGE_SERVICE, StorageType } from '@teensyrom-nx/domain';
 import { firstValueFrom } from 'rxjs';
 import { DeviceState } from '../device-store';
+import { setStorageIndexed } from './storage-index-state';
 
 type SignalStore<T> = {
   [K in keyof T]: () => T[K];
@@ -39,24 +40,7 @@ export function indexStorage(
           return true;
         }
 
-        const devices = store.devices();
-        const updatedDevices = devices.map(device => {
-          if (device.deviceId !== deviceId) {
-            return device;
-          }
-
-          if (storageType === StorageType.Sd) {
-            return {
-              ...device,
-              sdStorage: device.sdStorage ? { ...device.sdStorage, indexExists: true } as typeof device.sdStorage : device.sdStorage
-            };
-          } else {
-            return {
-              ...device,
-              usbStorage: device.usbStorage ? { ...device.usbStorage, indexExists: true } as typeof device.usbStorage : device.usbStorage
-            };
-          }
-        });
+        const updatedDevices = setStorageIndexed(store.devices(), deviceId, storageType, true);
 
         patchState(store, { devices: updatedDevices, isIndexing: false });
         return true;

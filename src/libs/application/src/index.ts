@@ -1,5 +1,6 @@
 // Device state management
 export * from './lib/device/device-store';
+export * from './lib/device/index-status-tracker';
 
 // Storage state management
 export * from './lib/storage/storage-store';

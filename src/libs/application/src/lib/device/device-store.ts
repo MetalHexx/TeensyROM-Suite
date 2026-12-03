@@ -23,6 +23,8 @@ import { indexStorage } from './methods/index-storage';
 import { indexAllStorage } from './methods/index-all-storage';
 import { resetAllDevices } from './methods/reset-all-devices';
 import { pingAllDevices } from './methods/ping-devices';
+import { applyIndexStatus } from './methods/apply-index-status';
+import { refreshDevices } from './methods/refresh-devices';
 
 export type DeviceState = {
   devices: Device[];
@@ -51,7 +53,8 @@ export const DeviceStore = signalStore(
       store
         .devices()
         .filter(
-          (device) => device.isEnabled && device.deviceState !== DeviceConnectionState.ConnectionLost
+          (device) =>
+            device.isEnabled && device.deviceState !== DeviceConnectionState.ConnectionLost
         )
     );
 
@@ -77,6 +80,8 @@ export const DeviceStore = signalStore(
       ...indexAllStorage(store, storageService),
       ...resetAllDevices(store, deviceService),
       ...pingAllDevices(store, deviceService),
+      ...applyIndexStatus(store),
+      ...refreshDevices(store, deviceService),
     })
   )
 );

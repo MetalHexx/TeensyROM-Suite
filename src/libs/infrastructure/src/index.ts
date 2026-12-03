@@ -7,6 +7,7 @@ export * from './lib/config';
 // Device implementations (moved from domain)
 export * from './lib/device/device.service';
 export * from './lib/device/device-logs.service';
+export * from './lib/device/index-hub.service';
 export * from './lib/device/providers';
 
 // Storage implementations (moved from domain)

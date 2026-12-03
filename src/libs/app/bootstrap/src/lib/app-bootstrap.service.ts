@@ -6,7 +6,12 @@ import {
   Injector,
   untracked,
 } from '@angular/core';
-import { DeviceStore, SettingsStore, TransferTracker } from '@teensyrom-nx/application';
+import {
+  DeviceStore,
+  IndexStatusTracker,
+  SettingsStore,
+  TransferTracker,
+} from '@teensyrom-nx/application';
 import {
   ALERT_SERVICE,
   DEVICE_LOGS_SERVICE,
@@ -27,6 +32,7 @@ export class AppBootstrapService {
   private readonly audioBootstrapService = inject(AudioBootstrapService);
   private readonly djBootstrapService = inject(DjBootstrapService);
   private readonly transferTracker = inject(TransferTracker);
+  private readonly indexStatusTracker = inject(IndexStatusTracker);
 
   async init(): Promise<void> {
     logInfo(LogType.Start, 'AppBootstrap: Application bootstrap started');
@@ -55,7 +61,18 @@ export class AppBootstrapService {
         .start()
         .catch((error) =>
           logWarn(
-            `AppBootstrap: Transfer tracking failed to start - ${error instanceof Error ? error.message : String(error)}`
+            `AppBootstrap: Transfer tracking failed to start - ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          )
+        );
+      void this.indexStatusTracker
+        .start()
+        .catch((error) =>
+          logWarn(
+            `AppBootstrap: Index status tracking failed to start - ${
+              error instanceof Error ? error.message : String(error)
+            }`
           )
         );
       // Quick scan on bootstrap - don't do full network scan
@@ -97,7 +114,7 @@ export class AppBootstrapService {
         const effectRef = effect(() => {
           const isLoading = this.settingsStore.isLoading();
           const settings = this.settingsStore.settings();
-          
+
           // Wait until not loading AND settings exist
           if (!isLoading && settings !== null) {
             logInfo(LogType.Success, 'AppBootstrap: Settings loaded and available');
@@ -109,7 +126,9 @@ export class AppBootstrapService {
             effectRef.destroy();
           } else if (!isLoading && settings === null) {
             // Loading finished but no settings - still resolve to unblock
-            logWarn('AppBootstrap: Settings load completed but settings are null, continuing with defaults');
+            logWarn(
+              'AppBootstrap: Settings load completed but settings are null, continuing with defaults'
+            );
             untracked(() => {
               resolve();
             });
