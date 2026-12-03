@@ -149,26 +149,8 @@ namespace TeensyRom.Api.Tests.Integration.Common
             return File.Exists(path);
         }
 
-        public string GetCachePath(string deviceId, TeensyStorageType storageType)
-        {
-            var path = string.Empty;
-
-            if (storageType == TeensyStorageType.SD)
-            {
-                path = Path.Combine(
-                    TeensyRomHome.ApiPath,
-                    StorageHelper.Cache_File_Relative_Path,
-                    $"{StorageHelper.Sd_Cache_File_Name}{deviceId}{StorageHelper.Cache_File_Extension}");
-            }
-            else
-            {
-                path = Path.Combine(
-                    TeensyRomHome.ApiPath,
-                    StorageHelper.Cache_File_Relative_Path,
-                    $"{StorageHelper.Usb_Cache_File_Name}{deviceId}{StorageHelper.Cache_File_Extension}");
-            }
-            return path;
-        }
+        public string GetCachePath(string deviceId, TeensyStorageType storageType) =>
+            StorageHelper.GetCacheFilePath(storageType, deviceId);
 
         public void Dispose() => _factory.Dispose();
     }

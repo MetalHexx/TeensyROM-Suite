@@ -7,6 +7,7 @@ using TeensyRom.Core.Logging;
 using TeensyRom.Core.Serial;
 using TeensyRom.Core.Serial.Recovery;
 using TeensyRom.Core.Serial.Routines;
+using TeensyRom.Core.Settings;
 using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Core.Device
@@ -40,6 +41,7 @@ namespace TeensyRom.Core.Device
 		IDeviceRecovery recovery,
 		IEnumerable<IDiscoveryStrategy> discoveryStrategies,
 		IDeviceSettingsProvider settingsProvider,
+		IIndexRecordReconciler indexRecordReconciler,
 		ConnectionOptions options) : ICartFinder
 	{
 		private readonly IEnumerable<IDiscoveryStrategy> _discoveryStrategies = discoveryStrategies;
@@ -256,6 +258,8 @@ namespace TeensyRom.Core.Device
 					storageFactory.Create(cart.SdStorage, port),
 					storageFactory.Create(cart.UsbStorage, port),
 					connection);
+
+				indexRecordReconciler.ClearWhereCacheMissing(cart.DeviceId, TeensyStorageType.SD, TeensyStorageType.USB);
 
 				device.Confirm(endpoint.ConnectionType, endpoint.Display, reply.IsMinimalFirmware ? DeviceMode.Minimal : DeviceMode.FullIdle);
 

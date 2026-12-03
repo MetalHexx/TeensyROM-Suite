@@ -6,10 +6,11 @@ using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Device;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Storage;
+using TeensyRom.Core.Settings;
 
 namespace TeensyRom.Api.Endpoints.Files.IndexAll
 {
-    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider) : RadEndpointWithoutRequest<IndexAllResponse>
+    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler) : RadEndpointWithoutRequest<IndexAllResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
         
@@ -58,6 +59,9 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 {
                     DeviceId = d.DeviceId,
                     StorageType = "SD",
+                    Storage = TeensyStorageType.SD,
+                    // Must stay ahead of Task: CacheAll's synchronous prefix clears the cache inside the call.
+                    FreeAtStart = lease.GetActiveJobId(d.DeviceId) is null,
                     Task = d.SdStorage.CacheAll(ct)
                 })
                 .ToList();
@@ -82,6 +86,8 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 {
                     d.DeviceId,
                     StorageType = "USB",
+                    Storage = TeensyStorageType.USB,
+                    FreeAtStart = lease.GetActiveJobId(d.DeviceId) is null,
                     Task = d.UsbStorage.CacheAll(ct)
                 })
                 .ToList();
@@ -100,9 +106,19 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 _settingsProvider.SaveDeviceSettings(deviceSettings);
             }
 
-            var failed = sdTasks
+            var failedTasks = sdTasks
                 .Where(t => !t.Task.Result)
                 .Concat(usbTasks.Where(t => !t.Task.Result))
+                .ToList();
+
+            // A failed full index has already deleted its cache. One refused because the device was busy when
+            // it started deleted nothing, so its record stays.
+            foreach (var t in failedTasks.Where(t => t.FreeAtStart))
+            {
+                reconciler.ClearRecord(t.DeviceId, t.Storage);
+            }
+
+            var failed = failedTasks
                 .Select(t => new
                 {
                     t.DeviceId,

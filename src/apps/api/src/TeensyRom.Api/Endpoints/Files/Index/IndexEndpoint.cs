@@ -2,12 +2,13 @@ using System.Runtime.CompilerServices;
 using TeensyRom.Api.Endpoints.Common;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Storage;
+using TeensyRom.Core.Settings;
 using TeensyRom.Core.Storage;
 using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.Index
 {
-    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider) : RadEndpoint<IndexRequest, IndexResponse>
+    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler) : RadEndpoint<IndexRequest, IndexResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
         public override void Configure()
@@ -56,6 +57,9 @@ namespace TeensyRom.Api.Endpoints.Files.Index
 
 			if (!result)
 			{
+				// A full index deletes its cache before reading, so a failure leaves nothing for the record to describe.
+				if (isFullIndex) reconciler.ClearRecord(r.DeviceId, r.StorageType);
+
 				if (DeviceBusyProblem.For(lease, r.DeviceId, device.Cart.Name) is { } busyAfter)
 				{
 					SendProblem(busyAfter);

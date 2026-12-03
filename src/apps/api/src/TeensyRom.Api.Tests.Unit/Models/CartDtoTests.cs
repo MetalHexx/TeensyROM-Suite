@@ -2,6 +2,8 @@ using TeensyRom.Api.Models;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Serial;
+using TeensyRom.Core.Entities.Storage;
+using TeensyRom.Core.Settings;
 
 namespace TeensyRom.Api.Tests.Unit.Models;
 
@@ -81,5 +83,44 @@ public class CartDtoTests
 
         dto.IpAddress.Should().BeEmpty();
         dto.TcpPort.Should().Be(80);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void FromOffline_ReportsIndexExistsOnlyWhileTheCacheFileIsPresent(bool cacheFilePresent, bool expected)
+    {
+        const string chipId = "OFFLINE-CACHE-1";
+        var offline = new OfflineDevice(chipId, "COM7", null, ConnectionType.Serial, "1.0.0", HardwareVariant.TeensyRom, true, "TR-1");
+        var indexedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        _settingsProvider.GetDeviceSettings(chipId).Returns(new DeviceSettings
+        {
+            DeviceId = chipId,
+            IndexingStatus = new IndexingStatus { SdLastIndexed = indexedAt, UsbLastIndexed = indexedAt }
+        });
+        var sdFile = StorageHelper.GetCacheFilePath(TeensyStorageType.SD, chipId);
+        var usbFile = StorageHelper.GetCacheFilePath(TeensyStorageType.USB, chipId);
+        Directory.CreateDirectory(Path.GetDirectoryName(sdFile)!);
+        File.Delete(sdFile);
+        File.Delete(usbFile);
+
+        try
+        {
+            if (cacheFilePresent)
+            {
+                File.WriteAllText(sdFile, "{}");
+                File.WriteAllText(usbFile, "{}");
+            }
+
+            var dto = CartDto.FromOffline(offline, _settingsProvider);
+
+            dto.SdStorage.IndexExists.Should().Be(expected);
+            dto.UsbStorage.IndexExists.Should().Be(expected);
+        }
+        finally
+        {
+            File.Delete(sdFile);
+            File.Delete(usbFile);
+        }
     }
 }

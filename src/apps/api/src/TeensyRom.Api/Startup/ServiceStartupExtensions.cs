@@ -47,6 +47,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<IPlayerSettingsProvider>(sp => sp.GetRequiredService<SettingsService>());
             services.AddSingleton<ISearchSettingsProvider>(sp => sp.GetRequiredService<SettingsService>());
             services.AddSingleton<IAppSettingsProvider>(sp => sp.GetRequiredService<SettingsService>());
+            services.AddSingleton<IIndexRecordReconciler, IndexRecordReconciler>();
             services.AddSingleton<IMidiSettingsService, MidiSettingsService>();
             services.AddSingleton<IDjLibraryService, DjLibraryService>();
             services.AddSingleton<IThemeStore, ThemeStore>();

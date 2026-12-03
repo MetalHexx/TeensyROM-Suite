@@ -19,6 +19,7 @@ public class CartFinderTests
     private readonly IDeviceInterrogator _mockInterrogator;
     private readonly IDeviceRecovery _mockRecovery;
     private readonly IDeviceSettingsProvider _mockSettingsProvider;
+    private readonly IIndexRecordReconciler _mockReconciler;
     private readonly ConnectionOptions _options = new();
     private readonly List<IDiscoveryStrategy> _mockDiscoveryStrategies;
     private readonly CartFinder _sut;
@@ -30,6 +31,7 @@ public class CartFinderTests
         _mockInterrogator = Substitute.For<IDeviceInterrogator>();
         _mockRecovery = Substitute.For<IDeviceRecovery>();
         _mockSettingsProvider = Substitute.For<IDeviceSettingsProvider>();
+        _mockReconciler = Substitute.For<IIndexRecordReconciler>();
         _mockDiscoveryStrategies = [];
 
         _mockStorageFactory.Create(Arg.Any<CartStorage>(), Arg.Any<ICommunicationPort>())
@@ -42,6 +44,7 @@ public class CartFinderTests
             _mockRecovery,
             _mockDiscoveryStrategies,
             _mockSettingsProvider,
+            _mockReconciler,
             _options
         );
     }
@@ -496,5 +499,43 @@ public class CartFinderTests
         port.Received(1).SendIntBytes(TeensyToken.Reset, 2);
         _mockInterrogator.Received(2).ProbeStorage(port, TeensyStorageType.SD);
         _mockInterrogator.Received(2).ProbeStorage(port, TeensyStorageType.USB);
+    }
+
+    [Fact]
+    public async Task BuildDevice_ReconcilesTheIndexRecordOfBothStorages()
+    {
+        var endpoint = CreateTestEndpoint(CreatePort(), FullReply());
+        SetupProbes(StoragePresence.Present, StoragePresence.Present);
+
+        await _sut.BuildDevice(endpoint, CancellationToken.None);
+
+        _mockReconciler.Received(1).ClearWhereCacheMissing(ChipId, TeensyStorageType.SD, TeensyStorageType.USB);
+    }
+
+    [Fact]
+    public async Task BuildDevice_WithRealReconciler_KeepsTheIndexTimeWhenTheCacheFileIsPresent()
+    {
+        var indexedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var stored = new DeviceSettings { DeviceId = ChipId, IndexingStatus = new IndexingStatus { SdLastIndexed = indexedAt } };
+        _mockSettingsProvider.GetDeviceSettings(ChipId).Returns(stored);
+        var cacheFile = StorageHelper.GetCacheFilePath(TeensyStorageType.SD, ChipId);
+        Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)!);
+        await File.WriteAllTextAsync(cacheFile, "{}");
+
+        try
+        {
+            var sut = new CartFinder(_log, _mockStorageFactory, _mockInterrogator, _mockRecovery, _mockDiscoveryStrategies,
+                _mockSettingsProvider, new IndexRecordReconciler(_mockSettingsProvider, _log), _options);
+            SetupProbes(StoragePresence.Present, StoragePresence.Present);
+
+            await sut.BuildDevice(CreateTestEndpoint(CreatePort(), FullReply()), CancellationToken.None);
+
+            _mockSettingsProvider.DidNotReceive().SaveDeviceSettings(Arg.Any<DeviceSettings>());
+            stored.IndexingStatus.SdLastIndexed.Should().Be(indexedAt);
+        }
+        finally
+        {
+            File.Delete(cacheFile);
+        }
     }
 }

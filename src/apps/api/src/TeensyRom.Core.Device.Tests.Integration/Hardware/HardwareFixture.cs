@@ -5,6 +5,7 @@ using TeensyRom.Core.Device;
 using TeensyRom.Core.Entities.Serial;
 using TeensyRom.Core.Serial.Recovery;
 using TeensyRom.Core.Serial.Usb;
+using TeensyRom.Core.Settings;
 using Xunit.Abstractions;
 
 namespace TeensyRom.Core.Device.Tests.Integration;
@@ -98,7 +99,7 @@ public sealed class HardwareFixture : IAsyncLifetime
             Substitute.For<ISearchSettingsProvider>(),
             NoTransfers);
 
-        _finder = new CartFinder(Log, storageFactory, Interrogator, Recovery, discoveryStrategies, Substitute.For<IDeviceSettingsProvider>(), Options);
+        _finder = new CartFinder(Log, storageFactory, Interrogator, Recovery, discoveryStrategies, Substitute.For<IDeviceSettingsProvider>(), Substitute.For<IIndexRecordReconciler>(), Options);
 
         Manager = BuildManager();
 

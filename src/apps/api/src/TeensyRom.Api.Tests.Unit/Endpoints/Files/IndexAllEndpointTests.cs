@@ -16,6 +16,7 @@ public class IndexAllEndpointTests
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IDeviceSettingsProvider _settingsProvider = Substitute.For<IDeviceSettingsProvider>();
     private readonly IDeviceTransferLease _lease = Substitute.For<IDeviceTransferLease>();
+    private readonly IIndexRecordReconciler _reconciler = Substitute.For<IIndexRecordReconciler>();
     private readonly IStorageService _busySd = Substitute.For<IStorageService>();
     private readonly IStorageService _freeSd = Substitute.For<IStorageService>();
 
@@ -41,7 +42,7 @@ public class IndexAllEndpointTests
     private IndexAllEndpoint NewEndpoint(params TeensyRomDevice[] devices)
     {
         _deviceManager.GetAvailableDevices().Returns([.. devices]);
-        return EndpointFactory.CreateEndpoint<IndexAllEndpoint>(_deviceManager, _lease, _settingsProvider);
+        return EndpointFactory.CreateEndpoint<IndexAllEndpoint>(_deviceManager, _lease, _settingsProvider, _reconciler);
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public class IndexAllEndpointTests
     public async Task Handle_DeviceLeasedWhileIndexing_IsReportedBusyNotAsAnIndexingFailure()
     {
         _freeSd.CacheAll(Arg.Any<CancellationToken>()).Returns(false);
-        _lease.GetActiveJobId(FreeDeviceId).Returns((string?)null, LeaseDoubles.JobId);
+        _lease.GetActiveJobId(FreeDeviceId).Returns((string?)null, (string?)null, LeaseDoubles.JobId);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
 
         await endpoint.Handle(CancellationToken.None);
@@ -89,6 +90,45 @@ public class IndexAllEndpointTests
         problem.ShouldBeDeviceBusy(FreeDeviceId);
         problem.ProblemDetails.Detail.Should().BeNull();
         problem.ProblemDetails.Extensions["busyDeviceIds"].Should().BeEquivalentTo(new[] { FreeDeviceId });
+        _reconciler.Received(1).ClearRecord(FreeDeviceId, TeensyStorageType.SD);
+    }
+
+    [Fact]
+    public async Task Handle_LeaseTakenInsideCacheAll_StillCountsTheDeviceAsFreeAtStart()
+    {
+        var leased = false;
+        _freeSd.CacheAll(Arg.Any<CancellationToken>()).Returns(_ => { leased = true; return Task.FromResult(false); });
+        _lease.GetActiveJobId(FreeDeviceId).Returns(_ => leased ? LeaseDoubles.JobId : null);
+        var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
+
+        await endpoint.Handle(CancellationToken.None);
+
+        endpoint.GetStatusCode().Should().Be(HttpStatusCode.Conflict);
+        _reconciler.Received(1).ClearRecord(FreeDeviceId, TeensyStorageType.SD);
+    }
+
+    [Fact]
+    public async Task Handle_FailedIndexOnAFreeDevice_ClearsItsRecordAndAnswers500()
+    {
+        _freeSd.CacheAll(Arg.Any<CancellationToken>()).Returns(false);
+        var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
+
+        await endpoint.Handle(CancellationToken.None);
+
+        endpoint.GetStatusCode().Should().Be(HttpStatusCode.InternalServerError);
+        _reconciler.Received(1).ClearRecord(FreeDeviceId, TeensyStorageType.SD);
+    }
+
+    [Fact]
+    public async Task Handle_DeviceBusyWhenItsTaskStarted_KeepsItsRecordEvenIfTheTransferEnded()
+    {
+        _freeSd.CacheAll(Arg.Any<CancellationToken>()).Returns(false);
+        _lease.GetActiveJobId(FreeDeviceId).Returns((string?)null, LeaseDoubles.JobId, (string?)null);
+        var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
+
+        await endpoint.Handle(CancellationToken.None);
+
+        _reconciler.DidNotReceive().ClearRecord(Arg.Any<string>(), Arg.Any<TeensyStorageType>());
     }
 
     [Fact]
