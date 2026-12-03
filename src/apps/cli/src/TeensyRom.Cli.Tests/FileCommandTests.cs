@@ -230,7 +230,7 @@ public sealed class FileCommandTests : IDisposable
         missing.Consoles.StdErr.Should().Contain("There is no file at /nothing.bin.");
     }
 
-    private (TestHost Host, ISettingsService Settings) RefreshHost()
+    private TestHost RefreshHost(DeviceSummary? afterIndexing = null)
     {
         var log = Substitute.For<IDeviceLogStream>();
         Action<string> onLine = _ => { };
@@ -253,19 +253,16 @@ public sealed class FileCommandTests : IDisposable
             return new DirectoryListing { Path = call.Arg<string>(), Files = [Song($"{call.Arg<string>().TrimEnd('/')}/a.sid")] };
         });
         var host = NewHost(extra: services => services.AddSingleton(log));
-        var settings = host.Services.BuildServiceProvider().GetRequiredService<ISettingsService>();
-        var saved = settings.GetSettings();
 
-        saved.HasIndexed = false;
-        settings.SaveSettings(saved);
+        if (afterIndexing is not null) host.Devices.FindAsync(false, Arg.Any<CancellationToken>()).Returns(new[] { afterIndexing });
 
-        return (host, settings);
+        return host;
     }
 
     [Fact]
     public async Task Ls_Refresh_IndexesTheFolderFirst_ThenWritesOnlyTheListingToStdout_AndTheIndexingLinesToStderr()
     {
-        var (host, settings) = RefreshHost();
+        var host = RefreshHost();
 
         var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh", "--json");
 
@@ -275,25 +272,90 @@ public sealed class FileCommandTests : IDisposable
         Parse(host.Consoles.StdOut).GetProperty("files")[0].GetProperty("path").GetString().Should().Be("/games/a.sid");
         host.Consoles.StdOut.Should().NotContain("Indexing").And.NotContain("Indexed");
         host.Consoles.StdErr.Should().Contain("=> Indexing (SD): /games").And.NotContain("Resetting TeensyROM").And.NotContain("Indexed");
-        settings.GetSettings().HasIndexed.Should().BeFalse();
     }
 
     [Fact]
-    public async Task Ls_Refresh_OfTheRoot_IsAFullIndex_SoItMarksTheStorageIndexed()
+    public async Task Ls_Refresh_OfTheRoot_SaysNothingAboutAPartialIndex()
     {
-        var (host, settings) = RefreshHost();
+        var host = RefreshHost(Unindexed);
 
         var exitCode = await host.RunAsync("file", "ls", "--refresh");
 
         exitCode.Should().Be(0, host.Consoles.StdErr);
         await _storage.Received(1).Index("/");
-        settings.GetSettings().HasIndexed.Should().BeTrue();
+        host.Consoles.StdErr.Should().NotContain("isn't fully indexed");
+        await host.Devices.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAFolder_OnAStorageStillNotFullyIndexed_NoticesAfterTheListing()
+    {
+        var host = RefreshHost(Unindexed);
+
+        var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh");
+
+        exitCode.Should().Be(0, host.Consoles.StdErr);
+        host.Consoles.StdOut.Should().Contain("a.sid");
+        var lines = host.Consoles.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines[^1].Should().Be($"/games was refreshed, but Alpha's SD storage isn't fully indexed — run `{AlphaFix}` for a full index.");
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAnEmptyFolder_WritesThePartialNoticeAfterTheEmptyNotice_InJson()
+    {
+        var host = RefreshHost(Unindexed);
+        _storage.GetDirectory(Arg.Any<string>()).Returns(_ => new DirectoryListing());
+
+        await host.RunAsync("file", "ls", "/games", "--refresh", "--json");
+
+        var lines = host.Consoles.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.Should().Contain("/games is empty.");
+        Array.FindIndex(lines, line => line == "/games is empty.").Should().BeLessThan(lines.Length - 1);
+        var notice = Parse(lines[^1]).GetProperty("notice");
+        Names(notice).Should().Equal("code", "message", "device", "deviceId", "storage", "fix");
+        notice.GetProperty("code").GetString().Should().Be("indexPartial");
+        notice.GetProperty("device").GetString().Should().Be("Alpha");
+        notice.GetProperty("deviceId").GetString().Should().Be("a-1");
+        notice.GetProperty("storage").GetString().Should().Be("sd");
+        notice.GetProperty("fix").GetString().Should().Be(AlphaFix);
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAFolder_OnAFullyIndexedStorage_SaysNothing()
+    {
+        var host = RefreshHost(Alpha);
+
+        await host.RunAsync("file", "ls", "/games", "--refresh");
+
+        host.Consoles.StdErr.Should().NotContain("isn't fully indexed");
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAFolder_WhenTheDevicesCantBeReadAfterwards_SaysNothing_AndStillSucceeds()
+    {
+        var host = RefreshHost();
+        host.Devices.FindAsync(false, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<DeviceSummary>>(new TeensyApiException("tr-web is gone.")));
+
+        var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh");
+
+        exitCode.Should().Be(0, host.Consoles.StdErr);
+        host.Consoles.StdErr.Should().NotContain("isn't fully indexed");
+    }
+
+    [Fact]
+    public async Task Ls_WithoutRefresh_NeverChecksTheIndex()
+    {
+        var host = RefreshHost(Unindexed);
+
+        await host.RunAsync("file", "ls", "/games");
+
+        host.Consoles.StdErr.Should().NotContain("isn't fully indexed");
     }
 
     [Fact]
     public async Task Ls_WithoutRefresh_NeverIndexes()
     {
-        var (host, _) = RefreshHost();
+        var host = RefreshHost();
 
         await host.RunAsync("file", "ls", "/games");
 
@@ -303,7 +365,7 @@ public sealed class FileCommandTests : IDisposable
     [Fact]
     public async Task Ls_Refresh_OfABusyDevice_IsExitSix_AndListsNothing()
     {
-        var (host, settings) = RefreshHost();
+        var host = RefreshHost();
         _storage.Index(Arg.Any<string>()).Returns(Task.FromException(new TeensyApiException("Alpha is busy with a transfer.", 409, problemCode: TeensyApiException.DeviceBusyProblemCode)));
 
         var exitCode = await host.RunAsync("file", "ls", "/", "--refresh", "--json");
@@ -311,13 +373,12 @@ public sealed class FileCommandTests : IDisposable
         exitCode.Should().Be((int)CliExitCode.DeviceBusy);
         host.Consoles.StdOut.Should().BeEmpty();
         await _storage.DidNotReceiveWithAnyArgs().GetDirectory(default!);
-        settings.GetSettings().HasIndexed.Should().BeFalse();
     }
 
     [Fact]
     public async Task Ls_Refresh_WhenIndexingFails_IsExitOne_WithTheApisMessage()
     {
-        var (host, settings) = RefreshHost();
+        var host = RefreshHost();
         _storage.Index(Arg.Any<string>()).Returns(Task.FromException(new TeensyApiException("There was an error indexing.")));
 
         var exitCode = await host.RunAsync("file", "ls", "/", "--refresh");
@@ -325,7 +386,6 @@ public sealed class FileCommandTests : IDisposable
         exitCode.Should().Be((int)CliExitCode.Failed);
         host.Consoles.StdErr.Should().Contain("There was an error indexing.");
         host.Consoles.StdOut.Should().BeEmpty();
-        settings.GetSettings().HasIndexed.Should().BeFalse();
     }
 
     [Fact]

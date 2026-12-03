@@ -22,7 +22,6 @@ namespace TeensyRom.Cli.Settings
         public List<TeensyTarget> FileTargets { get; set; } = [];
         public TeensyFilterType StartupFilter { get; set; } = TeensyFilterType.All;
         public bool EnableDebugLogs { get; set; } = false;
-        public bool HasIndexed { get; set; } = false;
 
         /// <summary>The PATH offer has been answered, yes or no, and is never made again.</summary>
         public bool PathOfferAnswered { get; set; } = false;

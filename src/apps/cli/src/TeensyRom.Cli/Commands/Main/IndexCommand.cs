@@ -2,11 +2,13 @@
 using Spectre.Console.Cli;
 using System.ComponentModel;
 using TeensyRom.Cli.Api;
+using TeensyRom.Cli.Commands.Common;
 using TeensyRom.Cli.Helpers;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Common;
 using TeensyRom.Cli.Logging;
 using TeensyRom.Cli.Settings;
+using TeensyRom.Cli.Storage.Entities;
 
 namespace TeensyRom.Cli.Commands.Main
 {
@@ -41,7 +43,7 @@ namespace TeensyRom.Cli.Commands.Main
     }
 
 
-    internal class IndexCommand(IStorageService storage, IPlayerService player, ISettingsService settingsService, IDeviceLogStream deviceLog) : AsyncCommand<IndexSettings>
+    internal class IndexCommand(IStorageService storage, IPlayerService player, ISettingsService settingsService, IDeviceLogStream deviceLog, IDeviceService devices) : AsyncCommand<IndexSettings>
     {
         public override async Task<int> ExecuteAsync(CommandContext context, IndexSettings settings)
         {
@@ -82,13 +84,35 @@ namespace TeensyRom.Cli.Commands.Main
             {
                 if (progressLog is not null) await progressLog.DisposeAsync();
             }
-            AnsiConsole.WriteLine("Setting globalSettings.HasIndexed to true");
-            globalSettings.HasIndexed = true;
-            AnsiConsole.WriteLine("Calling SaveSettings");
-            settingsService.SaveSettings(globalSettings);
-            AnsiConsole.WriteLine("Completed SaveSettings");
+
+            await NoticeWhenFolderLeftStorageUnindexedAsync(settings.Path, storageType);
 
             return 0;
+        }
+
+        /// <summary>
+        /// Says so when a folder index left the storage without a full index; only the root is one. The device is read
+        /// again because the selected snapshot predates the index, and an unreadable listing says nothing.
+        /// </summary>
+        private async Task NoticeWhenFolderLeftStorageUnindexedAsync(string path, TeensyStorageType storageType)
+        {
+            if (path is "" or "/" || devices.SelectedDevice is not { } selected) return;
+
+            IReadOnlyList<DeviceSummary> found;
+
+            try
+            {
+                found = await devices.FindAsync(fullScan: false);
+            }
+            catch (TeensyApiException)
+            {
+                return;
+            }
+
+            if (found.FirstOrDefault(device => device.Id == selected.Id) is not { } current || current.IsIndexed(storageType)) return;
+
+            AnsiConsole.WriteLine();
+            RadHelper.WriteLine(IndexNotices.Partial(current, storageType, path).Message);
         }
 
         /// <summary>

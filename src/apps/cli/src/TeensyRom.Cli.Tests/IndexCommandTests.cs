@@ -39,7 +39,7 @@ public sealed class IndexCommandTests : IDisposable
     public void Dispose() => AnsiConsole.Console = _originalConsole;
 
     private Task<int> Run() =>
-        new IndexCommand(_storage, _player, _settings, _deviceLog)
+        new IndexCommand(_storage, _player, _settings, _deviceLog, Substitute.For<IDeviceService>())
             .ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "index", null), new IndexSettings { StorageDevice = "sd", Path = "/music" });
 
     private void IndexingLogs(params string[] lines) =>

@@ -127,7 +127,7 @@ internal static class CliHost
         ]),
         new("file", "Browse, search and launch the files on a TeensyROM's storage.",
         [
-            PublicVerb.Of<FileLsCommand, FileLsSettings>("ls", "List a directory: its subdirectories, then its files. Files the TeensyROM can't launch are listed too, with launchable false in --json. --refresh re-reads the directory and everything below it from the TeensyROM into the index first, which can take minutes for a large folder; its progress goes to stderr.", ["file", "ls", "/music"]),
+            PublicVerb.Of<FileLsCommand, FileLsSettings>("ls", "List a directory: its subdirectories, then its files. Files the TeensyROM can't launch are listed too, with launchable false in --json. --refresh re-reads the directory and everything below it from the TeensyROM into the index first, which can take minutes for a large folder; its progress goes to stderr. It refreshes only the listed folder, which counts as a full index only when the folder is /; otherwise a notice on stderr says the storage still isn't fully indexed.", ["file", "ls", "/music"]),
             PublicVerb.Of<FileSearchCommand, FileSearchSettings>("search", "Search the files Trom API has cached for a storage. Until a full index is built (trom index build) results can be incomplete, and a notice on stderr says so.", ["file", "search", "commando", "--filter", "music", "--take", "10"]),
             PublicVerb.Of<FileLaunchOneShotCommand, FileLaunchOneShotSettings>("launch", "Launch one file; --player then opens the player on it.", ["file", "launch", "/music/MUSICIANS/T/Tjelta_Geir/Artillery.sid"]),
             PublicVerb.Of<FileRandomOneShotCommand, FileRandomOneShotSettings>("random", "Launch a random file; --player then opens the player on it. Picks from the files Trom API has cached, so a storage that is not fully indexed gets a notice on stderr.", ["file", "random", "--filter", "music", "--directory", "/music"]),
@@ -163,7 +163,7 @@ internal static class CliHost
         ]),
         new("index", "Index a TeensyROM's storage for search and random launches.",
         [
-            PublicVerb.Of<IndexBuildCommand, IndexBuildSettings>("build", "Index a directory and everything below it; every available storage unless --storage names one. --all indexes every storage on every connected TeensyROM instead.", ["index", "build", "/music", "--storage", "sd"])
+            PublicVerb.Of<IndexBuildCommand, IndexBuildSettings>("build", "Index a directory and everything below it; every available storage unless --storage names one. Only no path, or /, is a full index; a folder path refreshes just that folder, and a notice on stderr says when the storage still isn't fully indexed. --all indexes every storage on every connected TeensyROM instead.", ["index", "build", "/music", "--storage", "sd"])
         ]),
         new("path", "Put trom on your PATH, or take it off again.",
         [
