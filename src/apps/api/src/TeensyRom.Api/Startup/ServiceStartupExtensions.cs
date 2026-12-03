@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TeensyRom.Api.Indexing;
 using TeensyRom.Api.Services;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Api.Transfers.Archives;
@@ -91,6 +92,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<ITransferSubscriptionTracker, TransferSubscriptionTracker>();
             services.AddSingleton<TransferProgressNotifier>();
             services.AddSingleton<ITransferProgressNotifier>(sp => sp.GetRequiredService<TransferProgressNotifier>());
+            services.AddSingleton<IndexStatusNotifier>();
             services.AddSingleton<IFileLaunchService, FileLaunchService>();
             services.AddSingleton<ITransferAutoLauncher, TransferAutoLauncher>();
             services.AddSingleton<TransferPump>();
@@ -112,6 +114,7 @@ namespace TeensyRom.Api.Startup
             // Register application bootstrap hosted service
             services.AddHostedService<ApplicationBootstrapService>();
             services.AddHostedService(sp => sp.GetRequiredService<TransferProgressNotifier>());
+            services.AddHostedService(sp => sp.GetRequiredService<IndexStatusNotifier>());
             services.AddHostedService(sp => sp.GetRequiredService<TransferPump>());
             services.AddHostedService(sp => sp.GetRequiredService<ArchiveExpansionPump>());
             services.AddHostedService<TransferJobSweeper>();
