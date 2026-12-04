@@ -5,6 +5,7 @@ import { createAction, logError } from '@teensyrom-nx/utils';
 import { firstValueFrom } from 'rxjs';
 import { updateState } from '../../with-devtools';
 import { DeviceState } from '../device-store';
+import { mergeKeepingEnabled } from './merge-devices';
 
 type SignalStore<T> = {
   [K in keyof T]: () => T[K];
@@ -24,17 +25,9 @@ export function refreshDevices(
       try {
         const latest = await firstValueFrom(deviceService.findDevices(false));
 
-        updateState(store, createAction('refresh-devices'), (state) => {
-          const enabledById = new Map(
-            state.devices.map((device) => [device.deviceId, device.isEnabled])
-          );
-          return {
-            devices: latest.map((device) => ({
-              ...device,
-              isEnabled: enabledById.get(device.deviceId) ?? device.isEnabled,
-            })),
-          };
-        });
+        updateState(store, createAction('refresh-devices'), (state) => ({
+          devices: mergeKeepingEnabled(state.devices, latest),
+        }));
       } catch (error) {
         logError('DeviceStore: Failed to refresh devices', error);
       }
