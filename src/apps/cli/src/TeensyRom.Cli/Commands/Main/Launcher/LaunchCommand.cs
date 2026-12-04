@@ -39,7 +39,7 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
         }
         public override async Task<int> ExecuteAsync(CommandContext context, LaunchSettings settings)
         {
-            var device = await CurrentDeviceAsync();
+            var device = await CurrentDeviceAsync(_devices);
             IReadOnlyList<TeensyStorageType> unindexed = device is null ? [] : UnindexedStorages(device);
 
             if (device is not null && unindexed.Count > 0)
@@ -103,15 +103,15 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
 
         /// <summary>
         /// The selected device as tr-web reports it now, since the snapshot from startup can predate an index; the
-        /// snapshot when the listing can't be read. Null when no device is selected.
+        /// snapshot when the listing can't be read or no longer holds the device. Null when no device is selected.
         /// </summary>
-        private async Task<DeviceSummary?> CurrentDeviceAsync()
+        internal static async Task<DeviceSummary?> CurrentDeviceAsync(IDeviceService devices)
         {
-            if (_devices.SelectedDevice is not { } selected) return null;
+            if (devices.SelectedDevice is not { } selected) return null;
 
             try
             {
-                var found = await _devices.GetDevicesAsync();
+                var found = await devices.GetDevicesAsync();
 
                 return found.FirstOrDefault(device => device.Id == selected.Id) ?? selected;
             }

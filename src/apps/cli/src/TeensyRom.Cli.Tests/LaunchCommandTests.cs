@@ -1,3 +1,5 @@
+using NSubstitute;
+using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Commands.Main.Launcher;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Storage.Entities;
@@ -45,5 +47,63 @@ public sealed class LaunchCommandTests
         LaunchCommand.IndexMissingText(device, [TeensyStorageType.SD]).Should().Contain("TR-1's SD storage").And.NotContain("USB");
         LaunchCommand.IndexMissingText(device, [TeensyStorageType.USB]).Should().Contain("TR-1's USB storage").And.NotContain("SD");
         LaunchCommand.IndexMissingText(device, [TeensyStorageType.SD, TeensyStorageType.USB]).Should().Contain("SD").And.Contain("USB");
+    }
+
+    // The menu checks the device as tr-web reports it now, because the snapshot taken at startup can predate an index.
+    // The startup snapshot here says SD is not indexed; the refreshed listing says it is.
+    private static readonly DeviceSummary Snapshot = Device(sdAvailable: true, sdIndexed: false, usbAvailable: false, usbIndexed: false);
+    private static readonly DeviceSummary Refreshed = Device(sdAvailable: true, sdIndexed: true, usbAvailable: false, usbIndexed: false);
+
+    private static IDeviceService DevicesWith(DeviceSummary? selected)
+    {
+        var devices = Substitute.For<IDeviceService>();
+        devices.SelectedDevice.Returns(selected);
+        return devices;
+    }
+
+    [Fact]
+    public async Task CurrentDeviceAsync_IsNull_WhenNoDeviceIsSelected_WithoutAskingTrWeb()
+    {
+        var devices = DevicesWith(null);
+
+        var current = await LaunchCommand.CurrentDeviceAsync(devices);
+
+        current.Should().BeNull();
+        await devices.DidNotReceiveWithAnyArgs().GetDevicesAsync(default);
+    }
+
+    [Fact]
+    public async Task CurrentDeviceAsync_PrefersTheRefreshedListingOverTheStartupSnapshot()
+    {
+        var devices = DevicesWith(Snapshot);
+        devices.GetDevicesAsync(Arg.Any<CancellationToken>()).Returns(new[] { Refreshed });
+
+        var current = await LaunchCommand.CurrentDeviceAsync(devices);
+
+        current.Should().Be(Refreshed);
+    }
+
+    [Fact]
+    public async Task CurrentDeviceAsync_FallsBackToTheSnapshot_WhenTheListingNoLongerHoldsTheDevice()
+    {
+        var devices = DevicesWith(Snapshot);
+        var other = new DeviceSummary("b-2", "TR-2", true, "USB COM4", "Connected");
+        devices.GetDevicesAsync(Arg.Any<CancellationToken>()).Returns(new[] { other });
+
+        var current = await LaunchCommand.CurrentDeviceAsync(devices);
+
+        current.Should().Be(Snapshot);
+    }
+
+    [Fact]
+    public async Task CurrentDeviceAsync_FallsBackToTheSnapshot_WhenTheListingCannotBeRead()
+    {
+        var devices = DevicesWith(Snapshot);
+        devices.GetDevicesAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<DeviceSummary>>(new TeensyApiException("Trom API is busy listing devices — try again in a few seconds.", 503)));
+
+        var current = await LaunchCommand.CurrentDeviceAsync(devices);
+
+        current.Should().Be(Snapshot);
     }
 }
