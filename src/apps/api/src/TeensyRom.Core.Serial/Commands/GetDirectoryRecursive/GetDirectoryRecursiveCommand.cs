@@ -13,5 +13,8 @@ namespace TeensyRom.Core.Commands
 		public string? DeviceId { get; set; }
         public required ICommunicationPort CommunicationPort { get; init; }
         public string? TransferJobId { get; init; }
+
+        /// <summary>Skipped items that end the read; null (browse and transfer re-reads) never stops for skips.</summary>
+        public int? SkipLimit { get; init; }
     }
 }

@@ -13,6 +13,10 @@ namespace TeensyRom.Core.Serial.Recovery
         public static string LinkLost(ConnectionType transport) =>
             $"Lost the {Describe(transport)} to the TeensyROM and could not get it back. Check that it is powered on and connected.";
 
+        /// <summary>True when the message is <see cref="LinkLost"/> for either transport.</summary>
+        public static bool IsLinkLost(string? message) =>
+            message is not null && (message == LinkLost(ConnectionType.Serial) || message == LinkLost(ConnectionType.Tcp));
+
         /// <summary>The unit's TCP session is stuck and there is no other way to reach it; deliberately says nothing of serial or USB.</summary>
         public const string StuckSession =
             "The TeensyROM's network session is stuck: it accepts a connection but does not answer. Restart the TeensyROM to clear it.";

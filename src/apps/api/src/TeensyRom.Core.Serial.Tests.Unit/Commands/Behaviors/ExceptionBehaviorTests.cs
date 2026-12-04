@@ -43,6 +43,25 @@ public class ExceptionBehaviorTests
         result.Error.Should().NotBeNullOrWhiteSpace();
     }
 
+    public static TheoryData<Exception, CommandFailureKind> FailureKinds => new()
+    {
+        { new TeensyBusyException("Busy."), CommandFailureKind.Busy },
+        { new TeensyLinkException("Lost the network connection."), CommandFailureKind.Link },
+        { new TimeoutException(), CommandFailureKind.Timeout },
+        { new TeensyReadStalledException("Stalled.", 3, new TimeoutException()), CommandFailureKind.Timeout },
+        { new TeensyException("Odd reply."), CommandFailureKind.Unexpected },
+        { new InvalidOperationException("boom"), CommandFailureKind.Unexpected },
+    };
+
+    [Theory]
+    [MemberData(nameof(FailureKinds))]
+    public async Task Handle_Exception_ReturnsItsFailureKind(Exception ex, CommandFailureKind expected)
+    {
+        var result = await HandleThrowing(ex);
+
+        result.FailureKind.Should().Be(expected);
+    }
+
     [Fact]
     public async Task Handle_LinkException_WritesItsMessageToTheLog()
     {
