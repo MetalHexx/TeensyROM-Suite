@@ -10,11 +10,26 @@ import {
 } from '@teensyrom-nx/domain';
 import { logWarn } from '@teensyrom-nx/utils';
 
-/** Wire shape of the hub's `IndexStatusChanged` push. */
+/**
+ * Wire shape of the hub's `IndexStatusChanged` push. The API sends `'SD'` or `'USB'`, but the field is
+ * typed `string` because nothing checks the wire: `toStorageType` decides what is recognised.
+ */
 interface IndexStatusChangedMessage {
   deviceId: string;
-  storageType: 'SD' | 'USB';
+  storageType: string;
   indexed: boolean;
+}
+
+/** The storage a wire value names, or null when it names neither SD nor USB. */
+function toStorageType(wire: string): StorageType | null {
+  switch (wire) {
+    case 'SD':
+      return StorageType.Sd;
+    case 'USB':
+      return StorageType.Usb;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -78,9 +93,18 @@ export class IndexHubService implements IIndexHubService, OnDestroy {
       .build();
 
     connection.on('IndexStatusChanged', (message: IndexStatusChangedMessage) => {
+      const storageType = toStorageType(message.storageType);
+      if (storageType === null) {
+        // Guessing would flip the wrong storage's indexed state on the device.
+        logWarn(
+          `IndexHubService: Ignored an index push for device ${message.deviceId} with an unrecognised storage type '${message.storageType}'`
+        );
+        return;
+      }
+
       this.changesSubject.next({
         deviceId: message.deviceId,
-        storageType: message.storageType === 'SD' ? StorageType.Sd : StorageType.Usb,
+        storageType,
         indexed: message.indexed,
       });
     });

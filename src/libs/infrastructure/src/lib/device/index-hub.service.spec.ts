@@ -114,6 +114,23 @@ describe('IndexHubService', () => {
     expect(received).toEqual([{ deviceId: 'device-1', storageType: expected, indexed: true }]);
   });
 
+  it.each(['', 'sd', 'NVME', 2])(
+    'ignores a push whose storage type %j is not SD or USB',
+    async (wire) => {
+      const received: IndexStatusChange[] = [];
+      service.changes$.subscribe((change) => received.push(change));
+      await service.connect();
+
+      mocks.__handlers['IndexStatusChanged']({
+        deviceId: 'device-1',
+        storageType: wire,
+        indexed: true,
+      });
+
+      expect(received).toEqual([]);
+    }
+  );
+
   it('emits reconnected$ when the connection reconnects', async () => {
     const reconnected = vi.fn();
     service.reconnected$.subscribe(reconnected);
