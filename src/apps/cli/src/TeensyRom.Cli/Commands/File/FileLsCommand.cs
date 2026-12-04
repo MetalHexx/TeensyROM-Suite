@@ -37,7 +37,8 @@ internal sealed class FileLsSettings : StorageSettings
 /// <summary>
 /// <c>trom file ls [PATH]</c>: the subdirectories and then the files of one directory. Piped, it writes one path per
 /// line, directories with a trailing <c>/</c>. With <c>--refresh</c> the directory and everything below it is re-indexed first,
-/// and tr-web's indexing lines go to stderr; stdout holds only the listing.
+/// and tr-web's indexing lines and the account of the run go to stderr; stdout holds only the listing. A storage the run
+/// left unindexed is not listed: the error and its exit code end the command.
 /// </summary>
 internal sealed class FileLsCommand(
     ICliOutput output,
@@ -53,7 +54,7 @@ internal sealed class FileLsCommand(
     {
         var path = FileCommandOptions.ReadPath(stdin, settings.Path);
 
-        if (settings.Refresh) await RefreshAsync(path, ct);
+        if (settings.Refresh && await RefreshAsync(path, ct) is { } failed) return failed;
 
         var listing = await storage.GetDirectory(path);
         var storageName = FileItemJson.StorageName(storage.StorageType);
@@ -81,12 +82,28 @@ internal sealed class FileLsCommand(
         return 0;
     }
 
-    /// <summary>Has tr-web re-index <paramref name="path"/> and everything below it. Only the root is a full index.</summary>
-    private async Task RefreshAsync(string path, CancellationToken ct)
+    /// <summary>
+    /// Has tr-web re-index <paramref name="path"/> and everything below it, and writes the account to stderr (the JSON
+    /// notice under <c>--json</c>). Only the root is a full index. Returns the exit code when the storage was not
+    /// indexed, else null.
+    /// </summary>
+    private async Task<int?> RefreshAsync(string path, CancellationToken ct)
     {
-        await using var progress = await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct);
+        IndexRunReport report;
 
-        await storage.Index(path);
+        await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
+        {
+            report = await storage.Index(path, ct);
+        }
+
+        if (Output.Mode == OutputMode.Json) Output.Notice(IndexSummary.Notice(report));
+        else Output.Report(IndexSummary.Lines(report, path));
+
+        if (IndexSummary.Error(report) is not { } error) return null;
+
+        Output.Error(error);
+
+        return (int)error.Code;
     }
 
     private static Table ToTable(IReadOnlyList<DirectoryItemJson> directories, IReadOnlyList<FileItemJson> files)

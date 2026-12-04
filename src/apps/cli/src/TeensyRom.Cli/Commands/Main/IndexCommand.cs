@@ -3,6 +3,7 @@ using Spectre.Console.Cli;
 using System.ComponentModel;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Commands.Common;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Helpers;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Common;
@@ -75,14 +76,23 @@ namespace TeensyRom.Cli.Commands.Main
             AnsiConsole.WriteLine();
 
             var progressLog = await FollowIndexingAsync();
+            IndexRunReport report;
 
             try
             {
-                await storage.Index(settings.Path);
+                report = await storage.Index(settings.Path);
             }
             finally
             {
                 if (progressLog is not null) await progressLog.DisposeAsync();
+            }
+
+            foreach (var line in IndexSummary.Lines(report, settings.Path)) AnsiConsole.MarkupLine(Markup.Escape(line));
+
+            if (IndexSummary.Error(report) is { } error)
+            {
+                RadHelper.WriteError(error.Message);
+                return 1;
             }
 
             await NoticeWhenFolderLeftStorageUnindexedAsync(settings.Path, storageType);

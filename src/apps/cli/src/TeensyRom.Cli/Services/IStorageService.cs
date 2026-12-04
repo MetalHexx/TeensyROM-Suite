@@ -1,3 +1,4 @@
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 
@@ -36,12 +37,16 @@ internal interface IStorageService
     /// <summary>Searches the current storage only; results that are not launchable are dropped.</summary>
     Task<IReadOnlyList<ILaunchableItem>> Search(string query, TeensyFilterType filter);
 
-    /// <summary>Indexes a directory and everything below it; an empty path or "/" indexes the whole storage.</summary>
-    Task Index(string path);
+    /// <summary>
+    /// Indexes a directory and everything below it; an empty path or "/" indexes the whole storage. A run the engine
+    /// stopped or that failed (502) is a report whose storage is not indexed, not an exception.
+    /// </summary>
+    /// <exception cref="TeensyApiException">tr-web answered 409 when the device was busy, or another failure that carries no report.</exception>
+    Task<IndexRunReport> Index(string path, CancellationToken ct = default);
 
-    /// <summary>Indexes every storage on every connected TeensyROM. Needs no device.</summary>
-    /// <exception cref="TeensyApiException">tr-web answered 404 when no device is connected, or 500 when a storage failed to index.</exception>
-    Task IndexAllAsync(CancellationToken ct = default);
+    /// <summary>Indexes every storage on every connected TeensyROM, one report row per storage. Needs no device.</summary>
+    /// <exception cref="TeensyApiException">tr-web answered 404 when no device is connected.</exception>
+    Task<IndexRunReport> IndexAllAsync(CancellationToken ct = default);
 
     /// <summary>Tags the file as a favorite and flips <see cref="IStorageItem.IsFavorite"/> on success.</summary>
     Task SaveFavorite(ILaunchableItem item);

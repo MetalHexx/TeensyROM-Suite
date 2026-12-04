@@ -24,6 +24,30 @@ internal static class TerminalText
     }
 
     /// <summary>
+    /// Makes text read off a device printable: every control character becomes a visible escape (<c>\t</c>, <c>\n</c>,
+    /// <c>\r</c>, otherwise <c>\x1B</c>) and everything else is kept exactly, with no normalisation; null becomes "".
+    /// </summary>
+    public static string ShowUntrusted(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+
+        var shown = new StringBuilder(text.Length);
+
+        foreach (var character in text)
+        {
+            if (!char.IsControl(character)) shown.Append(character);
+            else shown.Append(character switch
+            {
+                '\t' => "\\t",
+                '\n' => "\\n",
+                '\r' => "\\r",
+                _ => $"\\x{(int)character:X2}"
+            });
+        }
+        return shown.ToString();
+    }
+
+    /// <summary>
     /// A renderable for one link: the visible text always includes the address, and it is a hyperlink only for an absolute
     /// http/https URL (Spectre writes the hyperlink escape only to an ANSI console).
     /// </summary>
