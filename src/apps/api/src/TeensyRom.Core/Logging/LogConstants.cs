@@ -11,6 +11,8 @@ namespace TeensyRom.Core.Logging
         public const string LogPath = "Assets/System/Logs/";
         public const string LogFileName = "Logs-";
         public const string LogFileExtention = ".txt";
+        public const long LogRollAtBytes = 10L * 1024 * 1024;
+        public const long LogFolderCapBytes = 25L * 1024 * 1024;
         public const string UnhandedErrorLogPath = "Assets/System/Logs/";
         public const string UnhandledLogFileName = "UnhandledErrorLogs-";
         public const string UnhandledLogFileExtention = ".txt";

@@ -871,6 +871,7 @@ TeensyRom.Api
 - **LoggingService**: Queued channel-based logger buffering messages
 - **LogStream**: Pushes logs to the SignalR `LogsHub` group of subscribed listeners for real-time frontend display; the stream runs while at least one connection is subscribed (`LogSubscriptions`)
 - **Console Logging**: ASP.NET Core default logger for server-side debugging
+- **File log**: `LoggingService` writes through `RollingLogFile` to `Assets/System/Logs/Logs-<time>.txt`. A file rolls to a new `Logs-<time>.txt` at 10 MB (an entry is never split), and at start and after each roll the oldest `Logs-*.txt` files are removed until the folder fits 25 MB. The current file and the one before it, and any other kind of file, are never removed. `ILogFileLocator.CurrentLogFilePath` names the file being written.
 
 **Log Levels**:
 - `Internal`: Backend operations (serial commands, state transitions)
