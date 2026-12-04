@@ -319,9 +319,31 @@ public sealed class StorageIndexConsistencyTests : IDisposable
 
         var cached = await NewService().Cache(new DirectoryPath("/a/sub/"), CancellationToken.None);
 
-        cached.Should().BeTrue();
+        cached.Outcome.Should().Be(IndexOutcome.Indexed);
         SubfolderPaths("/a/").Should().Equal("/a/sub/");
         SubfolderPaths("/a/sub/").Should().Equal("/a/sub/inner/");
         FileNames("/a/sub/inner/").Should().Equal("x.prg");
+    }
+
+    [Fact]
+    public async Task CacheAll_FolderTheDeviceRefused_IsSkippedAndAbsentFromTheSavedIndex()
+    {
+        GivenDirectoryReply(new GetDirectoryRecursiveResult
+        {
+            DirectoryContent =
+            [
+                new DirectoryContent { Path = new DirectoryPath("/"), Directories = [new DirectoryItem("/good")] },
+                new DirectoryContent { Path = new DirectoryPath("/good/"), Files = [File("/good/x.prg")] }
+            ],
+            Skipped = [new IndexSkip("/bad/", IndexSkipKind.Folder, "Directory not found (Error 5)")]
+        });
+
+        var run = await NewService().CacheAll(CancellationToken.None);
+
+        run.Outcome.Should().Be(IndexOutcome.IndexedWithSkips);
+        run.Skipped.Should().ContainSingle().Which.Path.Should().Be("/bad/");
+        SubfolderPaths("/").Should().Equal("/good/");
+        _cache.GetByDirPath(new DirectoryPath("/bad/")).Should().BeNull();
+        FileNames("/good/").Should().Equal("x.prg");
     }
 }

@@ -47,14 +47,61 @@ namespace TeensyRom.Api.Endpoints.Files.Index
         }
     }
 
+
     /// <summary>
-    /// Response model for the result of an index operation.
+    /// An item an index run skipped because the TeensyROM could not read it.
+    /// </summary>
+    public class IndexSkippedItem
+    {
+        /// <summary>
+        /// The item's path as the device listed it.
+        /// </summary>
+        [Required] public string Path { get; set; } = "";
+
+        /// <summary>
+        /// Whether the item was a folder, a file or a listing entry with no recoverable shape.
+        /// </summary>
+        [Required] public IndexSkipKind Kind { get; set; }
+
+        /// <summary>
+        /// Why the item was skipped, in plain words.
+        /// </summary>
+        [Required] public string Reason { get; set; } = "";
+
+        public static IndexSkippedItem From(IndexSkip skip) => new() { Path = skip.Path, Kind = skip.Kind, Reason = skip.Reason };
+    }
+
+    /// <summary>
+    /// Response model for the result of an index operation. Answered with 200 when an index was saved and with 502 when the run stopped or failed.
     /// </summary>
     public class IndexResponse
     {
         /// <summary>
-        /// A message indicating the result of the operation.
+        /// How the run ended.
         /// </summary>
-        [Required] public string Message { get; set; } = "Success!";
+        [Required] public IndexOutcome Outcome { get; set; }
+
+        /// <summary>
+        /// A plain reason the run did not index; null when it did.
+        /// </summary>
+        public string? Cause { get; set; }
+
+        /// <summary>
+        /// The items the run skipped.
+        /// </summary>
+        [Required] public List<IndexSkippedItem> Skipped { get; set; } = [];
+
+        /// <summary>
+        /// The absolute path of the engine log file holding the run's details.
+        /// </summary>
+        [Required] public string LogFilePath { get; set; } = "";
+
+        public static IndexResponse From(IndexRunResult run, string logFilePath) => new()
+        {
+            Outcome = run.Outcome,
+            Cause = run.Cause,
+            Skipped = [.. run.Skipped.Select(IndexSkippedItem.From)],
+            LogFilePath = logFilePath
+        };
     }
 }

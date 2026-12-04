@@ -231,7 +231,7 @@ Endpoints/
 | `DELETE /api/devices/{deviceId}/storage/{storageType}/files?filePath=` | 200 — one file deleted from the cart and dropped from the storage cache; favorite copies, playlists and bans that name it are left alone | 400 a folder (the parent's cached listing, banned subfolders included, knows it), `/`, a path ending in `/`, or a path under `/favorites/`; 404 unknown device, no such storage, missing or banned parent folder, or the device reports `File not found` (the path is also dropped from the cache); 502 any other device failure. A folder made on the cart outside the engine since its parent was cached is not known, so the firmware refuses it and this answers 502 |
 | Any endpoint that talks to a device (toggle music, reset, ping, launch, random launch, directory, file content, favorite, remove favorite, delete file, ban, index, index all) | — | 409 busy with a transfer — one shared `ProblemDetails`, see *Busy with a transfer* below |
 
-**Busy with a transfer.** While a transfer job holds a device's lease, every endpoint that would talk to that device answers the same `409` (`DeviceBusyProblem` in `Endpoints/Common`): `type` `urn:teensyrom:problem:device-busy-with-transfer`, a title naming the device, and the extensions `code` (`deviceBusyWithTransfer`), `deviceId` and `activeJobId`. Command endpoints read it from the failed result's `ActiveTransferJobId`; storage-backed endpoints (directory, file content, favorite, remove favorite, delete file, ban, index) check the lease after a refusal, and `FileLaunchService` reports it as `FileLaunchStatus.DeviceBusy`. The check always runs before the generic failure and before any "incompatible" reading of a launch result, so a refused launch is never a `200`. Create-job answers the same body with the lease conflict's message as `detail`. Index refuses up front, because indexing clears the cache before it reads; index all skips a held device, indexes the rest, and answers the `409` with `busyDeviceIds` (or its usual `500` with `busyDeviceIds` added when other storage failed too). The device listing marks a transferring device with `activeTransferJobId`.
+**Busy with a transfer.** While a transfer job holds a device's lease, every endpoint that would talk to that device answers the same `409` (`DeviceBusyProblem` in `Endpoints/Common`): `type` `urn:teensyrom:problem:device-busy-with-transfer`, a title naming the device, and the extensions `code` (`deviceBusyWithTransfer`), `deviceId` and `activeJobId`. Command endpoints read it from the failed result's `ActiveTransferJobId`; storage-backed endpoints (directory, file content, favorite, remove favorite, delete file, ban, index) check the lease after a refusal, and `FileLaunchService` reports it as `FileLaunchStatus.DeviceBusy`. The check always runs before the generic failure and before any "incompatible" reading of a launch result, so a refused launch is never a `200`. Create-job answers the same body with the lease conflict's message as `detail`. Index refuses up front, because indexing clears the cache before it reads; index all skips a held device, indexes the rest, and answers `200` with `Busy` rows for the held device's storages. The device listing marks a transferring device with `activeTransferJobId`.
 
 The API owns device names. `DeviceConnectionManager` keeps each name on the unit's connection record (`ConnectionRecords.json`, never `settings.json`) and stamps it onto `Cart.Name` whenever a device is rebuilt. A unit with no name gets the lowest free `TR-n`; this is backfilled in chip-id order at start and assigned on first sight, and Forget drops the name. Rename is the one device operation outside the occasion queue (see *The Five Discovery Occasions*): it contacts no device and serialises on the manager's names lock and its single whole-file save lock.
 
@@ -624,37 +624,60 @@ sequenceDiagram
     EP->>DM: GetConnectedDevice(deviceId)
     DM-->>EP: TeensyRomDevice
     EP->>EP: device.GetStorage(storageType)
-    EP->>SS: Cache(path, recursive=true)
-    
-    Note over SS: Reset device first
-    SS->>M: Send(ResetCommand)
-    M-->>SS: ResetResult
-    
-    SS->>M: Send(GetDirectoryRecursiveCommand)
+    EP->>SS: Cache(path) / CacheAll()
+
+    alt A transfer holds the device
+        SS-->>EP: IndexRunResult(Busy)
+    end
+
+    SS->>C: Clear the cache (or the folder)
+    SS->>M: Send(GetDirectoryRecursiveCommand, SkipLimit)
     M->>H: Handle via pipeline
-    
+
     loop For each directory level
         H->>Serial: SendIntBytes(Token.GetDirectory)
-        Serial-->>H: Directory listing bytes
-        H->>H: Parse DirectoryContent
+        Serial-->>H: Directory listing bytes, or a refusal
+        H->>H: Parse DirectoryContent<br/>(skip what cannot be read)
     end
-    
+
     H-->>M: GetDirectoryRecursiveResult
-    M-->>SS: DirectoryContent[]
-    
-    loop For each directory
-        SS->>SS: FilterBannedItems()
-        SS->>SS: MapAndOrderFiles()
-        SS->>SS: EnrichMetadata()<br/>(SID, Game databases)
-        SS->>C: UpsertDirectory(cacheItem)
+    M-->>SS: DirectoryContent[] + Skipped
+
+    SS->>SS: IndexRunOutcomes.From(result)
+
+    opt Indexed or IndexedWithSkips
+        loop For each directory
+            SS->>SS: MapAndOrderFiles()
+            SS->>SS: EnrichMetadata()<br/>(SID, Game databases)
+            SS->>C: UpsertDirectory(cacheItem)
+        end
+
+        SS->>C: WriteToDisk()
+        Note over C: Serialize to JSON<br/>(SD_cache.json / USB_cache.json)
     end
-    
-    SS->>C: WriteToDisk()
-    Note over C: Serialize to JSON<br/>(SD_cache.json / USB_cache.json)
-    
-    SS-->>EP: Success
-    EP-->>EP: Send HTTP 200
+
+    SS-->>EP: IndexRunResult
+    EP->>EP: Set or clear the index record
+    EP-->>EP: 200 (indexed), 502 (Stopped, Failed) or 409 (Busy)
 ```
+
+**Outcomes**: `StorageService.Cache` answers an `IndexRunResult` (`Outcome`, `Skipped`, `Cause`) and never throws for a device failure; only cancellation escapes. `IndexRunOutcomes` is the one place a reader result becomes an outcome and a plain cause:
+
+| Reader result | Outcome | Cause |
+|---|---|---|
+| success, no skips | `Indexed` | none |
+| success, skips | `IndexedWithSkips` | none |
+| reached the skip limit (`IndexLimits.SkipLimit`) | `Stopped`, skips kept | none |
+| the transfer lockout refused it after the clear | `Failed` | the lockout's message |
+| link lost | `Failed` | "Lost connection to the device." |
+| timeout, busy, device refusal | `Failed` | a plain sentence for each |
+| a transfer held the device before the clear | `Busy`, cache untouched | "Busy with a transfer" |
+
+Skipped items are never saved: a listing line the reader could not read was never added, and a refused folder is removed from its parent's `Directories`. Nothing is saved on `Stopped` or `Failed`.
+
+**Endpoints**: both answer the outcome with the skipped items and `logFilePath` (`ILogFileLocator.CurrentLogFilePath`, absolute).
+- `IndexEndpoint`: `200` for `Indexed` / `IndexedWithSkips`; `502` with the same `IndexResponse` body for `Stopped` / `Failed`; `409` (the shared busy problem) for `Busy`, or a `502` `Failed` body when the transfer has already ended.
+- `IndexAllEndpoint`: `200` `IndexAllResponse` whenever devices were available, one `IndexStorageResult` row per available storage in `GetAvailableDevices()` order, SD then USB. A device busy at the start gets `Busy` rows and is not indexed; the others still are. `404` when no devices are available.
 
 ---
 
@@ -689,13 +712,15 @@ sequenceDiagram
 
 ### Indexing Strategies
 
-**Full Indexing** (`IndexAllEndpoint`):
+**Full Indexing** (`IndexAllEndpoint`, or `IndexEndpoint` with no path or `/`):
 - Walks entire directory tree from root (`/`)
 - Can take 5-10 minutes for large SD cards (thousands of files)
 - Progress reported via device logs (pushed to frontend via SignalR)
 - Cache persisted to disk after completion
+- An item the device refuses (Error 5 or 6 on a sub-folder) or lists unreadably is skipped and reported, and the rest is still indexed (`IndexedWithSkips`); ten skips (`IndexLimits.SkipLimit`) stop the run (`Stopped`)
+- Every storage run ends in one `IndexOutcome`: `Indexed`, `IndexedWithSkips`, `Stopped`, `Failed` or `Busy`
 
-**Incremental Indexing** (`IndexEndpoint`):
+**Incremental Indexing** (`IndexEndpoint` with a path):
 - Index single directory path (non-recursive or recursive)
 - Used for folder navigation when cache miss occurs
 - Merges results into existing cache
@@ -708,10 +733,10 @@ sequenceDiagram
 ### Index Record
 
 The per-storage index record is `IndexingStatus.SdLastIndexed` / `UsbLastIndexed`:
-- **Set**: only by a successful whole-storage index (no path, or `/`), from `IndexEndpoint` and `IndexAllEndpoint`. A partial index never sets it.
-- **Cleared**: by `IndexRecordReconciler`, at device build when the storage's cache file is missing, and after a full re-index that fails having started on a free device.
+- **Set**: only by a whole-storage index that saved an index (`Indexed` or `IndexedWithSkips`; no path, or `/`), from `IndexEndpoint` and `IndexAllEndpoint`. A partial index never sets it.
+- **Cleared**: by `IndexRecordReconciler`, at device build when the storage's cache file is missing, and after a full re-index that is `Stopped` or `Failed` having started on a free device.
   - The decision uses the lease state when that storage's index began, so a transfer that takes the device mid-run still clears it.
-  - An index refused because the device was busy at the start clears nothing.
+  - A `Busy` outcome (the device was held by a transfer before the cache was cleared) clears nothing.
 - **Reported**: `indexExists` is reported from the record. An offline device reports `indexExists: false` when its cache file is missing, though the record is not cleared.
 - **Pushed**: every change is pushed on `/api/indexHub` (see *Index status streaming* under Observability).
 
@@ -848,6 +873,7 @@ TeensyRom.Api
 3. **Endpoint Validation**: RadEndpoints validates request models, returns 400 on failures
 4. **Device Recovery**: The gate (`CommunicationPortBehavior`) hands any transport drop to `DeviceRecovery`, which reacquires the device in place and updates its `DeviceConnectionRecord` (see *Connectivity Ring*)
 5. **Transfer lockout**: a device busy with a transfer is refused by `TransferLockoutBehavior` and every device endpoint answers it with the one shared `409` (`code` `deviceBusyWithTransfer`); never a `502`/`500`, never a bare string body
+6. **Index outcomes**: `StorageService.Cache` turns every device failure into an `IndexRunResult` (see *Storage Indexing Flow*), so the index endpoints never see an exception for one. `IndexEndpoint` answers `Stopped` / `Failed` with a typed `502` body (`outcome`, `cause`, `skipped`, `logFilePath`); `IndexAllEndpoint` answers `200` with an outcome for each storage. A `500` there means an unexpected crash
 
 **Error Logging**:
 - `ExceptionBehavior` writes every caught exception to `ILoggingService`, tagged with the request's device id (the generic catch includes the exception type and stack trace)
