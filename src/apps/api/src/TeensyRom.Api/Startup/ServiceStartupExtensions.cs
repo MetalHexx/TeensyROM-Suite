@@ -39,6 +39,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<LoggingService>();
             services.AddSingleton<ILoggingService>(sp => sp.GetRequiredService<LoggingService>());
             services.AddSingleton<IQueuedChannelLogger>(sp => sp.GetRequiredService<LoggingService>());
+            services.AddSingleton<ILogFileLocator>(sp => sp.GetRequiredService<LoggingService>());
             services.AddSingleton<ILogStream, LogStream>();
             services.AddSingleton<ILogSubscriptions, LogSubscriptions>();
             services.AddSingleton<IEngineShutdown, EngineShutdown>();
