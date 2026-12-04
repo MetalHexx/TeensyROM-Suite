@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -66,23 +67,52 @@ namespace TeensyRom.Api.Tests.Integration.IndexHub
             messages.Should().BeEmpty();
         }
 
+        /// <summary>
+        /// The shape the web app's SignalR client reads: camelCase names and the storage type as a string. The client
+        /// in <see cref="ConnectAsync"/> carries a string-enum converter, which also reads a number, so it can't tell
+        /// the two wire shapes apart. This one reads the raw JSON.
+        /// </summary>
+        [Fact]
+        public async Task IndexStatusChanged_GoesOutAsCamelCaseWithTheStorageTypeAsAString()
+        {
+            var messages = new ConcurrentQueue<JsonElement>();
+            await ConnectAsync(builder => { }, connection => connection.On<JsonElement>("IndexStatusChanged", messages.Enqueue));
+            var device = Settings.GetOrCreateDeviceSettings(DeviceId);
+
+            Settings.SaveDeviceSettings(device with { IndexingStatus = new IndexingStatus { SdLastIndexed = DateTime.UtcNow } });
+            await WaitUntilAsync(() => messages.Count == 1, "the indexed push");
+
+            messages.TryPeek(out var wire).Should().BeTrue();
+            wire.GetProperty("deviceId").GetString().Should().Be(DeviceId);
+            wire.GetProperty("storageType").ValueKind.Should().Be(JsonValueKind.String);
+            wire.GetProperty("storageType").GetString().Should().Be("SD");
+            wire.GetProperty("indexed").GetBoolean().Should().BeTrue();
+        }
+
         private async Task<ConcurrentQueue<IndexStatusChangedDto>> ConnectAsync()
         {
-            var connection = new HubConnectionBuilder()
+            var messages = new ConcurrentQueue<IndexStatusChangedDto>();
+            await ConnectAsync(
+                builder => builder.AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter())),
+                connection => connection.On<IndexStatusChangedDto>("IndexStatusChanged", messages.Enqueue));
+            return messages;
+        }
+
+        private async Task ConnectAsync(Action<IHubConnectionBuilder> configure, Action<HubConnection> subscribe)
+        {
+            var builder = new HubConnectionBuilder()
                 .WithUrl("http://localhost/api/indexHub", options =>
                 {
                     options.HttpMessageHandlerFactory = _ => f.Server.CreateHandler();
                     options.Transports = HttpTransportType.LongPolling;
-                })
-                .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
-                .Build();
+                });
+            configure(builder);
 
-            var messages = new ConcurrentQueue<IndexStatusChangedDto>();
-            connection.On<IndexStatusChangedDto>("IndexStatusChanged", messages.Enqueue);
+            var connection = builder.Build();
+            subscribe(connection);
             _connections.Add(connection);
 
             await connection.StartAsync();
-            return messages;
         }
 
         private static async Task WaitUntilAsync(Func<bool> condition, string waitingFor)
