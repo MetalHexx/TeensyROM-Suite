@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.1",
   "info": {
-    "title": "TeensyRom.Api | v1.0.0-beta.2",
-    "version": "1.0.0-beta.2"
+    "title": "TeensyRom.Api | v1.0.0-beta.4",
+    "version": "1.0.0-beta.4"
   },
   "paths": {
     "/api/watch-folders/{watchFolderId}/file-types": {
@@ -2286,7 +2286,7 @@
           "Files"
         ],
         "summary": "Index",
-        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.\n- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.\n- The body carries the absolute path of the engine log file.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
         "operationId": "Index",
         "parameters": [
           {
@@ -2316,6 +2316,16 @@
         "responses": {
           "200": {
             "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/json": {
                 "schema": {
@@ -2373,7 +2383,7 @@
           "Files"
         ],
         "summary": "Index All",
-        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- The body carries the absolute path of the engine log file.\n- Answers 404 when no devices are available.",
         "operationId": "IndexAll",
         "responses": {
           "200": {
@@ -2388,16 +2398,6 @@
           },
           "404": {
             "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5051,11 +5051,18 @@
       },
       "IndexAllResponse": {
         "required": [
-          "message"
+          "storages",
+          "logFilePath"
         ],
         "type": "object",
         "properties": {
-          "message": {
+          "storages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexStorageResult"
+            }
+          },
+          "logFilePath": {
             "type": "string"
           }
         }
@@ -5075,14 +5082,98 @@
           }
         }
       },
+      "IndexOutcome": {
+        "enum": [
+          "Indexed",
+          "IndexedWithSkips",
+          "Stopped",
+          "Failed",
+          "Busy"
+        ]
+      },
       "IndexResponse": {
         "required": [
-          "message"
+          "outcome",
+          "skipped",
+          "logFilePath"
         ],
         "type": "object",
         "properties": {
-          "message": {
+          "outcome": {
+            "$ref": "#/components/schemas/IndexOutcome"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexSkippedItem"
+            }
+          },
+          "logFilePath": {
             "type": "string"
+          }
+        }
+      },
+      "IndexSkipKind": {
+        "enum": [
+          "Folder",
+          "File",
+          "Entry"
+        ]
+      },
+      "IndexSkippedItem": {
+        "required": [
+          "path",
+          "kind",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexSkipKind"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "IndexStorageResult": {
+        "required": [
+          "deviceId",
+          "deviceName",
+          "storageType",
+          "outcome",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "storageType": {
+            "$ref": "#/components/schemas/TeensyStorageType"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/IndexOutcome"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexSkippedItem"
+            }
           }
         }
       },

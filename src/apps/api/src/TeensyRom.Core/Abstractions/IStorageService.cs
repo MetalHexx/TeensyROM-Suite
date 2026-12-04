@@ -7,8 +7,14 @@ namespace TeensyRom.Core.Abstractions
 {
     public interface IStorageService
     {
-        Task<bool> CacheAll(CancellationToken ct);
-        Task<bool> Cache(DirectoryPath path, CancellationToken ct);
+        /// <summary>Indexes the whole storage; see <see cref="Cache(DirectoryPath, CancellationToken)"/>.</summary>
+        Task<IndexRunResult> CacheAll(CancellationToken ct);
+        /// <summary>
+        /// Re-reads <paramref name="path"/> and everything below it into the cache and says how the run ended.
+        /// Device failures come back as <see cref="IndexOutcome.Failed"/>, never as exceptions; only cancellation escapes.
+        /// A device held by a transfer answers <see cref="IndexOutcome.Busy"/> with the cache untouched.
+        /// </summary>
+        Task<IndexRunResult> Cache(DirectoryPath path, CancellationToken ct);
         public void ClearCache();
         public void ClearCache(DirectoryPath path);
         public Task<FileItem?> GetFile(FilePath filePath);

@@ -678,6 +678,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Providing a path will index starting at that directory and all subdirectories below it.
         /// <br/>- Providing no path will index the whole storage device.
         /// <br/>- Don't touch your commodore while indexing is in progress.
+        /// <br/>- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.
+        /// <br/>- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.
+        /// <br/>- The body carries the absolute path of the engine log file.
         /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
         /// </remarks>
         /// <returns>OK</returns>
@@ -695,8 +698,10 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Multiple devices will be indexed in parallel, one device type at a time.
         /// <br/>- This could take a few minutes if you have a lot of data.
         /// <br/>- Don't touch your commodores while indexing is in progress.
-        /// <br/>- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.
+        /// <br/>- A device busy with a transfer is not indexed and its storages answer outcome Busy; the other devices are still indexed.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -5520,6 +5525,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Providing a path will index starting at that directory and all subdirectories below it.
         /// <br/>- Providing no path will index the whole storage device.
         /// <br/>- Don't touch your commodore while indexing is in progress.
+        /// <br/>- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.
+        /// <br/>- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.
+        /// <br/>- The body carries the absolute path of the engine log file.
         /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
         /// </remarks>
         /// <returns>OK</returns>
@@ -5588,6 +5596,16 @@ namespace TeensyRom.Cli.Api.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<IndexResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<IndexResponse>("Bad Gateway", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 400)
@@ -5660,8 +5678,10 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Multiple devices will be indexed in parallel, one device type at a time.
         /// <br/>- This could take a few minutes if you have a lot of data.
         /// <br/>- Don't touch your commodores while indexing is in progress.
-        /// <br/>- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.
+        /// <br/>- A device busy with a transfer is not indexed and its storages answer outcome Busy; the other devices are still indexed.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -5723,16 +5743,6 @@ namespace TeensyRom.Cli.Api.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 409)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -9901,9 +9911,13 @@ namespace TeensyRom.Cli.Api.Generated
     public partial class IndexAllResponse
     {
 
-        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.Text.Json.Serialization.JsonPropertyName("storages")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexStorageResult> Storages { get; set; } = new System.Collections.ObjectModel.Collection<IndexStorageResult>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; } = default!;
+        public string LogFilePath { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9938,12 +9952,120 @@ namespace TeensyRom.Cli.Api.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IndexOutcome
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Indexed")]
+        Indexed = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"IndexedWithSkips")]
+        IndexedWithSkips = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Stopped")]
+        Stopped = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Failed")]
+        Failed = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Busy")]
+        Busy = 4,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexResponse
     {
 
-        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        public IndexOutcome Outcome { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("cause")]
+        public string? Cause { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexSkippedItem> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<IndexSkippedItem>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; } = default!;
+        public string LogFilePath { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IndexSkipKind
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Folder")]
+        Folder = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"File")]
+        File = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Entry")]
+        Entry = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexSkippedItem
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("path")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Path { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public IndexSkipKind Kind { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Reason { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexStorageResult
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("storageType")]
+        public TeensyStorageType StorageType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        public IndexOutcome Outcome { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("cause")]
+        public string? Cause { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexSkippedItem> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<IndexSkippedItem>();
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

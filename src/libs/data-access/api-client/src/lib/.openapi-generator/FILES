@@ -82,7 +82,11 @@ models/HardwareVariant.ts
 models/HttpValidationProblemDetails.ts
 models/HttpsCertificateChange.ts
 models/IndexAllResponse.ts
+models/IndexOutcome.ts
 models/IndexResponse.ts
+models/IndexSkipKind.ts
+models/IndexSkippedItem.ts
+models/IndexStorageResult.ts
 models/IndexingStatusDto.ts
 models/KnownMidiControllerDto.ts
 models/LaunchAsidPlayerResponse.ts

@@ -154,63 +154,77 @@ namespace TeensyRom.Core.Storage
             cache.WriteToDisk();
             return DirectoryReadResult.Found(WithoutBannedItems(cacheItem, bans));
         }
-        public async Task<bool> CacheAll(CancellationToken ct)
+        public async Task<IndexRunResult> CacheAll(CancellationToken ct)
         {
             return await Cache(new DirectoryPath(StorageHelper.Remote_Path_Root), ct);
         }
         /// <summary>
-        /// Re-reads <paramref name="path"/> and everything below it into the cache. Returns false, with the
-        /// cache untouched, when a transfer holds the device - the check sits here, immediately before the
-        /// clear, because callers can wait minutes between their own lease check and this call.
+        /// Re-reads <paramref name="path"/> and everything below it into the cache and says how the run ended.
+        /// A device held by a transfer answers <see cref="IndexOutcome.Busy"/> with the cache untouched - the check
+        /// sits here, immediately before the clear, because callers can wait minutes between their own lease check
+        /// and this call. Nothing is saved unless the run indexed. A failure anywhere in the run comes back as
+        /// <see cref="IndexOutcome.Failed"/>; only cancellation escapes.
         /// </summary>
-        public async Task<bool> Cache(DirectoryPath path, CancellationToken ct)
+        public async Task<IndexRunResult> Cache(DirectoryPath path, CancellationToken ct)
         {
             if (transferLease.GetActiveJobId(settings.CartStorage.DeviceId) is { } activeJobId)
             {
                 log.InternalWarning($"Not indexing {path}: the device is busy with transfer job '{activeJobId}'.", settings.CartStorage.DeviceId);
-                return false;
+                return IndexRunOutcomes.Busy();
             }
 
-            if (path.Equals(new DirectoryPath(StorageHelper.Remote_Path_Root)))
+            try
             {
-                ClearCache();
-            }
-            else
-            {
-                ClearCache(path);
-            }
-            log.Internal($"Refreshing cache for {path} and all nested directories.", settings.CartStorage.DeviceId);
-
-            var getDirectoryCommand = new GetDirectoryRecursiveCommand
-            {
-                StorageType = settings.CartStorage.Type,
-                Path = path,
-                Recursive = true,
-				DeviceId = settings.CartStorage.DeviceId,
-                CommunicationPort = _communicationPort
-            };
-
-            var response = await mediator.Send(getDirectoryCommand, ct);
-
-            if (!response.IsSuccess) return false;
-
-            log.Internal($"Enriching music and games.", settings.CartStorage.DeviceId);
-
-            await Task.Run(async () =>
-            {
-                foreach (var directory in response.DirectoryContent)
+                if (path.Equals(new DirectoryPath(StorageHelper.Remote_Path_Root)))
                 {
-                    if (directory is null) continue;
-
-                    await SaveDirectoryToCache(directory);
+                    ClearCache();
                 }
-                cache.EnsureFavorites();
-                cache.EnsurePlaylists();
-                cache.WriteToDisk();
-            });
-            log.Internal($"Indexing completed for {settings.CartStorage.Type} storage.", settings.CartStorage.DeviceId);
+                else
+                {
+                    ClearCache(path);
+                }
+                log.Internal($"Refreshing cache for {path} and all nested directories.", settings.CartStorage.DeviceId);
 
-            return true;
+                var getDirectoryCommand = new GetDirectoryRecursiveCommand
+                {
+                    StorageType = settings.CartStorage.Type,
+                    Path = path,
+                    Recursive = true,
+                    DeviceId = settings.CartStorage.DeviceId,
+                    CommunicationPort = _communicationPort,
+                    SkipLimit = IndexLimits.SkipLimit
+                };
+
+                var response = await mediator.Send(getDirectoryCommand, ct);
+                var run = IndexRunOutcomes.From(response);
+
+                if (!run.IsIndexed) return run;
+
+                log.Internal($"Enriching music and games.", settings.CartStorage.DeviceId);
+
+                await Task.Run(async () =>
+                {
+                    foreach (var directory in response.DirectoryContent)
+                    {
+                        if (directory is null) continue;
+
+                        await SaveDirectoryToCache(directory);
+                    }
+                    cache.EnsureFavorites();
+                    cache.EnsurePlaylists();
+                    cache.WriteToDisk();
+                });
+
+                var skipped = run.Skipped.Count > 0 ? $" with {run.Skipped.Count} items skipped" : string.Empty;
+                log.Internal($"Indexing completed for {settings.CartStorage.Type} storage{skipped}.", settings.CartStorage.DeviceId);
+
+                return run;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.InternalError($"Indexing {path} failed: {ex}", settings.CartStorage.DeviceId);
+                return IndexRunOutcomes.FromException(ex);
+            }
         }
 
         public void ClearCache() => cache.ClearCache();

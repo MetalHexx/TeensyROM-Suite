@@ -1,25 +1,23 @@
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using RadEndpoints;
-using TeensyRom.Api.Endpoints.Common;
+using TeensyRom.Api.Endpoints.Files.Index;
 using TeensyRom.Core.Abstractions;
-using TeensyRom.Core.Device;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Storage;
+using TeensyRom.Core.Logging;
 using TeensyRom.Core.Settings;
+using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Endpoints.Files.IndexAll
 {
-    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler) : RadEndpointWithoutRequest<IndexAllResponse>
+    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpointWithoutRequest<IndexAllResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
-        
+
         public override void Configure()
         {
             Post("/api/files/index/all")
                 .Produces<IndexAllResponse>(StatusCodes.Status200OK)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict)
                 .ProducesProblem(StatusCodes.Status500InternalServerError)
                 .WithName("IndexAll")
                 .WithSummary("Index All")
@@ -30,9 +28,11 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                     "- Multiple devices will be indexed in parallel, one device type at a time.\n" +
                     "- This could take a few minutes if you have a lot of data.\n" +
                     "- Don't touch your commodores while indexing is in progress.\n" +
-                    "- A device busy with a transfer is skipped and the other devices are still indexed; " +
-                    "its id is listed in busyDeviceIds.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. " +
+                    "Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n" +
+                    "- A device busy with a transfer is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n" +
+                    "- The body carries the absolute path of the engine log file.\n" +
+                    "- Answers 404 when no devices are available."
                 );
         }
 
@@ -46,154 +46,92 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 return;
             }
 
-            // Indexing clears a device's cache before it reads, so a transferring device is skipped before CacheAll.
-            var busy = available
-                .Select(d => (Device: d, JobId: lease.GetActiveJobId(d.DeviceId)))
-                .Where(x => x.JobId is not null)
-                .ToList();
-            var devices = available.Where(d => busy.All(b => b.Device.DeviceId != d.DeviceId)).ToList();
+            // Indexing clears a device's cache before it reads, so a transferring device is not indexed at all.
+            var busyDeviceIds = available
+                .Where(d => lease.GetActiveJobId(d.DeviceId) is not null)
+                .Select(d => d.DeviceId)
+                .ToHashSet();
+            var devices = available.Where(d => !busyDeviceIds.Contains(d.DeviceId)).ToList();
+            var results = new Dictionary<(string DeviceId, TeensyStorageType Storage), IndexRunResult>();
 
-            var sdTasks = devices
-                .Where(d => d.Cart.SdStorage.Available)
-                .Select(d =>
-                {
-                    // Must be read before the index starts: CacheAll's synchronous prefix clears the cache inside the call.
-                    var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
-                    return new
-                    {
-                        DeviceId = d.DeviceId,
-                        StorageType = "SD",
-                        Task = IndexStorage(d.SdStorage, d.DeviceId, TeensyStorageType.SD, freeAtStart, ct)
-                    };
-                })
-                .ToList();
-
-            await Task.WhenAll(sdTasks.Select(t => t.Task));
-            foreach (var task in sdTasks.Where(t => t.Task.Result))
+            foreach (var storageType in new[] { TeensyStorageType.SD, TeensyStorageType.USB })
             {
-                var deviceSettings = _settingsProvider.GetOrCreateDeviceSettings(task.DeviceId);
-                deviceSettings = deviceSettings with
-                {
-                    IndexingStatus = deviceSettings.IndexingStatus with
+                var runs = devices
+                    .Where(d => IsAvailable(d, storageType))
+                    .Select(d =>
                     {
-                        SdLastIndexed = DateTime.UtcNow
-                    }
-                };
-                _settingsProvider.SaveDeviceSettings(deviceSettings);
-            }
+                        // Must be read before the index starts: CacheAll's synchronous prefix clears the cache inside the call.
+                        var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
+                        return (Device: d, Task: IndexStorage(d.GetStorage(storageType)!, d.DeviceId, storageType, freeAtStart, ct));
+                    })
+                    .ToList();
 
-            var usbTasks = devices
-                .Where(d => d.Cart.UsbStorage.Available)
-                .Select(d =>
-                {
-                    var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
-                    return new
-                    {
-                        d.DeviceId,
-                        StorageType = "USB",
-                        Task = IndexStorage(d.UsbStorage, d.DeviceId, TeensyStorageType.USB, freeAtStart, ct)
-                    };
-                })
-                .ToList();
+                await Task.WhenAll(runs.Select(r => r.Task));
 
-            await Task.WhenAll(usbTasks.Select(t => t.Task));
-            foreach (var task in usbTasks.Where(t => t.Task.Result))
-            {
-                var deviceSettings = _settingsProvider.GetOrCreateDeviceSettings(task.DeviceId);
-                deviceSettings = deviceSettings with
+                foreach (var (device, task) in runs)
                 {
-                    IndexingStatus = deviceSettings.IndexingStatus with
-                    {
-                        UsbLastIndexed = DateTime.UtcNow
-                    }
-                };
-                _settingsProvider.SaveDeviceSettings(deviceSettings);
-            }
+                    results[(device.DeviceId, storageType)] = task.Result;
 
-            var failed = sdTasks
-                .Where(t => !t.Task.Result)
-                .Concat(usbTasks.Where(t => !t.Task.Result))
-                .Select(t => new
-                {
-                    t.DeviceId,
-                    t.StorageType
-                })
-                .ToList();
-
-            // A device that took a transfer lease while the others were being indexed was refused with its
-            // cache untouched: it is busy, not broken.
-            foreach (var deviceId in failed.Select(f => f.DeviceId).Distinct())
-            {
-                if (lease.GetActiveJobId(deviceId) is { } jobId)
-                {
-                    busy.Add((available.First(d => d.DeviceId == deviceId), jobId));
+                    if (task.Result.IsIndexed) SaveIndexStatus(device.DeviceId, storageType);
                 }
             }
-            var failedItems = failed.Where(f => lease.GetActiveJobId(f.DeviceId) is null).ToList();
-            var busyDeviceIds = busy.Select(b => b.Device.DeviceId).ToArray();
 
-            if (failedItems.Count > 0)
+            var storages = new List<IndexStorageResult>();
+
+            foreach (var device in available)
             {
-                var extensions = failedItems
-                    .GroupBy(f => f.DeviceId!)
-                    .ToDictionary(
-                        g => g.Key,
-                        g => (object)g.Select(x => x.StorageType).ToList()
-                    );
-
-                if (busyDeviceIds.Length > 0)
+                foreach (var storageType in new[] { TeensyStorageType.SD, TeensyStorageType.USB })
                 {
-                    extensions["busyDeviceIds"] = busyDeviceIds;
+                    if (!IsAvailable(device, storageType)) continue;
+
+                    var run = busyDeviceIds.Contains(device.DeviceId) ? IndexRunOutcomes.Busy() : results[(device.DeviceId, storageType)];
+
+                    storages.Add(new IndexStorageResult
+                    {
+                        DeviceId = device.DeviceId,
+                        DeviceName = device.Cart.Name,
+                        StorageType = storageType,
+                        Outcome = run.Outcome,
+                        Cause = run.Cause,
+                        Skipped = [.. run.Skipped.Select(IndexSkippedItem.From)]
+                    });
                 }
-
-                SendProblem(TypedResults.Problem(
-                    title: "Indexing failure.",
-                    statusCode: StatusCodes.Status500InternalServerError,
-                    detail: "Some storage devices had issues indexing.  See error list.",
-                    extensions: extensions!
-                ));
-                return;
             }
 
-            if (busy.Count > 0)
-            {
-                var first = busy[0];
-                var problem = DeviceBusyProblem.Create(
-                    first.Device.DeviceId,
-                    first.Device.Cart.Name,
-                    first.JobId!,
-                    detail: devices.Any(d => busy.All(b => b.Device.DeviceId != d.DeviceId)) ? "The other devices were indexed." : null);
-                problem.ProblemDetails.Extensions["busyDeviceIds"] = busyDeviceIds;
-                SendProblem(problem);
-                return;
-            }
-
-            Response = new();
+            Response = new IndexAllResponse { Storages = storages, LogFilePath = logFiles.CurrentLogFilePath };
             Send();
         }
 
+        private static bool IsAvailable(TeensyRomDevice device, TeensyStorageType storageType) =>
+            storageType is TeensyStorageType.SD ? device.Cart.SdStorage.Available : device.Cart.UsbStorage.Available;
+
         /// <summary>
-        /// Runs one storage's full index and reports whether it succeeded. A thrown failure (a link drop or timeout)
-        /// counts as a failed index so the other storages still finish; cancellation propagates. A failed index has
-        /// already deleted its cache, so its record is cleared as soon as it fails. One refused because the device was
-        /// busy when it started deleted nothing, so its record stays.
+        /// Runs one storage's full index. A run that saved nothing has already deleted its cache, so its record is
+        /// cleared as soon as it ends - including by cancellation. One refused because the device was busy when it
+        /// started deleted nothing, so its record stays.
         /// </summary>
-        private async Task<bool> IndexStorage(IStorageService storage, string deviceId, TeensyStorageType storageType, bool freeAtStart, CancellationToken ct)
+        private async Task<IndexRunResult> IndexStorage(IStorageService storage, string deviceId, TeensyStorageType storageType, bool freeAtStart, CancellationToken ct)
         {
-            var indexed = false;
+            IndexRunResult? run = null;
             try
             {
-                indexed = await storage.CacheAll(ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                indexed = false;
+                run = await storage.CacheAll(ct);
+                return run;
             }
             finally
             {
-                if (!indexed && freeAtStart) reconciler.ClearRecord(deviceId, storageType);
+                if (freeAtStart && run?.Outcome is null or IndexOutcome.Stopped or IndexOutcome.Failed) reconciler.ClearRecord(deviceId, storageType);
             }
-            return indexed;
+        }
+
+        private void SaveIndexStatus(string deviceId, TeensyStorageType storageType)
+        {
+            var deviceSettings = _settingsProvider.GetOrCreateDeviceSettings(deviceId);
+            var status = storageType is TeensyStorageType.SD
+                ? deviceSettings.IndexingStatus with { SdLastIndexed = DateTime.UtcNow }
+                : deviceSettings.IndexingStatus with { UsbLastIndexed = DateTime.UtcNow };
+
+            _settingsProvider.SaveDeviceSettings(deviceSettings with { IndexingStatus = status });
         }
     }
 }
