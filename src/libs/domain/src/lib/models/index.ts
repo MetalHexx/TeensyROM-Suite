@@ -20,6 +20,7 @@ export * from './storage-type.util';
 export * from './storage-directory.model';
 export * from './storage-device-item.model';
 export * from './directory-tree-node.model';
+export * from './index-status-change.model';
 
 // Player models
 export * from './player-status.enum';

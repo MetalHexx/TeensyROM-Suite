@@ -10,7 +10,7 @@ The TeensyROM backend is a **layered .NET 9 Web API** designed to manage physica
 - **Serial Protocol Communication**: Execute low-level serial commands with state management and error recovery
 - **Storage Operations**: Index, search, cache, and manage files on device storage (SD/USB) 
 - **File Launching**: Transfer and launch programs/music/games on Commodore 64 via TeensyROM cartridge
-- **Real-time Streaming**: Push device logs and state changes to frontend via SignalR hubs
+- **Real-time Streaming**: Push device logs, transfer job snapshots, and index status changes to frontend via SignalR hubs
 - **API Surface**: Expose RESTful endpoints via RadEndpoints with auto-generated OpenAPI specs
 
 ### Key Data/Control Flows
@@ -26,7 +26,7 @@ graph TB
     subgraph "TeensyRom.Api"
         API[Program.cs<br/>ASP.NET Core Host]
         ENDPOINTS[RadEndpoints<br/>Files | Player | Serial]
-        HUBS[SignalR Hubs<br/>LogsHub | AudioHub | TransferHub]
+        HUBS[SignalR Hubs<br/>LogsHub | AudioHub | TransferHub | IndexHub]
     end
 
     subgraph "TeensyRom.Core.Device"
@@ -108,7 +108,7 @@ graph TB
 |-----------|---------|-----------|
 | **Program.cs** | Application entry point, DI container setup, middleware pipeline | #file:apps/api/src/TeensyRom.Api/Program.cs |
 | **RadEndpoints** | Thin HTTP handlers that delegate to MediatR or services | #file:apps/api/src/TeensyRom.Api/Endpoints/Files/GetDirectory/GetDirectoryEndpoint.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Serial/FindDevices/FindDevicesEndpoint.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Player/LaunchFile/LaunchFileEndpoint.cs |
-| **SignalR Hubs** | Real-time log stream for the frontend; each listener subscribes its own connection (`Subscribe`/`Unsubscribe`) | #file:apps/api/src/TeensyRom.Api/Endpoints/Serial/Logs/LogsHub.cs |
+| **SignalR Hubs** | Real-time streams for the frontend, one hub per path: `/api/logHub` (`LogsHub`, `Subscribe`/`Unsubscribe`, pushes `LogProduced`), `/api/audioHub` (`AudioHub`, streaming RPC), `/api/transferHub` (`TransferHub`, `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`, pushes `JobSnapshot`), `/api/indexHub` (`IndexHub`, broadcast-only, pushes `IndexStatusChanged`) | #file:apps/api/src/TeensyRom.Api/Endpoints/Serial/Logs/LogsHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Audio/Hub/AudioHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Transfers/Hub/TransferHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Files/Index/Hub/IndexHub.cs |
 | **Startup Extensions** | Service registration and configuration | #file:apps/api/src/TeensyRom.Api/Startup/ServiceStartupExtensions.cs<br/>#file:apps/api/src/TeensyRom.Api/Startup/MediatorStartupExtensions.cs<br/>#file:apps/api/src/TeensyRom.Api/Startup/ApiDocStartupExtensions.cs |
 
 **Endpoint Pattern**: Each endpoint lives in `Endpoints/[Domain]/[Action]/[Action]Endpoint.cs` with explicit RadEndpoints configuration (routes, tags, descriptions) and delegates complex operations to MediatR.
@@ -705,6 +705,16 @@ sequenceDiagram
 - If cache miss: send `GetDirectoryRecursiveCommand`, cache result, return
 - Balances responsiveness with completeness
 
+### Index Record
+
+The per-storage index record is `IndexingStatus.SdLastIndexed` / `UsbLastIndexed`:
+- **Set**: only by a successful whole-storage index (no path, or `/`), from `IndexEndpoint` and `IndexAllEndpoint`. A partial index never sets it.
+- **Cleared**: by `IndexRecordReconciler`, at device build when the storage's cache file is missing, and after a full re-index that fails having started on a free device.
+  - The decision uses the lease state when that storage's index began, so a transfer that takes the device mid-run still clears it.
+  - An index refused because the device was busy at the start clears nothing.
+- **Reported**: `indexExists` is reported from the record. An offline device reports `indexExists: false` when its cache file is missing, though the record is not cleared.
+- **Pushed**: every change is pushed on `/api/indexHub` (see *Index status streaming* under Observability).
+
 ### Read/Write Paths
 
 **Read Path** (Search/GetDirectory):
@@ -764,7 +774,7 @@ All commands flow through MediatR pipeline with serial behaviors.
 | **MediatR** | CQRS mediator pattern | Decouples endpoints from handlers, enables pipeline behaviors |
 | **System.IO.Ports** | Serial port communication | Direct access to COM ports for TeensyROM protocol |
 | **System.Reactive (Rx)** | Reactive programming | Port polling, state transitions, event streams |
-| **SignalR** | WebSocket abstraction | Real-time log/event streaming to frontend |
+| **SignalR** | WebSocket abstraction | Real-time log, transfer, and index-status streaming to frontend |
 | **Microsoft.AspNetCore.OpenApi** | OpenAPI spec generation | Auto-generates docs from endpoint metadata |
 | **Scalar.AspNetCore** | API documentation UI | Modern Swagger alternative with better UX |
 | **System.Text.Json** | JSON serialization | Cache persistence, API responses |
@@ -867,10 +877,10 @@ TeensyRom.Api
 - `External`: Device responses, firmware messages
 - `Success/Warning/Error`: Colored output in UI
 
-**Device Event Streaming**:
-- **DeviceEventStream**: Reactive pipeline subscribing to `DeviceConnectionManager.DeviceStateChanges`
-- Pushes device state transitions (Connected, Busy, Disconnected) to SignalR `DeviceEventHub`
-- Frontend updates device status badges in real-time
+**Index status streaming**:
+- **IndexStatusNotifier**: Diffs `IDeviceSettingsProvider.KnownDevices` and pushes each change as `IndexStatusChanged { deviceId, storageType, indexed }` to SignalR `IndexHub` (`/api/indexHub`)
+- Broadcast-only: the hub has no client methods; the UI's `IndexHubService` and `IndexStatusTracker` are the client side
+- Device state is not pushed
 
 **Performance Metrics**:
 - Command execution times logged by `LoggingBehavior`
@@ -906,7 +916,7 @@ TeensyRom.Api
 ### Frontend Γåö Backend
 
 **HTTP Endpoints**: RESTful API for CRUD operations, endpoint-to-store data flow  
-**SignalR Hubs**: Persistent WebSocket connections for real-time logs/events  
+**SignalR Hubs**: Persistent WebSocket connections for real-time logs, transfer jobs, and index status  
 **OpenAPI Contract**: Generated TypeScript client ensures type safety across boundary  
 
 ### Backend Γåö Hardware
@@ -931,7 +941,7 @@ TeensyRom.Api
 - **CQRS with MediatR**: Commands/queries flow through pipelines with behaviors
 - **Connectivity Ring**: `DeviceConnectionRecord` + the gate (`CommunicationPortBehavior`) + `DeviceRecovery` track and reacquire devices without a state-machine object
 - **Multi-Device Support**: Connection manager orchestrates multiple TeensyROMs concurrently
-- **Real-Time Streaming**: SignalR hubs push logs/events to frontend
+- **Real-Time Streaming**: SignalR hubs push logs, transfer jobs, and index status to frontend
 
 
 ### Future Enhancements

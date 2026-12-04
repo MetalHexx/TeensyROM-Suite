@@ -6,10 +6,11 @@ using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Device;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Storage;
+using TeensyRom.Core.Settings;
 
 namespace TeensyRom.Api.Endpoints.Files.IndexAll
 {
-    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider) : RadEndpointWithoutRequest<IndexAllResponse>
+    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler) : RadEndpointWithoutRequest<IndexAllResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
         
@@ -54,11 +55,16 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
 
             var sdTasks = devices
                 .Where(d => d.Cart.SdStorage.Available)
-                .Select(d => new
+                .Select(d =>
                 {
-                    DeviceId = d.DeviceId,
-                    StorageType = "SD",
-                    Task = d.SdStorage.CacheAll(ct)
+                    // Must be read before the index starts: CacheAll's synchronous prefix clears the cache inside the call.
+                    var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
+                    return new
+                    {
+                        DeviceId = d.DeviceId,
+                        StorageType = "SD",
+                        Task = IndexStorage(d.SdStorage, d.DeviceId, TeensyStorageType.SD, freeAtStart, ct)
+                    };
                 })
                 .ToList();
 
@@ -78,11 +84,15 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
 
             var usbTasks = devices
                 .Where(d => d.Cart.UsbStorage.Available)
-                .Select(d => new
+                .Select(d =>
                 {
-                    d.DeviceId,
-                    StorageType = "USB",
-                    Task = d.UsbStorage.CacheAll(ct)
+                    var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
+                    return new
+                    {
+                        d.DeviceId,
+                        StorageType = "USB",
+                        Task = IndexStorage(d.UsbStorage, d.DeviceId, TeensyStorageType.USB, freeAtStart, ct)
+                    };
                 })
                 .ToList();
 
@@ -160,6 +170,30 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
 
             Response = new();
             Send();
+        }
+
+        /// <summary>
+        /// Runs one storage's full index and reports whether it succeeded. A thrown failure (a link drop or timeout)
+        /// counts as a failed index so the other storages still finish; cancellation propagates. A failed index has
+        /// already deleted its cache, so its record is cleared as soon as it fails. One refused because the device was
+        /// busy when it started deleted nothing, so its record stays.
+        /// </summary>
+        private async Task<bool> IndexStorage(IStorageService storage, string deviceId, TeensyStorageType storageType, bool freeAtStart, CancellationToken ct)
+        {
+            var indexed = false;
+            try
+            {
+                indexed = await storage.CacheAll(ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                indexed = false;
+            }
+            finally
+            {
+                if (!indexed && freeAtStart) reconciler.ClearRecord(deviceId, storageType);
+            }
+            return indexed;
         }
     }
 }

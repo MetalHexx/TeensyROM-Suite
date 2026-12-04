@@ -71,7 +71,7 @@ Three strategies: **lazy** (cache miss → fetch → cache), **full indexing** (
 
 ### SignalR Hubs
 
-`/logHub` for real-time device logs, `/deviceEventHub` for device state changes. Backend pushes via `ILoggingService` and `DeviceEventStream`.
+Four hubs under `/api`: `/api/logHub` (device logs, pushes `LogProduced`), `/api/audioHub` (streaming RPC), `/api/transferHub` (transfer job snapshots, pushes `JobSnapshot`), `/api/indexHub` (index status, pushes `IndexStatusChanged`). Logs are pushed via `ILoggingService`; index status via `IndexStatusNotifier`. Device state is not pushed.
 
 ### Testing
 

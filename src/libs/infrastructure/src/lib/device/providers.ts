@@ -1,6 +1,7 @@
 import {
   DEVICE_SERVICE,
   DEVICE_LOGS_SERVICE,
+  INDEX_HUB_SERVICE,
   DEVICE_STORAGE_SERVICE,
   ALERT_SERVICE,
   API_CONFIG,
@@ -8,6 +9,7 @@ import {
 } from '@teensyrom-nx/domain';
 import { DeviceService } from './device.service';
 import { DeviceLogsService } from './device-logs.service';
+import { IndexHubService } from './index-hub.service';
 import { StorageService } from '../storage/storage.service';
 import { DevicesApiService, Configuration } from '@teensyrom-nx/data-access/api-client';
 
@@ -31,6 +33,12 @@ export const DEVICE_LOGS_SERVICE_PROVIDER = {
   provide: DEVICE_LOGS_SERVICE,
   useClass: DeviceLogsService,
   deps: [ALERT_SERVICE, API_CONFIG],
+};
+
+export const INDEX_HUB_SERVICE_PROVIDER = {
+  provide: INDEX_HUB_SERVICE,
+  useClass: IndexHubService,
+  deps: [API_CONFIG],
 };
 
 export const DEVICE_STORAGE_SERVICE_PROVIDER = {

@@ -103,7 +103,9 @@ public sealed class HelpSurfaceTests
     [InlineData("file", "search", "notice")]
     [InlineData("file", "random", "notice")]
     [InlineData("device", "list", "sdIndexed")]
-    public async Task VerbHelp_DescribesTheIndexNoticeAndTheIndexedFlags(string noun, string verb, string expected)
+    [InlineData("index", "build", "full index")]
+    [InlineData("file", "ls", "full index")]
+    public async Task VerbHelp_DescribesTheIndexNoticeTheIndexedFlagsAndWhatIsAFullIndex(string noun, string verb, string expected)
     {
         using var host = new TestHost();
 

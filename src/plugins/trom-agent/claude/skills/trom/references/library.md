@@ -61,7 +61,7 @@ Offer delete only when `init`'s `capabilities` lists `file delete`. You can't an
 
 ## Search and random
 
-`trom file search "<text>" --json` and `trom file random --json` read only what the engine has cached. When stderr carries an `indexIncomplete` notice, gently remind the user and offer `trom index build --device <name> --storage <sd|usb>` (as a background command, after they agree).
+`trom file search "<text>" --json` and `trom file random --json` read only what the engine has cached. When stderr carries an `indexIncomplete` or `indexPartial` notice, gently remind the user and offer `trom index build --device <name> --storage <sd|usb>` (as a background command, after they agree).
 
 ## Not yet
 

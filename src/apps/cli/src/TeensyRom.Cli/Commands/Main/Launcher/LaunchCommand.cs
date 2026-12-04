@@ -1,7 +1,9 @@
 ﻿using Spectre.Console;
 using Spectre.Console.Cli;
+using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Helpers;
-using TeensyRom.Cli.Settings;
+using TeensyRom.Cli.Services;
+using TeensyRom.Cli.Storage.Entities;
 
 namespace TeensyRom.Cli.Commands.Main.Launcher
 {
@@ -17,9 +19,9 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
         private readonly FileLaunchCommand _fileCommand;
         private readonly PlayerCommand _playerCommand;
         private readonly IndexCommand _indexCommand;
-        private readonly ISettingsService _settingsService;
+        private readonly IDeviceService _devices;
 
-        public LaunchCommand(ITypeResolver resolver, ISettingsService settingsService)
+        public LaunchCommand(ITypeResolver resolver, IDeviceService devices)
         {
             _randomCommand = (resolver.Resolve(typeof(RandomCommand)) as RandomCommand)!;
             _searchCommand = (resolver.Resolve(typeof(SearchCommand)) as SearchCommand)!;
@@ -33,15 +35,16 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
                 throw new Exception("Failed to resolve command dependencies");
             }
 
-            _settingsService = settingsService;
+            _devices = devices;
         }
         public override async Task<int> ExecuteAsync(CommandContext context, LaunchSettings settings)
         {
-            var globalSettings = _settingsService.GetSettings();
+            var device = await CurrentDeviceAsync(_devices);
+            IReadOnlyList<TeensyStorageType> unindexed = device is null ? [] : UnindexedStorages(device);
 
-            if (!globalSettings.HasIndexed) 
+            if (device is not null && unindexed.Count > 0)
             {
-                RadHelper.WriteMenu("Index Missing", "You have not yet indexed the storage on your TeensyROM. Indexing your files is important for search and random launch.  If you avoid indexing your files, only directories you have navigated to and launched files from will be available.");
+                RadHelper.WriteMenu("Index Missing", IndexMissingText(device, unindexed));
                 var shouldIndex = PromptHelper.ChoicePrompt("Index Files", ["Yes", "No"]);
 
                 if(shouldIndex == "Yes")
@@ -96,6 +99,48 @@ namespace TeensyRom.Cli.Commands.Main.Launcher
 
             AnsiConsole.WriteLine();
             return 0;
+        }
+
+        /// <summary>
+        /// The selected device as tr-web reports it now, since the snapshot from startup can predate an index; the
+        /// snapshot when the listing can't be read or no longer holds the device. Null when no device is selected.
+        /// </summary>
+        internal static async Task<DeviceSummary?> CurrentDeviceAsync(IDeviceService devices)
+        {
+            if (devices.SelectedDevice is not { } selected) return null;
+
+            try
+            {
+                var found = await devices.GetDevicesAsync();
+
+                return found.FirstOrDefault(device => device.Id == selected.Id) ?? selected;
+            }
+            catch (TeensyApiException)
+            {
+                return selected;
+            }
+        }
+
+        /// <summary>The storages <paramref name="device"/> has available that tr-web holds no full index of, SD before USB.</summary>
+        internal static IReadOnlyList<TeensyStorageType> UnindexedStorages(DeviceSummary device)
+        {
+            var storages = new List<TeensyStorageType>();
+
+            if (device.SdAvailable && !device.IsIndexed(TeensyStorageType.SD)) storages.Add(TeensyStorageType.SD);
+            if (device.UsbAvailable && !device.IsIndexed(TeensyStorageType.USB)) storages.Add(TeensyStorageType.USB);
+
+            return storages;
+        }
+
+        /// <summary>The Index Missing explanation, naming each of <paramref name="storages"/>.</summary>
+        internal static string IndexMissingText(DeviceSummary device, IReadOnlyList<TeensyStorageType> storages)
+        {
+            var names = storages.Select(storage => storage == TeensyStorageType.USB ? "USB" : "SD").ToList();
+            var named = names.Count == 1
+                ? $"{device.Name}'s {names[0]} storage isn't fully indexed."
+                : $"{device.Name}'s {string.Join(" and ", names)} storages aren't fully indexed.";
+
+            return $"{named} Indexing your files is important for search and random launch. If you avoid indexing your files, only directories you have navigated to and launched files from will be available.";
         }
     }
 }

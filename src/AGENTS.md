@@ -176,6 +176,9 @@ Mock only at infrastructure boundaries — application and features tests should
 ## Real-Time Communication (SignalR)
 
 - Device logs: `/api/logHub` — each listener calls `Subscribe`/`Unsubscribe`; lines arrive as `LogProduced`.
+- Audio: `/api/audioHub` — streaming RPC.
+- Transfers: `/api/transferHub` — `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`; job snapshots arrive as `JobSnapshot`.
+- Index status: `/api/indexHub` — broadcast-only; `IndexStatusChanged { deviceId, storageType, indexed }` arrives on every change. Client side is `IndexHubService` and `IndexStatusTracker`.
 - Infrastructure services own hub lifecycle and reconnection logic.
 
 ## Backend Notes

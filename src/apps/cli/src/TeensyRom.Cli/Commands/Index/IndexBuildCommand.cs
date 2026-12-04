@@ -22,7 +22,7 @@ internal sealed class IndexBuildSettings : DeviceSettings
     public string? Storage { get; set; }
 
     [CommandArgument(0, "[PATH]")]
-    [Description("The directory to index, with everything below it. Use - to read it from stdin.")]
+    [Description("The directory to index, with everything below it. Only no path, or /, is a full index; a folder path refreshes just that folder. Use - to read it from stdin.")]
     public string Path { get; set; } = "/";
 
     [CommandOption("--all")]
@@ -51,6 +51,7 @@ internal sealed record IndexBuildResult(IReadOnlyList<string> Storages, string P
 /// <c>--storage</c> that storage is indexed; without it every storage the device reports as available is, one after the
 /// other. With <c>--all</c> no device is chosen: tr-web indexes every storage on every connected device. tr-web's
 /// indexing progress goes to stderr as it is logged.
+/// Only the root is a full index: a folder path leaves a storage without one, and a notice says so after the results.
 /// </summary>
 internal sealed class IndexBuildCommand(
     ICliOutput output,
@@ -71,20 +72,21 @@ internal sealed class IndexBuildCommand(
         var path = FileCommandOptions.ReadPath(stdin, settings.Path);
         var storages = StoragesToIndex(settings, devices.SelectedDevice);
 
-        await using var progress = await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct);
-
-        foreach (var storageType in storages)
+        await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
         {
-            storage.UseStorage(storageType);
-            await storage.Index(path);
+            foreach (var storageType in storages)
+            {
+                storage.UseStorage(storageType);
+                await storage.Index(path);
+            }
         }
-
-        IndexProgress.MarkIndexed(settingsService);
 
         var names = storages.Select(Name).ToList();
 
         if (Output.Mode == OutputMode.Json) Output.Json(new IndexBuildResult(names, path));
         else Output.Lines(names.Select(name => $"Indexed {name} storage from {path}."));
+
+        await NoticeWhenFolderLeftStorageUnindexedAsync(path, storages, ct);
 
         return 0;
     }
@@ -103,8 +105,6 @@ internal sealed class IndexBuildCommand(
         {
             throw new CliException(CliExitCode.NoDevice, "No TeensyROM is online. Connect one, then run `trom device discover`.");
         }
-
-        IndexProgress.MarkIndexed(settingsService);
 
         if (Output.Mode == OutputMode.Json) Output.Json(new IndexBuildResult(await IndexedStoragesAsync(ct), "/") { AllDevices = true });
         else Output.Lines(["Indexed every storage on every connected TeensyROM."]);

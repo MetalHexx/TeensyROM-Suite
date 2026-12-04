@@ -37,6 +37,9 @@ export * from './audio-stream.contract';
 export * from './transfer.contract';
 export * from './transfer-hub.contract';
 
+// Index hub contracts
+export * from './index-hub.contract';
+
 // Watch folder contracts
 export * from './watch-folder.contract';
 

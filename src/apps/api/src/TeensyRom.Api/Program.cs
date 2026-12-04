@@ -2,6 +2,7 @@ using Microsoft.Extensions.FileProviders;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using TeensyRom.Api.Endpoints.Audio.Hub;
+using TeensyRom.Api.Endpoints.Files.Index.Hub;
 using TeensyRom.Api.Endpoints.Serial.GetLogs;
 using TeensyRom.Api.Endpoints.Transfers.Hub;
 using TeensyRom.Api.Http;
@@ -106,6 +107,7 @@ app.MapRadEndpoints();
 app.MapHub<LogsHub>("/api/logHub");
 app.MapHub<AudioHub>("/api/audioHub");
 app.MapHub<TransferHub>("/api/transferHub");
+app.MapHub<IndexHub>("/api/indexHub");
 
 // SPA fallback routing - must be AFTER all API routes and SignalR hubs
 // This allows Angular to handle client-side routing for unknown routes

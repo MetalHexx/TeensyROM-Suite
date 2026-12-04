@@ -7,7 +7,6 @@ using TeensyRom.Cli.Commands.Common;
 using TeensyRom.Cli.Engine;
 using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.Services;
-using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 
 namespace TeensyRom.Cli.Tests;
@@ -72,20 +71,15 @@ public sealed class IndexBuildTests : IDisposable
 
     private string StdErr => _host.Consoles.StdErr;
 
-    private ISettingsService Settings => _host.Services.BuildServiceProvider().GetRequiredService<ISettingsService>();
-
     private void UseDevice(DeviceSummary device)
     {
         _host.Devices.GetDevicesAsync(Arg.Any<CancellationToken>()).Returns(new[] { device });
         _host.Devices.SelectedDevice.Returns(device);
     }
 
-    private void SetHasIndexed(bool value)
-    {
-        var settings = Settings.GetSettings();
-        settings.HasIndexed = value;
-        Settings.SaveSettings(settings);
-    }
+    private void AfterIndexing(DeviceSummary device) => _host.Devices.FindAsync(false, Arg.Any<CancellationToken>()).Returns(new[] { device });
+
+    private string[] StdErrLines => StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     [Fact]
     public async Task WithoutAStorage_IndexesEveryAvailableStorage_OneAfterTheOther()
@@ -191,26 +185,92 @@ public sealed class IndexBuildTests : IDisposable
     }
 
     [Fact]
-    public async Task WhenIndexingFails_TheStreamStops_AndHasIndexedIsNotSet()
+    public async Task WhenIndexingFails_TheStreamStops()
     {
-        SetHasIndexed(false);
         _storage.Index(Arg.Any<string>()).Returns(Task.FromException(new TeensyApiException("There was an error indexing.")));
 
         var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
 
         exitCode.Should().Be((int)CliExitCode.Failed);
         _followStopped.Should().BeTrue();
-        Settings.GetSettings().HasIndexed.Should().BeFalse();
     }
 
     [Fact]
-    public async Task AfterIndexing_HasIndexedIsSet()
+    public async Task AFolder_OnAStorageStillNotFullyIndexed_NoticesOnStderr_AfterTheResults()
     {
-        SetHasIndexed(false);
+        AfterIndexing(Both);
 
-        await _host.RunAsync("index", "build", "-s", "sd");
+        var exitCode = await _host.RunAsync("index", "build", "/music", "--storage", "sd");
 
-        Settings.GetSettings().HasIndexed.Should().BeTrue();
+        exitCode.Should().Be(0);
+        StdOut.Should().Be("Indexed sd storage from /music.\n");
+        StdErrLines[^1].Should().Be("/music was refreshed, but Alpha's SD storage isn't fully indexed — run `trom index build --device Alpha --storage sd` for a full index.");
+    }
+
+    [Fact]
+    public async Task AFolder_WithNoStorageNamed_NoticesEachStorageStillNotFullyIndexed()
+    {
+        AfterIndexing(Both with { UsbIndexed = true });
+
+        await _host.RunAsync("index", "build", "/music");
+
+        StdErr.Should().Contain("Alpha's SD storage isn't fully indexed").And.NotContain("USB storage isn't fully indexed");
+    }
+
+    [Fact]
+    public async Task AFolder_Json_EndsStderrWithTheIndexPartialNotice_EvenWhenTheLogShowsALateLine()
+    {
+        AfterIndexing(Both);
+        _deviceLog.FollowAsync(Arg.Any<Action<string>>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var onLine = call.Arg<Action<string>>();
+            return Task.FromResult<IAsyncDisposable>(new Stop(() => onLine("=> Indexing completed in 2s")));
+        });
+
+        await _host.RunAsync("index", "build", "/music", "--storage", "sd", "--json");
+
+        JsonDocument.Parse(StdOut).RootElement.GetProperty("path").GetString().Should().Be("/music");
+        StdErr.Should().Contain("Indexing completed in 2s");
+        var notice = JsonDocument.Parse(StdErrLines[^1]).RootElement.GetProperty("notice");
+        notice.EnumerateObject().Select(p => p.Name).Should().Equal("code", "message", "device", "deviceId", "storage", "fix");
+        notice.GetProperty("code").GetString().Should().Be("indexPartial");
+        notice.GetProperty("storage").GetString().Should().Be("sd");
+        notice.GetProperty("fix").GetString().Should().Be("trom index build --device Alpha --storage sd");
+    }
+
+    [Fact]
+    public async Task AFolder_OnAFullyIndexedStorage_SaysNothing()
+    {
+        AfterIndexing(Both with { SdIndexed = true, UsbIndexed = true });
+
+        await _host.RunAsync("index", "build", "/music");
+
+        StdErr.Should().NotContain("isn't fully indexed");
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("")]
+    public async Task TheRoot_IsAFullIndex_SoItSaysNothing(string path)
+    {
+        AfterIndexing(Both);
+
+        var exitCode = await _host.RunAsync(path.Length == 0 ? new[] { "index", "build" } : new[] { "index", "build", path });
+
+        exitCode.Should().Be(0);
+        StdErr.Should().NotContain("isn't fully indexed");
+        await _host.Devices.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task AFolder_WhenTheDevicesCantBeReadAfterwards_SaysNothing_AndStillSucceeds()
+    {
+        _host.Devices.FindAsync(false, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<DeviceSummary>>(new TeensyApiException("tr-web is gone.")));
+
+        var exitCode = await _host.RunAsync("index", "build", "/music", "-s", "sd");
+
+        exitCode.Should().Be(0);
+        StdErr.Should().NotContain("isn't fully indexed");
     }
 
     [Fact]
@@ -250,19 +310,8 @@ public sealed class IndexBuildTests : IDisposable
     }
 
     [Fact]
-    public async Task All_SetsHasIndexed()
-    {
-        SetHasIndexed(false);
-
-        await _host.RunAsync("index", "build", "--all");
-
-        Settings.GetSettings().HasIndexed.Should().BeTrue();
-    }
-
-    [Fact]
     public async Task All_WhenNoDeviceIsConnected_IsNoDevice()
     {
-        SetHasIndexed(false);
         _storage.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new TeensyApiException("No devices found.", 404)));
 
         var exitCode = await _host.RunAsync("index", "build", "--all");
@@ -270,7 +319,6 @@ public sealed class IndexBuildTests : IDisposable
         exitCode.Should().Be((int)CliExitCode.NoDevice);
         StdErr.Should().Contain("No TeensyROM is online. Connect one, then run `trom device discover`.");
         _followStopped.Should().BeTrue();
-        Settings.GetSettings().HasIndexed.Should().BeFalse();
     }
 
     [Fact]

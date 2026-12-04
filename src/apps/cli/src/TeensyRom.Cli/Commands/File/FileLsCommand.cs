@@ -23,7 +23,7 @@ internal sealed class FileLsSettings : StorageSettings
     public bool Full { get; set; }
 
     [CommandOption("--refresh")]
-    [Description("Re-read this folder and every folder below it from the TeensyROM into the index first; can take minutes for a large folder.")]
+    [Description("Re-read this folder and every folder below it from the TeensyROM into the index first; can take minutes for a large folder. Refreshes only the listed folder, which counts as a full index only when it is /.")]
     public bool Refresh { get; set; }
 
     public override ValidationResult Validate()
@@ -76,17 +76,17 @@ internal sealed class FileLsCommand(
 
         if (directories.Count + files.Count == 0) Output.Notice($"{path} is empty.");
 
+        if (settings.Refresh) await NoticeWhenFolderLeftStorageUnindexedAsync(path, [storage.StorageType], ct);
+
         return 0;
     }
 
-    /// <summary>Has tr-web re-index <paramref name="path"/> and everything below it. Only a full index (the root) counts as having indexed.</summary>
+    /// <summary>Has tr-web re-index <paramref name="path"/> and everything below it. Only the root is a full index.</summary>
     private async Task RefreshAsync(string path, CancellationToken ct)
     {
         await using var progress = await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct);
 
         await storage.Index(path);
-
-        if (path == "/") IndexProgress.MarkIndexed(settingsService);
     }
 
     private static Table ToTable(IReadOnlyList<DirectoryItemJson> directories, IReadOnlyList<FileItemJson> files)

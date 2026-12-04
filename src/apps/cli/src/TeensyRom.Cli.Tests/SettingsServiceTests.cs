@@ -43,7 +43,6 @@ public class SettingsServiceTests
         settings.AlwaysPromptStorage.Should().BeFalse();
         settings.StartupFilter.Should().Be(TeensyFilterType.Music);
         settings.EnableDebugLogs.Should().BeTrue();
-        settings.HasIndexed.Should().BeTrue();
         settings.FileTargets.Select(t => t.Type).Should().Equal(TeensyFileType.Sid, TeensyFileType.Prg, TeensyFileType.Hex);
         settings.GetFileTypes(TeensyFilterType.Music).Should().Equal(TeensyFileType.Sid);
         settings.GetFileTypes(TeensyFilterType.All).Should().Equal(TeensyFileType.Sid, TeensyFileType.Prg);
@@ -56,6 +55,6 @@ public class SettingsServiceTests
 
         var saved = JsonConvert.SerializeObject(settings, Formatting.Indented);
 
-        saved.Should().NotContainAny("DefaultComPort", "BannedFiles", "BannedDirectories", "WatchDirectoryLocation");
+        saved.Should().NotContainAny("DefaultComPort", "BannedFiles", "BannedDirectories", "WatchDirectoryLocation", "HasIndexed");
     }
 }

@@ -174,10 +174,14 @@ namespace TeensyRom.Api.Models
                 IsCompatible = device.IsCompatible,
                 HardwareVariant = device.HardwareVariant,
                 IsMinimalFirmware = false,
-                SdStorage = CartStorageDto.FromStorage(new CartStorage(TeensyStorageType.SD, false) { DeviceId = device.ChipId }, indexingStatus?.SdLastIndexed),
-                UsbStorage = CartStorageDto.FromStorage(new CartStorage(TeensyStorageType.USB, false) { DeviceId = device.ChipId }, indexingStatus?.UsbLastIndexed)
+                SdStorage = CartStorageDto.FromStorage(new CartStorage(TeensyStorageType.SD, false) { DeviceId = device.ChipId }, IndexedIfCached(TeensyStorageType.SD, device.ChipId, indexingStatus?.SdLastIndexed)),
+                UsbStorage = CartStorageDto.FromStorage(new CartStorage(TeensyStorageType.USB, false) { DeviceId = device.ChipId }, IndexedIfCached(TeensyStorageType.USB, device.ChipId, indexingStatus?.UsbLastIndexed))
             };
         }
+
+        /// <summary>The recorded index time, or null when the cache file it describes is missing.</summary>
+        private static DateTime? IndexedIfCached(TeensyStorageType storageType, string deviceId, DateTime? lastIndexed) =>
+            StorageHelper.CacheFileExists(storageType, deviceId) ? lastIndexed : null;
     }
 
     /// <summary>

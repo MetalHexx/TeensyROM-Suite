@@ -1,10 +1,9 @@
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Output;
-using TeensyRom.Cli.Settings;
 
 namespace TeensyRom.Cli.Commands.Index;
 
-/// <summary>What <c>index build</c> and <c>file ls --refresh</c> share: showing tr-web's indexing lines on stderr, and remembering that an index ran.</summary>
+/// <summary>What <c>index build</c> and <c>file ls --refresh</c> share: showing tr-web's indexing lines on stderr.</summary>
 internal static class IndexProgress
 {
     /// <summary>
@@ -32,14 +31,6 @@ internal static class IndexProgress
     public static void ShowLine(ICliOutput output, string deviceId, string line)
     {
         if (line.Contains("Indexing", StringComparison.Ordinal)) output.Notice($"{deviceId}: {line}");
-    }
-
-    /// <summary>Records that a full index has run, so the first-run hint to index stops appearing.</summary>
-    public static void MarkIndexed(ISettingsService settingsService)
-    {
-        var saved = settingsService.GetSettings();
-        saved.HasIndexed = true;
-        settingsService.SaveSettings(saved);
     }
 
     private sealed class NoProgress : IAsyncDisposable

@@ -28,7 +28,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const createMockPlayerContext = (): IPlayerContext =>
   ({
     reflectDeviceReset: vi.fn(),
-  }) as unknown as IPlayerContext;
+  } as unknown as IPlayerContext);
 
 const createMockCrtStorage = (): Partial<ICrtStorage> => ({
   clearDevice: vi.fn(),
@@ -117,7 +117,7 @@ describe('DeviceStore - indexStorage state updates', () => {
       await store.indexStorage('device-1', StorageType.Sd);
 
       // Verify state updated
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.sdStorage?.indexExists).toBe(true);
       expect(store.isIndexing()).toBe(false);
     });
@@ -128,13 +128,15 @@ describe('DeviceStore - indexStorage state updates', () => {
       await store.findDevices();
 
       // Mock indexing failure
-      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(throwError(() => new Error('Indexing failed')));
+      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(
+        throwError(() => new Error('Indexing failed'))
+      );
 
       // Trigger indexing
       await store.indexStorage('device-1', StorageType.Sd);
 
       // Verify indexExists still false
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.sdStorage?.indexExists).toBe(false);
       expect(store.isIndexing()).toBe(false);
       expect(store.error()).toBe('Error: Indexing failed');
@@ -198,7 +200,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Usb);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.usbStorage?.indexExists).toBe(true);
       expect(store.isIndexing()).toBe(false);
     });
@@ -208,11 +210,13 @@ describe('DeviceStore - indexStorage state updates', () => {
       mockDeviceService.findDevices = vi.fn().mockReturnValue(of([mockDevice]));
       await store.findDevices();
 
-      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(throwError(() => new Error('USB indexing failed')));
+      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(
+        throwError(() => new Error('USB indexing failed'))
+      );
 
       await store.indexStorage('device-1', StorageType.Usb);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.usbStorage?.indexExists).toBe(false);
       expect(store.isIndexing()).toBe(false);
     });
@@ -229,8 +233,8 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Sd);
 
-      const updatedDevice1 = store.devices().find(d => d.deviceId === 'device-1');
-      const updatedDevice2 = store.devices().find(d => d.deviceId === 'device-2');
+      const updatedDevice1 = store.devices().find((d) => d.deviceId === 'device-1');
+      const updatedDevice2 = store.devices().find((d) => d.deviceId === 'device-2');
 
       expect(updatedDevice1?.sdStorage?.indexExists).toBe(true);
       expect(updatedDevice2?.sdStorage?.indexExists).toBe(false); // Unchanged
@@ -245,13 +249,13 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       // Index SD storage
       await store.indexStorage('device-1', StorageType.Sd);
-      let updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      let updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.sdStorage?.indexExists).toBe(true);
       expect(updatedDevice?.usbStorage?.indexExists).toBe(false);
 
       // Index USB storage
       await store.indexStorage('device-1', StorageType.Usb);
-      updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.sdStorage?.indexExists).toBe(true); // Still true
       expect(updatedDevice?.usbStorage?.indexExists).toBe(true); // Now true
     });
@@ -277,7 +281,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Sd);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
 
       expect(updatedDevice?.name).toBe('Test Device');
       expect(updatedDevice?.fwVersion).toBe('1.2.3');
@@ -307,7 +311,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Sd);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.usbStorage?.indexExists).toBe(true); // Unchanged
       expect(updatedDevice?.sdStorage?.indexExists).toBe(true); // Updated
     });
@@ -334,7 +338,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Usb);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.usbStorage?.indexExists).toBe(true); // Updated
       expect(updatedDevice?.sdStorage?.indexExists).toBe(true); // Unchanged
     });
@@ -352,7 +356,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Sd);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.sdStorage).toBeUndefined();
       expect(store.isIndexing()).toBe(false);
     });
@@ -368,7 +372,7 @@ describe('DeviceStore - indexStorage state updates', () => {
 
       await store.indexStorage('device-1', StorageType.Usb);
 
-      const updatedDevice = store.devices().find(d => d.deviceId === 'device-1');
+      const updatedDevice = store.devices().find((d) => d.deviceId === 'device-1');
       expect(updatedDevice?.usbStorage).toBeUndefined();
       expect(store.isIndexing()).toBe(false);
     });
@@ -381,14 +385,14 @@ describe('DeviceStore - indexStorage state updates', () => {
       await store.findDevices();
 
       let resolveIndex: ((value: void) => void) | undefined;
-      const indexPromise = new Promise<void>(resolve => {
+      const indexPromise = new Promise<void>((resolve) => {
         resolveIndex = resolve;
       });
       (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(indexPromise);
 
       // Start indexing
       const indexingPromise = store.indexStorage('device-1', StorageType.Sd);
-      
+
       // Should be true during indexing
       expect(store.isIndexing()).toBe(true);
 
@@ -407,7 +411,9 @@ describe('DeviceStore - indexStorage state updates', () => {
       mockDeviceService.findDevices = vi.fn().mockReturnValue(of([mockDevice]));
       await store.findDevices();
 
-      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(throwError(() => new Error('Failed')));
+      (mockStorageService.index as ReturnType<typeof vi.fn>).mockReturnValue(
+        throwError(() => new Error('Failed'))
+      );
 
       await store.indexStorage('device-1', StorageType.Sd);
 
@@ -612,7 +618,7 @@ describe('DeviceStore - indexStorageAllStorage', () => {
       await store.findDevices();
 
       let resolveIndexAll: ((value: void) => void) | undefined;
-      const indexAllPromise = new Promise<void>(resolve => {
+      const indexAllPromise = new Promise<void>((resolve) => {
         resolveIndexAll = resolve;
       });
       (mockStorageService.indexAll as ReturnType<typeof vi.fn>).mockReturnValue(indexAllPromise);
@@ -713,9 +719,7 @@ describe('DeviceStore - resetAllDevices and pingAllDevices', () => {
       await store.findDevices();
 
       mockDeviceService.resetDevice = vi.fn((deviceId: string) =>
-        deviceId === 'device-1'
-          ? throwError(() => new Error('Failed to reset device'))
-          : of(void 0)
+        deviceId === 'device-1' ? throwError(() => new Error('Failed to reset device')) : of(void 0)
       );
 
       await expect(store.resetAllDevices()).resolves.toBeUndefined();
@@ -967,7 +971,9 @@ describe('DeviceStore - reconnectDevice', () => {
     mockDeviceService.findDevices = vi.fn().mockReturnValue(of([offline]));
     await store.findDevices();
 
-    mockDeviceService.reconnectDevice = vi.fn().mockReturnValue(throwError(() => new Error('Failed to reconnect device')));
+    mockDeviceService.reconnectDevice = vi
+      .fn()
+      .mockReturnValue(throwError(() => new Error('Failed to reconnect device')));
     mockDeviceService.findDevices = vi.fn().mockReturnValue(of([offline]));
 
     await store.reconnectDevice('device-1');
@@ -984,7 +990,9 @@ describe('DeviceStore - reconnectDevice', () => {
 
     const reconnected = createMockDevice('device-1', { deviceState: DeviceState.Connected });
     mockDeviceService.reconnectDevice = vi.fn().mockReturnValue(of(reconnected));
-    mockDeviceService.findDevices = vi.fn().mockReturnValue(throwError(() => new Error('refresh failed')));
+    mockDeviceService.findDevices = vi
+      .fn()
+      .mockReturnValue(throwError(() => new Error('refresh failed')));
 
     await store.reconnectDevice('device-1');
 
@@ -1069,7 +1077,9 @@ describe('DeviceStore - forgetDevice', () => {
     mockDeviceService.findDevices = vi.fn().mockReturnValue(of([offline]));
     await store.findDevices();
 
-    mockDeviceService.forgetDevice = vi.fn().mockReturnValue(throwError(() => new Error('Failed to forget device')));
+    mockDeviceService.forgetDevice = vi
+      .fn()
+      .mockReturnValue(throwError(() => new Error('Failed to forget device')));
 
     await store.forgetDevice('device-1');
 
@@ -1092,7 +1102,9 @@ describe('DeviceStore - forgetDevice', () => {
     mockDeviceService.findDevices = vi.fn().mockReturnValue(of([offline]));
     await store.findDevices();
 
-    mockDeviceService.forgetDevice = vi.fn().mockReturnValue(throwError(() => new Error('Failed to forget device')));
+    mockDeviceService.forgetDevice = vi
+      .fn()
+      .mockReturnValue(throwError(() => new Error('Failed to forget device')));
 
     await store.forgetDevice('device-1');
 
@@ -1206,5 +1218,131 @@ describe('DeviceStore - renameDevice', () => {
     await store.reconnectDevice('device-1');
 
     expect(store.devices()[0].name).toBe('Living Room');
+  });
+});
+
+describe('DeviceStore - applyIndexStatus and refreshDevices', () => {
+  let store: InstanceType<typeof DeviceStore>;
+  let mockDeviceService: IDeviceService;
+
+  const createMockDevice = (deviceId: string, overrides: Partial<Device> = {}): Device => ({
+    deviceId,
+    comPort: 'COM3',
+    name: `Test Device ${deviceId}`,
+    fwVersion: '1.0.0',
+    machine: DeviceMachine.C64,
+    videoStandard: DeviceVideoStandard.Ntsc,
+    todClockHz: null,
+    hardwareVariant: DeviceHardwareVariant.TeensyRom,
+    isCompatible: true,
+    isConnected: true,
+    deviceState: DeviceState.Connected,
+    isEnabled: true,
+    ipAddress: undefined,
+    tcpPort: undefined,
+    usbStorage: { deviceId, type: StorageType.Usb, available: true, indexExists: false },
+    sdStorage: { deviceId, type: StorageType.Sd, available: true, indexExists: false },
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    mockDeviceService = {
+      findDevices: vi.fn().mockReturnValue(of([])),
+      resetDevice: vi.fn(),
+      pingDevice: vi.fn(),
+      reconnectDevice: vi.fn(),
+      forgetDevice: vi.fn(),
+      renameDevice: vi.fn(),
+      launchAsidPlayer: vi.fn(),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        DeviceStore,
+        { provide: DEVICE_SERVICE, useValue: mockDeviceService },
+        { provide: DEVICE_STORAGE_SERVICE, useValue: {} as IStorageService },
+        { provide: PLAYER_CONTEXT, useValue: createMockPlayerContext() },
+        { provide: CRT_STORAGE, useValue: createMockCrtStorage() },
+      ],
+    });
+
+    store = TestBed.inject(DeviceStore);
+  });
+
+  async function loadDevices(...devices: Device[]): Promise<void> {
+    mockDeviceService.findDevices = vi.fn().mockReturnValue(of(devices));
+    await store.findDevices();
+  }
+
+  describe('applyIndexStatus', () => {
+    it('sets only the matching device and storage', async () => {
+      await loadDevices(createMockDevice('device-1'), createMockDevice('device-2'));
+
+      store.applyIndexStatus({ deviceId: 'device-1', storageType: StorageType.Sd, indexed: true });
+
+      const [first, second] = store.devices();
+      expect(first.sdStorage.indexExists).toBe(true);
+      expect(first.usbStorage.indexExists).toBe(false);
+      expect(second.sdStorage.indexExists).toBe(false);
+      expect(second.usbStorage.indexExists).toBe(false);
+    });
+
+    it('clears indexExists when the index is gone', async () => {
+      await loadDevices(
+        createMockDevice('device-1', {
+          usbStorage: {
+            deviceId: 'device-1',
+            type: StorageType.Usb,
+            available: true,
+            indexExists: true,
+          },
+        })
+      );
+
+      store.applyIndexStatus({
+        deviceId: 'device-1',
+        storageType: StorageType.Usb,
+        indexed: false,
+      });
+
+      expect(store.devices()[0].usbStorage.indexExists).toBe(false);
+    });
+
+    it('ignores an unknown device', async () => {
+      await loadDevices(createMockDevice('device-1'));
+      const before = store.devices();
+
+      store.applyIndexStatus({ deviceId: 'nope', storageType: StorageType.Sd, indexed: true });
+
+      expect(store.devices()).toEqual(before);
+    });
+  });
+
+  describe('refreshDevices', () => {
+    it('merges the latest list, keeping isEnabled for known devices and adding new ones', async () => {
+      await loadDevices(createMockDevice('device-1'), createMockDevice('device-2'));
+      await store.disableDevice('device-1');
+      mockDeviceService.findDevices = vi
+        .fn()
+        .mockReturnValue(of([createMockDevice('device-1'), createMockDevice('device-3')]));
+
+      await store.refreshDevices();
+
+      expect(store.devices().map((d) => [d.deviceId, d.isEnabled])).toEqual([
+        ['device-1', false],
+        ['device-3', true],
+      ]);
+    });
+
+    it('leaves devices and isLoading untouched when the read fails', async () => {
+      await loadDevices(createMockDevice('device-1'));
+      const before = store.devices();
+      mockDeviceService.findDevices = vi.fn().mockReturnValue(throwError(() => new Error('down')));
+
+      await store.refreshDevices();
+
+      expect(store.devices()).toBe(before);
+      expect(store.isLoading()).toBe(false);
+    });
   });
 });

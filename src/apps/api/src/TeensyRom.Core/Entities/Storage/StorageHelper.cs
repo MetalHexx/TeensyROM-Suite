@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using TeensyRom.Core.Common;
 using TeensyRom.Core.Settings;
 using TeensyRom.Core.ValueObjects;
 
@@ -18,6 +19,17 @@ namespace TeensyRom.Core.Entities.Storage
         public const string Firmware_Path = "/firmware/";
         public const string Playlist_File_Name = "playlist.json";
         public const string Temp_Path = @"Temp";
+        /// <summary>The on-disk cache file for one storage of one device.</summary>
+        public static string GetCacheFilePath(TeensyStorageType storageType, string deviceId)
+        {
+            var prefix = storageType == TeensyStorageType.SD ? Sd_Cache_File_Name : Usb_Cache_File_Name;
+            return Path.Combine(TeensyRomHome.ApiPath, Cache_File_Relative_Path, $"{prefix}{deviceId}{Cache_File_Extension}");
+        }
+
+        /// <summary>Whether the on-disk cache file for one storage of one device exists. A recorded index time means nothing without it.</summary>
+        public static bool CacheFileExists(TeensyStorageType storageType, string deviceId) =>
+            File.Exists(GetCacheFilePath(storageType, deviceId));
+
         public static readonly ImmutableList<TeensyTarget> FileTargets =
         [
             new(TeensyFileType.Sid, TeensyFilterType.Music, "SID", ".sid"),

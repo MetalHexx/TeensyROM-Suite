@@ -1,4 +1,5 @@
 using Spectre.Console.Cli;
+using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Engine;
 using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.Output;
@@ -95,17 +96,21 @@ internal abstract class DeviceCommand<T>(
     {
         if (devices.SelectedDevice is not { } device || device.IsIndexed(storage.StorageType)) return;
 
-        var storageName = storage.StorageType == TeensyStorageType.USB ? "usb" : "sd";
-        var deviceArgument = device.Name.Any(char.IsWhiteSpace) ? $"\"{device.Name}\"" : device.Name;
-        var fix = $"trom index build --device {deviceArgument} --storage {storageName}";
+        Output.Notice(IndexNotices.Incomplete(device, storage.StorageType));
+    }
 
-        Output.Notice(new CliNotice(
-            "indexIncomplete",
-            $"{device.Name}'s {storageName.ToUpperInvariant()} storage hasn't been fully indexed, so results may be incomplete — run `{fix}`.",
-            device.Name,
-            device.Id,
-            storageName,
-            fix));
+    /// <summary>
+    /// Warns, after a folder was indexed, when tr-web still holds no full index of a storage just indexed. Says nothing
+    /// for a root path or an unreadable listing (see <see cref="IndexNotices.ReadAfterFolderIndexAsync"/>).
+    /// </summary>
+    protected async Task NoticeWhenFolderLeftStorageUnindexedAsync(string path, IReadOnlyList<TeensyStorageType> storages, CancellationToken ct)
+    {
+        if (await IndexNotices.ReadAfterFolderIndexAsync(devices, path, ct) is not { } current) return;
+
+        foreach (var storageType in storages.Where(storageType => !current.IsIndexed(storageType)))
+        {
+            Output.Notice(IndexNotices.Partial(current, storageType, path));
+        }
     }
 
     private TeensyStorageType ChooseStorage(StorageSettings settings) =>

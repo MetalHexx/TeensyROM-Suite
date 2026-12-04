@@ -2,6 +2,7 @@ using TeensyRom.Core.Entities.Serial;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Serial.Recovery;
 using TeensyRom.Core.Serial.Routines;
+using TeensyRom.Core.Settings;
 
 namespace TeensyRom.Core.Device.Tests.Integration;
 
@@ -63,7 +64,7 @@ public class CartFinderIntegrationTests
         _interrogator.ProbeStorage(Arg.Any<ICommunicationPort>(), Arg.Any<TeensyStorageType>()).Returns(StoragePresence.Present);
         _storageFactory.Create(Arg.Any<CartStorage>(), Arg.Any<ICommunicationPort>()).Returns(Substitute.For<IStorageService>());
 
-        var finder = new CartFinder(_log, _storageFactory, _interrogator, _recovery, strategies, _settingsProvider, new ConnectionOptions());
+        var finder = new CartFinder(_log, _storageFactory, _interrogator, _recovery, strategies, _settingsProvider, Substitute.For<IIndexRecordReconciler>(), new ConnectionOptions());
 
         var result = await finder.FindDevices(CancellationToken.None);
 

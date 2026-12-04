@@ -170,7 +170,7 @@ All domain contracts are located in the shared `contracts/` folder for universal
 ### ✅ Completed Features
 
 - **Device Management**: Full discovery, connection, disconnection, and real-time status monitoring
-- **SignalR Integration**: Real-time device logs and events with proper connection management
+- **SignalR Integration**: Real-time device logs and index status with proper connection management
 - **OpenAPI Client**: Complete TypeScript client generation with post-processing pipeline
 - **Application Shell**: Navigation, layout, header with integrated device state and busy dialogs
 - **Clean Architecture**: Proper separation of concerns with dependency inversion
@@ -219,7 +219,7 @@ libs/
 │       │   └── index.ts                        # [file] Models barrel export
 │       └── contracts/                          # [folder] Shared domain contracts (universal access)
 │           ├── device.contract.ts              # [file] IDeviceService + DEVICE_SERVICE token
-│           ├── device-events.contract.ts       # [file] IDeviceEventsService + DEVICE_EVENTS_SERVICE token
+│           ├── index-hub.contract.ts           # [file] IIndexHubService + INDEX_HUB_SERVICE token
 │           ├── device-logs.contract.ts         # [file] IDeviceLogsService + DEVICE_LOGS_SERVICE token
 │           ├── storage.contract.ts             # [file] IStorageService + STORAGE_SERVICE token
 │           ├── device-storage.token.ts         # [file] DEVICE_STORAGE_SERVICE token
@@ -265,7 +265,7 @@ libs/
 │       │   ├── device.service.ts               # [file] DeviceService implementing IDeviceService
 │       │   ├── device.mapper.ts                # [file] API DTO ↔ Domain model mapping
 │       │   ├── device-logs.service.ts          # [file] SignalR device logs service
-│       │   ├── device-events.service.ts        # [file] SignalR device events service
+│       │   ├── index-hub.service.ts            # [file] SignalR index status service
 │       │   ├── providers.ts                    # [file] DI providers for device services
 │       │   └── *.spec.ts                       # [files] Infrastructure service tests
 │       └── storage/                            # [folder] Storage infrastructure services
