@@ -31,6 +31,7 @@ namespace TeensyRom.Core.Serial.Commands.Behaviors
                 {
                     IsSuccess = false,
                     IsBusy = true,
+                    FailureKind = CommandFailureKind.Busy,
                     Error = ex.Message
                 };
             }
@@ -40,6 +41,7 @@ namespace TeensyRom.Core.Serial.Commands.Behaviors
                 return new TResponse
                 {
                     IsSuccess = false,
+                    FailureKind = CommandFailureKind.Link,
                     Error = ex.Message
                 };
             }
@@ -51,6 +53,7 @@ namespace TeensyRom.Core.Serial.Commands.Behaviors
                 return new TResponse
                 {
                     IsSuccess = false,
+                    FailureKind = ex is TimeoutException ? CommandFailureKind.Timeout : CommandFailureKind.Unexpected,
                     Error = message
                 };
             }
