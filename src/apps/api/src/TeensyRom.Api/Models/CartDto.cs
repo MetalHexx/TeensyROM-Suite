@@ -181,7 +181,7 @@ namespace TeensyRom.Api.Models
 
         /// <summary>The recorded index time, or null when the cache file it describes is missing.</summary>
         private static DateTime? IndexedIfCached(TeensyStorageType storageType, string deviceId, DateTime? lastIndexed) =>
-            File.Exists(StorageHelper.GetCacheFilePath(storageType, deviceId)) ? lastIndexed : null;
+            StorageHelper.CacheFileExists(storageType, deviceId) ? lastIndexed : null;
     }
 
     /// <summary>

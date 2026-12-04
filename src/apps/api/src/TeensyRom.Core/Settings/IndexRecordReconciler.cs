@@ -33,7 +33,7 @@ namespace TeensyRom.Core.Settings
                 foreach (var storage in storages.Distinct())
                 {
                     if (LastIndexed(updated.IndexingStatus, storage) is null) continue;
-                    if (requireMissingCache && File.Exists(StorageHelper.GetCacheFilePath(storage, deviceId))) continue;
+                    if (requireMissingCache && StorageHelper.CacheFileExists(storage, deviceId)) continue;
 
                     updated = updated with { IndexingStatus = WithoutLastIndexed(updated.IndexingStatus, storage) };
                     cleared.Add(storage);

@@ -35,5 +35,28 @@ namespace TeensyRom.Core.Storage.Tests
                 File.Delete(expected);
             }
         }
+
+        [Theory]
+        [InlineData(TeensyStorageType.SD)]
+        [InlineData(TeensyStorageType.USB)]
+        public void CacheFileExists_FollowsTheFileAtTheCachePath(TeensyStorageType type)
+        {
+            var path = StorageHelper.GetCacheFilePath(type, DeviceId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.Delete(path);
+
+            try
+            {
+                StorageHelper.CacheFileExists(type, DeviceId).Should().BeFalse();
+
+                File.WriteAllText(path, "{}");
+
+                StorageHelper.CacheFileExists(type, DeviceId).Should().BeTrue();
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
     }
 }

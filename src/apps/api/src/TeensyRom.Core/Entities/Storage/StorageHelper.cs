@@ -26,6 +26,10 @@ namespace TeensyRom.Core.Entities.Storage
             return Path.Combine(TeensyRomHome.ApiPath, Cache_File_Relative_Path, $"{prefix}{deviceId}{Cache_File_Extension}");
         }
 
+        /// <summary>Whether the on-disk cache file for one storage of one device exists. A recorded index time means nothing without it.</summary>
+        public static bool CacheFileExists(TeensyStorageType storageType, string deviceId) =>
+            File.Exists(GetCacheFilePath(storageType, deviceId));
+
         public static readonly ImmutableList<TeensyTarget> FileTargets =
         [
             new(TeensyFileType.Sid, TeensyFilterType.Music, "SID", ".sid"),
