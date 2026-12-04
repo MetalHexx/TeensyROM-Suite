@@ -84,6 +84,27 @@ public class CliOutputTests
     }
 
     [Fact]
+    public void Report_GoesToStderrRaw_WithoutReadingMarkup()
+    {
+        Output().Report(["[bold]one[/]", "two"]);
+
+        _consoles.StdOut.Should().BeEmpty();
+        _consoles.StdErr.Replace("\r\n", "\n").Should().Be("[bold]one[/]\ntwo\n");
+    }
+
+    [Fact]
+    public void Report_WhileTheMenuRuns_GoesToTheMenusScreen()
+    {
+        var output = Output(outIsTerminal: true, errIsTerminal: true);
+        output.SetRunMode(CliRunMode.Tui);
+
+        output.Report(["one"]);
+
+        _consoles.StdOut.Should().Contain("one");
+        _consoles.StdErr.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Fields_WhenRedirected_AreLabelValueLines()
     {
         Output(outIsTerminal: false).Fields([("Status", "running"), ("Address", "localhost:10213")]);

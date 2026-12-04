@@ -73,6 +73,13 @@ internal sealed class CliOutput(CliConsoles consoles) : ICliOutput
         else WriteRaw(console, message);
     }
 
+    public void Report(IEnumerable<string> lines)
+    {
+        var (console, _) = Messages;
+
+        foreach (var line in lines) WriteRaw(console, line);
+    }
+
     public void Notice(CliNotice notice)
     {
         Notice(notice.Message);
@@ -104,5 +111,5 @@ internal sealed record CliErrorDocument(CliErrorBody Error)
 
 internal sealed record CliErrorBody(CliExitCode Code, int ExitCode, string Message, ErrorDetails? Details = null);
 
-/// <summary>The JSON notice object written to stderr under <c>--json</c>: <c>{ "notice": { "code", "message", "device", "deviceId", "storage", "fix" } }</c>; the keys a notice has no value for are left out.</summary>
+/// <summary>The JSON notice object written to stderr under <c>--json</c>: <c>{ "notice": { "code", "message", "device", "deviceId", "storage", "fix", "storages", "logFile" } }</c>; the keys a notice has no value for are left out.</summary>
 internal sealed record CliNoticeDocument(CliNotice Notice);

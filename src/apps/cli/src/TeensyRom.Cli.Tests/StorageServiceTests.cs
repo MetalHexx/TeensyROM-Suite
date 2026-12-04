@@ -1,6 +1,8 @@
 using NSubstitute;
+using System.Net;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Logging;
 using TeensyRom.Cli.Settings;
@@ -26,6 +28,8 @@ public class StorageServiceTests
     {
         _devices.RequireDeviceId().Returns(DeviceId);
         _settings.GetSettings().Returns(_ => new TeensySettings { StorageType = TeensyStorageType.SD });
+        _api.IndexAsync(Arg.Any<string>(), Arg.Any<ApiStorageType>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new IndexResponse());
+        _api.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(new IndexAllResponse());
         _sut = new StorageService(_api, _devices, _settings, _alert);
     }
 
@@ -298,6 +302,66 @@ public class StorageServiceTests
         await _sut.Index(path);
 
         await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.SD, null, Arg.Any<CancellationToken>());
+    }
+
+    private StorageService OverTheRealClient(HttpStatusCode status, string body)
+    {
+        _devices.SelectedDevice.Returns(new DeviceSummary(DeviceId, "Alpha", true, "USB COM3", "Connected", SdAvailable: true));
+
+        return new StorageService(ClientAnswering(status, body), _devices, _settings, _alert);
+    }
+
+    private const string SkippedBody = """
+        {"outcome":"IndexedWithSkips","cause":null,"skipped":[{"path":"/Games/Bad","kind":"Folder","reason":"could not be read"},{"path":"/a.prg","kind":"File","reason":"bad"}],"logFilePath":"/var/log/engine.log"}
+        """;
+
+    [Fact]
+    public async Task Index_Maps200Answer_WithTheSelectedDeviceAndStorage()
+    {
+        var report = await OverTheRealClient(HttpStatusCode.OK, SkippedBody).Index("/");
+
+        report.LogFile.Should().Be("/var/log/engine.log");
+        var row = report.Storages.Should().ContainSingle().Subject;
+        (row.DeviceId, row.DeviceName, row.Storage, row.Outcome).Should().Be((DeviceId, "Alpha", TeensyStorageType.SD, IndexOutcome.IndexedWithSkips));
+        row.Skipped.Should().Equal(new IndexSkippedEntry("/Games/Bad", IndexSkipKind.Folder, "could not be read"), new IndexSkippedEntry("/a.prg", IndexSkipKind.File, "bad"));
+    }
+
+    [Fact]
+    public async Task Index_Maps502Answer_AsAReportRatherThanAnException()
+    {
+        var body = """{"outcome":"Stopped","cause":"Too many items could not be read.","skipped":[{"path":"/x","kind":"Entry","reason":"odd"}],"logFilePath":""}""";
+
+        var report = await OverTheRealClient(HttpStatusCode.BadGateway, body).Index("/music");
+
+        report.LogFile.Should().BeNull();
+        var row = report.Storages.Single();
+        row.Outcome.Should().Be(IndexOutcome.Stopped);
+        row.Cause.Should().Be("Too many items could not be read.");
+        row.IsIndexed.Should().BeFalse();
+        row.Skipped.Single().Kind.Should().Be(IndexSkipKind.Entry);
+    }
+
+    [Fact]
+    public async Task Index_WhenTheDeviceIsBusy_StillThrows()
+    {
+        var body = """{"code":"deviceBusyWithTransfer","title":"Alpha is busy with a transfer."}""";
+
+        var act = () => OverTheRealClient(HttpStatusCode.Conflict, body).Index("/");
+
+        (await act.Should().ThrowAsync<TeensyApiException>()).Which.IsDeviceBusy.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task IndexAllAsync_MapsEveryRow_WithItsDeviceAndStorage()
+    {
+        var body = """{"storages":[{"deviceId":"a-1","deviceName":"Alpha","storageType":"SD","outcome":"Indexed","cause":null,"skipped":[]},{"deviceId":"b-2","deviceName":"Beta","storageType":"USB","outcome":"Failed","cause":"Read failed.","skipped":[]}],"logFilePath":"engine.log"}""";
+
+        var report = await OverTheRealClient(HttpStatusCode.OK, body).IndexAllAsync();
+
+        report.LogFile.Should().Be("engine.log");
+        report.Storages.Select(row => (row.DeviceName, row.Storage, row.Outcome, row.Cause)).Should().Equal(
+            ("Alpha", TeensyStorageType.SD, IndexOutcome.Indexed, null),
+            ("Beta", TeensyStorageType.USB, IndexOutcome.Failed, "Read failed."));
     }
 
     [Fact]

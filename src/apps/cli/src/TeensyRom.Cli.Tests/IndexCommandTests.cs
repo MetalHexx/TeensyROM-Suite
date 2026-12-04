@@ -3,9 +3,12 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using Spectre.Console.Testing;
 using TeensyRom.Cli.Api;
+using TeensyRom.Cli.Api.Generated;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Commands.Main;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Settings;
+using static TeensyRom.Cli.Tests.IndexTestReports;
 
 namespace TeensyRom.Cli.Tests;
 
@@ -29,6 +32,7 @@ public sealed class IndexCommandTests : IDisposable
         _console.Input.PushKey(ConsoleKey.Enter);
 
         _settings.GetSettings().Returns(_ => new TeensySettings());
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(RunOf(Row()));
         _deviceLog.FollowAsync(Arg.Any<Action<string>>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             _events.Add("follow");
@@ -44,12 +48,12 @@ public sealed class IndexCommandTests : IDisposable
             .ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "index", null), new IndexSettings { StorageDevice = "sd", Path = path });
 
     private void IndexingLogs(params string[] lines) =>
-        _storage.Index(Arg.Any<string>()).Returns(_ =>
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _events.Add("index");
             foreach (var line in lines) _onLine(line);
             _events.Add(_console.Output.Contains("Indexing completed") ? "completed line already shown" : "completed line not shown");
-            return Task.CompletedTask;
+            return RunOf(Row());
         });
 
     [Fact]
@@ -68,7 +72,7 @@ public sealed class IndexCommandTests : IDisposable
     [Fact]
     public async Task Execute_WhenIndexingFails_StillStopsTheStream()
     {
-        _storage.Index(Arg.Any<string>()).Returns(_ => Task.FromException(new TeensyApiException("There was an error indexing.")));
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromException<IndexRunReport>(new TeensyApiException("There was an error indexing.")));
 
         var run = () => Run();
 
@@ -86,7 +90,35 @@ public sealed class IndexCommandTests : IDisposable
 
         result.Should().Be(0);
         _console.Output.Should().Contain("without showing its progress").And.Contain("tr-web's log stream is unavailable.");
-        await _storage.Received(1).Index("/music");
+        await _storage.Received(1).Index("/music", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_OfAStorageWithSkips_ShowsTheAccount_WithControlCharactersAndBracketsPrintedAsText()
+    {
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RunOf(Row(outcome: IndexOutcome.IndexedWithSkips, skipped: [FolderSkip("/[31m[bold]Games")])));
+
+        var result = await Run("/");
+
+        result.Should().Be(0);
+        _console.Output.Should().Contain("Indexed sd storage from /. 1 item was skipped:")
+            .And.Contain("Folder  /\\x1B[31m[bold]Games — could not be read · contents not indexed")
+            .And.Contain(IndexSummary.SkippedHint).And.Contain($"Logs: {LogFile}").And.NotContain("");
+    }
+
+    [Fact]
+    public async Task Execute_OfAStorageThatWasNotIndexed_WritesTheError_AndReturnsOne()
+    {
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RunOf(Row(outcome: IndexOutcome.Stopped, cause: "Too many items could not be read.", skipped: [FolderSkip("/a")])));
+
+        var result = await Run("/");
+
+        result.Should().Be(1);
+        _console.Output.Should().Contain("Stopped indexing sd storage after 1 skipped item.")
+            .And.Contain("SD storage was not indexed: Too many items could not be read.");
+        _events.Should().Equal("follow", "stop");
     }
 
     private static DeviceSummary Device(bool sdIndexed) => new("a-1", "Alpha", true, "USB COM3", "Connected", SdAvailable: true, SdIndexed: sdIndexed);
