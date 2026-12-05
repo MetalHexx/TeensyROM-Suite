@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { firstValueFrom } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import {
   FilesApiService,
@@ -12,6 +13,7 @@ import {
   FileItemType as ApiFileItemType,
   NullableOfTeensyFilterType,
   ResponseError,
+  FetchError,
 } from '@teensyrom-nx/data-access/api-client';
 import { StorageService } from './storage.service';
 import {
@@ -23,6 +25,8 @@ import {
   ALERT_SERVICE,
   IAlertService,
   DeviceBusyError,
+  IndexOutcome,
+  IndexSkipKind,
   API_CONFIG,
   IApiConfig,
 } from '@teensyrom-nx/domain';
@@ -1357,74 +1361,6 @@ describe('StorageService', () => {
       });
     });
 
-    describe('index error handling with alerts', () => {
-      it('should display friendly message when index fails', async () => {
-        const error = new Error('Index operation failed');
-        mockFilesApiService.index.mockRejectedValue(error);
-
-        await expect(
-          new Promise((resolve, reject) => {
-            service.index('device-1', StorageType.Sd).subscribe({
-              next: resolve,
-              error: reject,
-            });
-          })
-        ).rejects.toThrow();
-
-        expect(mockAlertService.error).toHaveBeenCalledWith('Failed to index storage');
-      });
-
-      it('should use friendly message regardless of error structure for index', async () => {
-        const error = {};
-        mockFilesApiService.index.mockRejectedValue(error);
-
-        await expect(
-          new Promise((resolve, reject) => {
-            service.index('device-1', StorageType.Sd).subscribe({
-              next: resolve,
-              error: reject,
-            });
-          })
-        ).rejects.toThrow();
-
-        expect(mockAlertService.error).toHaveBeenCalledWith('Failed to index storage');
-      });
-    });
-
-    describe('indexAll error handling with alerts', () => {
-      it('should display friendly message when indexAll fails', async () => {
-        const error = new Error('Global index failed');
-        mockFilesApiService.indexAll.mockRejectedValue(error);
-
-        await expect(
-          new Promise((resolve, reject) => {
-            service.indexAll().subscribe({
-              next: resolve,
-              error: reject,
-            });
-          })
-        ).rejects.toThrow();
-
-        expect(mockAlertService.error).toHaveBeenCalledWith('Failed to index all storage');
-      });
-
-      it('should use friendly message regardless of error structure for indexAll', async () => {
-        const error = { error: { message: null } };
-        mockFilesApiService.indexAll.mockRejectedValue(error);
-
-        await expect(
-          new Promise((resolve, reject) => {
-            service.indexAll().subscribe({
-              next: resolve,
-              error: reject,
-            });
-          })
-        ).rejects.toThrow();
-
-        expect(mockAlertService.error).toHaveBeenCalledWith('Failed to index all storage');
-      });
-    });
-
     describe('Alert service called exactly once', () => {
       it('should call alert service once per getDirectory error', async () => {
         mockFilesApiService.getDirectory.mockRejectedValue(new Error('Test'));
@@ -1579,5 +1515,157 @@ describe('StorageService - device busy', () => {
       )
     ).rejects.toBeInstanceOf(DeviceBusyError);
     logSpy.mockRestore();
+  });
+});
+
+describe('StorageService - index reports', () => {
+  let service: StorageService;
+  let mockApi: { index: ReturnType<typeof vi.fn>; indexAll: ReturnType<typeof vi.fn> };
+  let alert: {
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+    success: ReturnType<typeof vi.fn>;
+  };
+
+  const runIndex = () =>
+    firstValueFrom(service.index('device-1', StorageType.Usb, '/games'));
+  const runIndexAll = () => firstValueFrom(service.indexAll());
+  const jsonError = (status: number, body: unknown, contentType = 'application/json') =>
+    new ResponseError(
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': contentType } }),
+      'Response returned an error code'
+    );
+
+  beforeEach(() => {
+    mockApi = { index: vi.fn(), indexAll: vi.fn() };
+    alert = { error: vi.fn(), warning: vi.fn(), success: vi.fn() };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        StorageService,
+        { provide: FilesApiService, useValue: mockApi },
+        { provide: ALERT_SERVICE, useValue: alert },
+        { provide: API_CONFIG, useValue: createMockApiConfig() },
+      ],
+    });
+    service = TestBed.inject(StorageService);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('maps a 200 to a one-row report taking the device and storage from the call', async () => {
+    mockApi.index.mockResolvedValue({
+      outcome: 'IndexedWithSkips',
+      cause: null,
+      skipped: [{ path: '/games/bad', kind: 'Folder', reason: 'unreadable' }],
+      logFilePath: 'C:/logs/index.log',
+    });
+
+    const report = await runIndex();
+
+    expect(mockApi.index).toHaveBeenCalledWith({
+      deviceId: 'device-1',
+      storageType: TeensyStorageType.Usb,
+      startingPath: '/games',
+    });
+    expect(report).toEqual({
+      storages: [
+        {
+          deviceId: 'device-1',
+          deviceName: '',
+          storageType: StorageType.Usb,
+          outcome: IndexOutcome.IndexedWithSkips,
+          cause: null,
+          skipped: [{ path: '/games/bad', kind: IndexSkipKind.Folder, reason: 'unreadable' }],
+        },
+      ],
+      logFilePath: 'C:/logs/index.log',
+    });
+  });
+
+  it('emits the typed 502 body as a report without raising an alert', async () => {
+    mockApi.index.mockRejectedValue(
+      jsonError(502, {
+        outcome: 'Stopped',
+        cause: 'The device stopped answering.',
+        skipped: [],
+        logFilePath: 'C:/logs/index.log',
+      })
+    );
+
+    const report = await runIndex();
+
+    expect(report.storages[0]).toMatchObject({
+      outcome: IndexOutcome.Stopped,
+      cause: 'The device stopped answering.',
+      storageType: StorageType.Usb,
+    });
+    expect(report.logFilePath).toBe('C:/logs/index.log');
+    expect(alert.error).not.toHaveBeenCalled();
+  });
+
+  it('warns and throws DeviceBusyError on a 409 busy refusal, with no error alert', async () => {
+    mockApi.index.mockRejectedValue(busyResponseError());
+
+    await expect(runIndex()).rejects.toBeInstanceOf(DeviceBusyError);
+
+    expect(alert.warning).toHaveBeenCalledWith('Alpha is busy with a transfer.');
+    expect(alert.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a request that never gets an answer', () => new FetchError(new TypeError('Failed to fetch'), 'The request failed and the interceptors did not return an alternative response')],
+    ['a non-JSON non-2xx response', () => new ResponseError(new Response('<html/>', { status: 500, headers: { 'content-type': 'text/html' } }), 'Response returned an error code')],
+  ])('fails with a message fit for the user for %s', async (_name, makeError) => {
+    mockApi.index.mockRejectedValue(makeError());
+    mockApi.indexAll.mockRejectedValue(makeError());
+
+    await expect(runIndex()).rejects.toThrow('Could not reach Trom API to index storage.');
+    await expect(runIndexAll()).rejects.toThrow('Could not reach Trom API to index storage.');
+    expect(alert.error).not.toHaveBeenCalled();
+  });
+
+  it('fails with the problem title when the engine sends one', async () => {
+    mockApi.index.mockRejectedValue(
+      jsonError(500, { title: 'Index store is unavailable.' }, 'application/problem+json')
+    );
+
+    await expect(runIndex()).rejects.toThrow('Index store is unavailable.');
+    expect(alert.error).not.toHaveBeenCalled();
+  });
+
+  it('maps Index All to a row per storage', async () => {
+    mockApi.indexAll.mockResolvedValue({
+      storages: [
+        {
+          deviceId: 'device-1',
+          deviceName: 'Alpha',
+          storageType: TeensyStorageType.Sd,
+          outcome: 'Indexed',
+          cause: null,
+          skipped: [],
+        },
+        {
+          deviceId: 'device-1',
+          deviceName: 'Alpha',
+          storageType: TeensyStorageType.Usb,
+          outcome: 'Failed',
+          cause: 'Read error',
+          skipped: [],
+        },
+      ],
+      logFilePath: 'C:/logs/index-all.log',
+    });
+
+    const report = await runIndexAll();
+
+    expect(report.logFilePath).toBe('C:/logs/index-all.log');
+    expect(report.storages.map((r) => [r.deviceName, r.storageType, r.outcome, r.cause])).toEqual([
+      ['Alpha', StorageType.Sd, IndexOutcome.Indexed, null],
+      ['Alpha', StorageType.Usb, IndexOutcome.Failed, 'Read error'],
+    ]);
   });
 });

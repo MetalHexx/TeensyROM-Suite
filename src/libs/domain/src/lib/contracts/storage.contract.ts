@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
-import { StorageDirectory, StorageType, FileItem, PlayerFilterType } from '../models';
+import { StorageDirectory, StorageType, FileItem, PlayerFilterType, IndexReport } from '../models';
 
 /**
  * Storage service contract defining the interface for storage operations.
@@ -25,15 +25,16 @@ export interface IStorageService {
    * @param deviceId - The unique identifier of the device
    * @param storageType - The type of storage (USB, SD, etc.)
    * @param startingPath - Optional starting path for indexing
-   * @returns Observable of index operation result
+   * @returns Observable of a one-row report. A stopped or failed index is a report, not an error;
+   *   a device busy with a transfer fails with `DeviceBusyError`.
    */
-  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<unknown>;
+  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<IndexReport>;
 
   /**
    * Index all storage on all devices.
-   * @returns Observable of index all operation result
+   * @returns Observable of a report with a row per storage indexed
    */
-  indexAll(): Observable<unknown>;
+  indexAll(): Observable<IndexReport>;
 
   /**
    * Searches for files across ALL available storage devices (SD and USB) based on search text and filter criteria.
