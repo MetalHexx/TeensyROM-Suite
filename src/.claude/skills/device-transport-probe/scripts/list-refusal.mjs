@@ -94,6 +94,7 @@ try {
   console.log(`+${since(t1)} ms  start token (5A 5A)`);
   await until(() => endsWith(queue, EndBytes), 300000, 'end token (A5 A5)');
   const body = take(queue.length - EndBytes.length).toString('latin1');
+  take(EndBytes.length);
   const lines = body.split(/\r?\n/).filter((l) => l.trim());
   const malformed = lines.filter((l) => { try { JSON.parse(l); return false; } catch { return true; } });
   console.log(`+${since(t1)} ms  end token (A5 A5): ${lines.length} NDJSON lines, ${malformed.length} not JSON`);
