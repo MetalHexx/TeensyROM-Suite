@@ -14,6 +14,8 @@ import {
 } from '@teensyrom-nx/application';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BusyDialogComponent } from '../components/busy-dialog/busy-dialog.component';
+import { IndexingDialogHostComponent } from '../components/indexing-dialog-host/indexing-dialog-host.component';
+import { openIndexingDialog } from '../components/indexing-dialog-host/open-indexing-dialog';
 import { TransferModalComponent } from '@teensyrom-nx/features/file-transfer';
 import {
   NavRailComponent,
@@ -48,7 +50,6 @@ export class LayoutComponent {
   // instantiates it — without this, the device-mid-transfer playback protection silently never runs.
   private readonly transferPlaybackGuard = inject(TransferPlaybackGuard);
   pageTitle: Signal<string>;
-  showIndexDialog = computed(() => this.deviceStore.isIndexing());
   showFindDeviceDialog = computed(() => this.deviceStore.isLoading());
   showSlowLoadingDialog: Signal<boolean>;
   showSlowFavoriteDialog: Signal<boolean>;
@@ -56,7 +57,7 @@ export class LayoutComponent {
     const deviceId = this.transferStore.getDetailsDeviceId()();
     return deviceId !== null && this.transferStore.isTransferModalOpen(deviceId)();
   });
-  private indexDialogRef: MatDialogRef<BusyDialogComponent> | null = null;
+  private indexDialogRef: MatDialogRef<IndexingDialogHostComponent> | null = null;
   private findDeviceDialogRef: MatDialogRef<BusyDialogComponent> | null = null;
   private slowLoadingDialogRef: MatDialogRef<BusyDialogComponent> | null = null;
   private slowFavoriteDialogRef: MatDialogRef<BusyDialogComponent> | null = null;
@@ -94,12 +95,19 @@ export class LayoutComponent {
       'Scanning COM ports and network for TeensyROM devices.'
     );
 
-    this.initBusyDialog(
-      this.showIndexDialog,
-      this.indexDialogRef,
-      'Indexing Storage',
-      'This can take a few minutes.  Do not touch your commodore device.'
-    );
+    // The host dialog follows the run itself (and dismisses it); this only opens it once per run
+    // and closes it when the run is dismissed. The ref lives in a field because a ref passed by
+    // value to a helper is never seen again by the effect.
+    const hasIndexRun = computed(() => this.deviceStore.indexRun() !== null);
+    effect(() => {
+      const hasRun = hasIndexRun();
+      if (hasRun && !this.indexDialogRef) {
+        this.indexDialogRef = openIndexingDialog(this.dialog);
+      } else if (!hasRun && this.indexDialogRef) {
+        this.indexDialogRef.close();
+        this.indexDialogRef = null;
+      }
+    });
 
     // Slow loading dialog effect
     effect(() => {
