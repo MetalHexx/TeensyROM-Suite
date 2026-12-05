@@ -12,8 +12,6 @@ internal static class IndexSummary
 {
     public const string SkippedHint = "Try opening a skipped item from the TeensyROM menu on your C64. If it fails there too, it may indicate a corrupted SD/USB device.";
 
-    private const string BusyCause = "Busy with a transfer.";
-
     /// <summary>
     /// One storage: a sentence then its skipped items. Several storages, or any <c>--all</c> run: a block per storage,
     /// or one line saying none was found. Then the hint when anything was skipped, and the log file when the engine
@@ -74,18 +72,18 @@ internal static class IndexSummary
 
         var logs = report.LogFile is { } logFile ? $" Logs: {TerminalText.ShowUntrusted(logFile)}" : string.Empty;
         var message = report.Storages.Count == 1
-            ? $"{StorageLabel(unindexed[0])} storage was not indexed: {TrimPeriod(Cause(unindexed[0]))}.{logs}"
-            : $"{unindexed.Count} of {report.Storages.Count} storage were not indexed.{logs}";
+            ? $"{StorageLabel(unindexed[0])} storage{On(unindexed[0])} was not indexed: {TrimPeriod(Cause(unindexed[0]))}.{logs}"
+            : $"{unindexed.Count} of {report.Storages.Count} storage were not indexed: {string.Join(", ", unindexed.Select(NamedStorage))}.{logs}";
 
         return new CliException(unindexed.All(row => row.Outcome == IndexOutcome.Busy) ? CliExitCode.DeviceBusy : CliExitCode.Failed, message);
     }
 
     private static string Sentence(StorageIndexReport row, string path) => row.Outcome switch
     {
-        IndexOutcome.Indexed => $"Indexed {row.StorageName} storage from {TerminalText.ShowUntrusted(path)}.",
-        IndexOutcome.IndexedWithSkips => $"Indexed {row.StorageName} storage from {TerminalText.ShowUntrusted(path)}. {Skipped(row.Skipped.Count)}:",
-        IndexOutcome.Stopped => $"Stopped indexing {row.StorageName} storage after {SkippedItems(row.Skipped.Count)}. Storage is not indexed{(row.Skipped.Count > 0 ? ":" : ".")}",
-        _ => $"{StorageLabel(row)} storage was not indexed: {Cause(row)}"
+        IndexOutcome.Indexed => $"Indexed {row.StorageName} storage{On(row)} from {TerminalText.ShowUntrusted(path)}.",
+        IndexOutcome.IndexedWithSkips => $"Indexed {row.StorageName} storage{On(row)} from {TerminalText.ShowUntrusted(path)}. {Skipped(row.Skipped.Count)}:",
+        IndexOutcome.Stopped => $"Stopped indexing {row.StorageName} storage{On(row)} after {SkippedItems(row.Skipped.Count)}. Storage is not indexed{(row.Skipped.Count > 0 ? ":" : ".")}",
+        _ => $"{StorageLabel(row)} storage{On(row)} was not indexed: {Cause(row)}"
     };
 
     private static string Label(StorageIndexReport row) => row.Outcome switch
@@ -112,10 +110,28 @@ internal static class IndexSummary
     /// <summary>Why the storage was not indexed, safe to print.</summary>
     private static string Cause(StorageIndexReport row)
     {
-        if (row.Outcome == IndexOutcome.Busy) return BusyCause;
         if (!string.IsNullOrWhiteSpace(row.Cause)) return TerminalText.ShowUntrusted(row.Cause);
 
-        return row.Outcome == IndexOutcome.Stopped ? $"stopped after {SkippedItems(row.Skipped.Count)}" : "Indexing failed.";
+        return row.Outcome switch
+        {
+            IndexOutcome.Busy => "Busy",
+            IndexOutcome.Stopped => $"stopped after {SkippedItems(row.Skipped.Count)}",
+            _ => "Indexing failed."
+        };
+    }
+
+    /// <summary>The " on {device}" part of a sentence: the device's name, else its id, else nothing.</summary>
+    private static string On(StorageIndexReport row) => DeviceLabel(row) is { } device ? $" on {device}" : string.Empty;
+
+    /// <summary>"TR-LEFT · SD", or just "SD" when the row names no device.</summary>
+    private static string NamedStorage(StorageIndexReport row) =>
+        DeviceLabel(row) is { } device ? $"{device} · {StorageLabel(row)}" : StorageLabel(row);
+
+    private static string? DeviceLabel(StorageIndexReport row)
+    {
+        var name = string.IsNullOrWhiteSpace(row.DeviceName) ? row.DeviceId : row.DeviceName;
+
+        return string.IsNullOrWhiteSpace(name) ? null : TerminalText.ShowUntrusted(name);
     }
 
     private static string StorageLabel(StorageIndexReport row) => row.StorageName.ToUpperInvariant();

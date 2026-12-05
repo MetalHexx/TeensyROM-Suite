@@ -102,7 +102,7 @@ public sealed class IndexCommandTests : IDisposable
         var result = await Run("/");
 
         result.Should().Be(0);
-        _console.Output.Should().Contain("Indexed sd storage from /. 1 item was skipped:")
+        _console.Output.Should().Contain("Indexed sd storage on Alpha from /. 1 item was skipped:")
             .And.Contain("Folder  /\\x1B[31m[bold]Games — could not be read · contents not indexed")
             .And.Contain(IndexSummary.SkippedHint).And.Contain($"Logs: {LogFile}").And.NotContain("\u001b");
     }
@@ -116,8 +116,8 @@ public sealed class IndexCommandTests : IDisposable
         var result = await Run("/");
 
         result.Should().Be(1);
-        _console.Output.Should().Contain("Stopped indexing sd storage after 1 skipped item.")
-            .And.Contain("SD storage was not indexed: Too many items could not be read.");
+        _console.Output.Should().Contain("Stopped indexing sd storage on Alpha after 1 skipped item.")
+            .And.Contain("SD storage on Alpha was not indexed: Too many items could not be read.");
         _events.Should().Equal("follow", "stop");
     }
 

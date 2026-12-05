@@ -209,7 +209,7 @@ public sealed class IndexBuildTests : IDisposable
         var exitCode = await _host.RunAsync("index", "build", "/music", "--storage", "sd");
 
         exitCode.Should().Be(0);
-        StdOut.Should().Be($"Indexed sd storage from /music.\nLogs: {LogFile}\n");
+        StdOut.Should().Be($"Indexed sd storage on Alpha from /music.\nLogs: {LogFile}\n");
         StdErrLines[^1].Should().Be("/music was refreshed, but Alpha's SD storage isn't fully indexed — run `trom index build --device Alpha --storage sd` for a full index.");
     }
 
@@ -338,7 +338,7 @@ public sealed class IndexBuildTests : IDisposable
 
         exitCode.Should().Be((int)CliExitCode.Failed);
         StdOut.Should().Contain("Alpha · SD: Not indexed · Read failed").And.Contain("Beta · USB: Indexed");
-        StdErrLines[^1].Should().Be($"1 of 2 storage were not indexed. Logs: {LogFile}");
+        StdErrLines[^1].Should().Be($"1 of 2 storage were not indexed: Alpha · SD. Logs: {LogFile}");
     }
 
     [Theory]
@@ -400,7 +400,7 @@ public sealed class IndexBuildTests : IDisposable
 
         exitCode.Should().Be(0);
         StdOut.Replace("\r\n", "\n").Should().Be(
-            "Indexed sd storage from /. 2 items were skipped:\n" +
+            "Indexed sd storage on Alpha from /. 2 items were skipped:\n" +
             "  Folder  /Games/Bad — could not be read · contents not indexed\n" +
             "  File    /Games/a.prg — bad header\n" +
             $"{IndexSummary.SkippedHint}\nLogs: {LogFile}\n");
@@ -424,8 +424,8 @@ public sealed class IndexBuildTests : IDisposable
         var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
 
         exitCode.Should().Be((int)CliExitCode.Failed);
-        StdOut.Should().Contain("Stopped indexing sd storage after 2 skipped items. Storage is not indexed:").And.Contain("  Folder  /a");
-        StdErrLines[^1].Should().Be($"SD storage was not indexed: Too many items could not be read. Logs: {LogFile}");
+        StdOut.Should().Contain("Stopped indexing sd storage on Alpha after 2 skipped items. Storage is not indexed:").And.Contain("  Folder  /a");
+        StdErrLines[^1].Should().Be($"SD storage on Alpha was not indexed: Too many items could not be read. Logs: {LogFile}");
     }
 
     [Fact]
@@ -436,8 +436,8 @@ public sealed class IndexBuildTests : IDisposable
         var exitCode = await _host.RunAsync("index", "build", "-s", "usb");
 
         exitCode.Should().Be((int)CliExitCode.Failed);
-        StdOut.Should().StartWith("USB storage was not indexed: The card was removed.");
-        StdErr.Should().Contain("USB storage was not indexed: The card was removed. Logs:");
+        StdOut.Should().StartWith("USB storage on Alpha was not indexed: The card was removed.");
+        StdErr.Should().Contain("USB storage on Alpha was not indexed: The card was removed. Logs:");
     }
 
     [Fact]
@@ -459,7 +459,7 @@ public sealed class IndexBuildTests : IDisposable
             "  File    /b — could not be read",
             IndexSummary.SkippedHint,
             $"Logs: {LogFile}");
-        StdErrLines[^1].Should().Be($"1 of 2 storage were not indexed. Logs: {LogFile}");
+        StdErrLines[^1].Should().Be($"1 of 2 storage were not indexed: Alpha · SD. Logs: {LogFile}");
     }
 
     [Fact]
@@ -499,7 +499,99 @@ public sealed class IndexBuildTests : IDisposable
 
         exitCode.Should().Be((int)CliExitCode.DeviceBusy);
         _indexed.Should().HaveCount(2, "a busy storage doesn't stop the next one");
-        StdOut.Should().Contain("Alpha · SD: Not indexed · Busy with a transfer").And.Contain("Alpha · USB: Not indexed · Busy with a transfer");
+        StdOut.Should().Contain("Alpha · SD: Not indexed · Alpha is busy with a transfer").And.Contain("Alpha · USB: Not indexed · Alpha is busy with a transfer");
+    }
+
+    [Fact]
+    public async Task ARunRefusedBecauseTheDeviceIsIndexing_IsExitSix_WithTheEnginesSentence()
+    {
+        _run = _ => Task.FromException<IndexRunReport>(
+            new TeensyApiException("Alpha is busy indexing — try again when it finishes.", 409, problemCode: TeensyApiException.DeviceBusyWithIndexProblemCode));
+
+        var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
+
+        exitCode.Should().Be((int)CliExitCode.DeviceBusy);
+        StdOut.Should().StartWith("SD storage on Alpha was not indexed: Alpha is busy indexing");
+        StdOut.Should().NotContain("transfer");
+        StdErrLines[^1].Should().StartWith("SD storage on Alpha was not indexed: Alpha is busy indexing");
+    }
+
+    [Theory]
+    [InlineData("Busy with another index.", "Busy with another index.")]
+    [InlineData(null, "Busy")]
+    public async Task ABusyOutcomeFromTheEngine_ShowsItsCause_AndFallsBackToBusy(string? cause, string shown)
+    {
+        _run = storage => Task.FromResult(RunOf(Row(storage, IndexOutcome.Busy, cause)));
+
+        var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
+
+        exitCode.Should().Be((int)CliExitCode.DeviceBusy);
+        StdOut.Should().StartWith($"SD storage on Alpha was not indexed: {shown}");
+    }
+
+    [Theory]
+    [InlineData("Alpha", "a-1", " on Alpha")]
+    [InlineData(null, "a-1", " on a-1")]
+    [InlineData(null, null, "")]
+    [InlineData("Al\u001bpha", "a-1", " on Al\\x1Bpha")]
+    public void TheSentencesNameTheDevice_ByNameThenId_AndShowControlCharactersAsText(string? name, string? id, string on)
+    {
+        var report = RunOf(Row(outcome: IndexOutcome.Failed, cause: "Read failed.") with { DeviceId = id, DeviceName = name });
+
+        IndexSummary.Lines(report, "/").Should().Contain($"SD storage{on} was not indexed: Read failed.");
+        IndexSummary.Error(report)!.Message.Should().Be($"SD storage{on} was not indexed: Read failed. Logs: {LogFile}");
+        IndexSummary.Lines(RunOf(Row() with { DeviceId = id, DeviceName = name }), "/music").Should().Contain($"Indexed sd storage{on} from /music.");
+    }
+
+    [Fact]
+    public async Task WhenTheFirstStorageIsInterrupted_TheNextIsNotRequested_AndIsNotStarted_AndTheRunIsFailed()
+    {
+        _run = storage => Task.FromResult(RunOf(Row(storage, IndexOutcome.Interrupted, "Stopped because the device was reset.")));
+
+        var exitCode = await _host.RunAsync("index", "build");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        _indexed.Select(i => i.Storage).Should().Equal(TeensyStorageType.SD);
+        StdOut.Should().Contain("Alpha · SD: Not indexed · Stopped because the device was reset")
+            .And.Contain("Alpha · USB: Not indexed · Stopped because the device was reset");
+        StdErrLines[^1].Should().Be($"2 of 2 storage were not indexed: Alpha · SD, Alpha · USB. Logs: {LogFile}");
+    }
+
+    [Fact]
+    public async Task AnInterruptedSingleStorage_SaysWhy_OnStdoutAndStderr()
+    {
+        _run = storage => Task.FromResult(RunOf(Row(storage, IndexOutcome.Interrupted, "Stopped because the device was reset.")));
+
+        var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        StdOut.Should().StartWith("SD storage on Alpha was not indexed: Stopped because the device was reset.");
+        StdErr.Should().Contain("SD storage on Alpha was not indexed: Stopped because the device was reset. Logs:");
+    }
+
+    [Fact]
+    public async Task All_WhenTheOnlyUnindexedRowsAreNotStarted_IsExitOne_NotSix()
+    {
+        _storage.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(RunOf(
+            Row(TeensyStorageType.SD, IndexOutcome.NotStarted, "The device was lost."),
+            Row(TeensyStorageType.USB, IndexOutcome.Busy, "Beta is busy indexing.", device: "Beta")));
+
+        var exitCode = await _host.RunAsync("index", "build", "--all");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        StdErrLines[^1].Should().Be($"2 of 2 storage were not indexed: Alpha · SD, Beta · USB. Logs: {LogFile}");
+    }
+
+    [Fact]
+    public async Task All_WhenEveryUnindexedRowIsBusy_IsExitSix()
+    {
+        _storage.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(RunOf(
+            Row(TeensyStorageType.SD, IndexOutcome.Busy, "Alpha is busy indexing."),
+            Row(TeensyStorageType.USB, device: "Beta")));
+
+        var exitCode = await _host.RunAsync("index", "build", "--all");
+
+        exitCode.Should().Be((int)CliExitCode.DeviceBusy);
     }
 
     [Fact]
@@ -522,7 +614,7 @@ public sealed class IndexBuildTests : IDisposable
         var exitCode = await _host.RunAsync("index", "build", "-s", "sd");
 
         exitCode.Should().Be((int)CliExitCode.DeviceBusy);
-        StdOut.Should().StartWith("SD storage was not indexed: Busy with a transfer.");
+        StdOut.Should().StartWith("SD storage on Alpha was not indexed: Busy");
     }
 
     [Fact]
@@ -546,7 +638,7 @@ public sealed class IndexBuildTests : IDisposable
         var exitCode = await _host.RunAsync("index", "build");
 
         exitCode.Should().Be((int)CliExitCode.NotFound);
-        StdOut.Should().Contain("Indexed sd storage from /.");
+        StdOut.Should().Contain("Indexed sd storage on Alpha from /.");
         StdErrLines[^1].Should().Be("The device went away.");
     }
 

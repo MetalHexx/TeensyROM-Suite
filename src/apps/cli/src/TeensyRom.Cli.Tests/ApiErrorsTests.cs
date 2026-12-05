@@ -41,6 +41,25 @@ public class ApiErrorsTests
     }
 
     [Fact]
+    public async Task Conflict_WithTheIndexBusyCode_IsTheBusySentence_AndIsDeviceBusy()
+    {
+        var failure = await Failure(HttpStatusCode.Conflict, """{"title":"TR-LEFT is busy indexing.","status":409,"code":"deviceBusyWithIndex"}""");
+
+        failure.Message.Should().Be("TR-LEFT is busy indexing — try again when it finishes.");
+        failure.ProblemCode.Should().Be(TeensyApiException.DeviceBusyWithIndexProblemCode);
+        failure.IsDeviceBusy.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Conflict_WithAnUnknownCode_KeepsTheTitle_AndIsNotDeviceBusy()
+    {
+        var failure = await Failure(HttpStatusCode.Conflict, """{"title":"Something is in the way.","status":409,"code":"somethingElse"}""");
+
+        failure.Message.Should().Be("Something is in the way.");
+        failure.IsDeviceBusy.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Conflict_WithoutTheBusyCode_KeepsTheTitle_AndIsNotDeviceBusy()
     {
         var failure = await Failure(HttpStatusCode.Conflict, """{"title":"Device already has an active transfer.","status":409}""");

@@ -177,6 +177,18 @@ public class ThemeServiceTests
     }
 
     [Fact]
+    public async Task Apply_WhenTheDeviceIsBusyWithAnIndex_IsBusy_WithTheEnginesSentence()
+    {
+        ApplyFails("a", ApiFailure(409, """{"title":"Alpha is busy indexing.","status":409,"code":"deviceBusyWithIndex"}"""));
+        var colors = new ThemeColors(0, 0, 0, 0, 0, 0, 0);
+
+        var outcomes = await _sut.ApplyAsync([Device("a")], new ThemeApplyRequest(colors, null, NoOverrides), default);
+
+        outcomes.Single().Status.Should().Be(ThemeApplyStatus.Busy);
+        outcomes.Single().Message.Should().Be("Alpha is busy indexing — try again when it finishes.");
+    }
+
+    [Fact]
     public async Task Apply_WhenTheRecordCannotBeRead_FailsThatDeviceWithoutColors()
     {
         _api.GetDeviceThemeAsync("a", Arg.Any<CancellationToken>()).Returns(Task.FromException<GetDeviceThemeResponse>(ApiFailure(404, "\"Unknown device.\"")));
