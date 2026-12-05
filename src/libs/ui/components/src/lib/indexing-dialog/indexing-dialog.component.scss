@@ -1,0 +1,272 @@
+@use '../../../../styles/src/lib/theme/mixins' as styles;
+@use '../../../../styles/src/lib/theme/dialog-layout' as dialog;
+
+:host {
+  display: block;
+  width: min(640px, calc(100vw - 2 * var(--spacing-2xl)));
+
+  @include styles.below-phone {
+    width: 100%;
+  }
+}
+
+.indexing-dialog {
+  display: flex;
+  flex-direction: column;
+  // Caps the frame so a long skipped list scrolls internally instead of pushing it past the
+  // viewport; everything outside the one scroll region keeps its natural size.
+  max-height: calc(100vh - 2 * var(--spacing-2xl));
+  min-height: 0;
+}
+
+.progress-title {
+  @include dialog.title;
+
+  &.no-subtitle {
+    padding-bottom: var(--spacing-lg);
+  }
+}
+
+.progress-subtitle {
+  @include dialog.subtitle;
+  min-width: 0;
+}
+
+.progress-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-2xl) var(--spacing-xl);
+
+  > * {
+    flex: none;
+  }
+
+  // The only region that shrinks and scrolls.
+  > .feed,
+  > .scroll-region {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  @include styles.below-phone {
+    padding: 0 var(--spacing-lg) var(--spacing-lg);
+  }
+}
+
+.progress-actions {
+  @include dialog.actions;
+  // Below phone the row is `width: 100%` plus padding; without this the Close button overflows the frame.
+  box-sizing: border-box;
+}
+
+.reason-banner {
+  @include dialog.reason-banner;
+}
+
+/* ── Device tiles ────────────────────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--spacing-md);
+  margin: 0;
+
+  @include styles.below-phone {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tile {
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--border-radius-md);
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tile-label {
+  font-size: 0.75rem;
+  color: var(--color-dimmed-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-value {
+  font-size: 1.125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+/* ── Running copy ────────────────────────────────────────── */
+
+.quiet-text {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-dimmed-light);
+}
+
+.elapsed-readout {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--color-dimmed-light);
+}
+
+/* ── Skipped list and device groups ──────────────────────── */
+
+.feed {
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-header {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-dimmed-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 var(--spacing-xs);
+}
+
+.scroll-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.feed-section + .feed-section {
+  margin-top: var(--spacing-lg);
+}
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  // Not `none` — Safari/VoiceOver drops list semantics when the marker is removed.
+  list-style-type: '';
+
+  &.indent {
+    margin-left: 24px;
+  }
+}
+
+.failure-row {
+  @include dialog.failure-row;
+}
+
+.failure-row-text {
+  @include dialog.failure-row-text;
+}
+
+.failure-row-name {
+  @include dialog.failure-row-name;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.failure-row-reason {
+  @include dialog.failure-row-reason;
+  overflow-wrap: anywhere;
+}
+
+.failure-row-kind {
+  @include dialog.failure-row-kind;
+}
+
+.failures-more {
+  @include dialog.failures-more;
+}
+
+.storage-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 5px var(--spacing-sm);
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+.storage-outcome {
+  margin-left: var(--spacing-sm);
+  color: var(--color-dimmed-light);
+  overflow-wrap: anywhere;
+}
+
+/* ── Hint and logs ───────────────────────────────────────── */
+
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-dimmed-light);
+  overflow-wrap: anywhere;
+}
+
+.logs {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--border-radius-md);
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.logs-label {
+  font-size: 0.75rem;
+  color: var(--color-dimmed-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.logs-path {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Roboto Mono', monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.logs-text {
+  min-width: 0;
+  unicode-bidi: isolate;
+}
+
+// The filename stays whole on its own line; it wraps internally only if the container is narrower.
+.logs-file {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ── Bottom bar ──────────────────────────────────────────── */
+
+.bottom-bar {
+  @include dialog.bottom-bar;
+
+  &.progress-success {
+    --mdc-linear-progress-active-indicator-color: var(--color-success);
+  }
+}
+
+.visually-hidden {
+  @include dialog.visually-hidden;
+}

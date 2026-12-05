@@ -1,0 +1,165 @@
+<div class="indexing-dialog" data-testid="indexing-dialog">
+  <h2
+    id="indexing-dialog-title"
+    class="progress-title"
+    [class.no-subtitle]="!vm().subtitle"
+    data-testid="indexing-dialog-title"
+  >{{ vm().title }}</h2>
+
+  @if (vm().subtitle; as subtitle) {
+    <div class="progress-subtitle" data-testid="indexing-dialog-subtitle">
+      <lib-icon-label icon="folder" [label]="subtitle" size="small"></lib-icon-label>
+    </div>
+  }
+
+  <div class="progress-body">
+    @if (vm().tiles.length > 0) {
+      <dl class="tiles" data-testid="indexing-dialog-tiles">
+        @for (tile of vm().tiles; track $index) {
+          <div class="tile">
+            <dt class="tile-label">{{ tile.deviceName }}</dt>
+            <dd class="tile-value">{{ tile.storagesLabel }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    @if (vm().quietText; as quietText) {
+      <p class="quiet-text">{{ quietText }}</p>
+    }
+
+    @if (vm().banner; as banner) {
+      <div
+        class="reason-banner"
+        [class.neutral]="banner.tone === 'neutral'"
+        [class.error]="banner.tone === 'error'"
+        data-testid="indexing-dialog-banner"
+      >
+        <lib-styled-icon [icon]="banner.icon" [color]="banner.iconColor" size="medium"></lib-styled-icon>
+        <span>{{ banner.text }}</span>
+      </div>
+    }
+
+    @if (vm().elapsedLabel; as elapsed) {
+      <div class="elapsed-readout" data-testid="indexing-dialog-elapsed">
+        <lib-icon-label icon="schedule" [label]="elapsed" size="small"></lib-icon-label>
+      </div>
+    }
+
+    @if (vm().skipped.length > 0) {
+      <div class="feed">
+        <div class="feed-header"><span>Skipped</span></div>
+        <div
+          class="scroll-region"
+          role="region"
+          tabindex="0"
+          aria-label="Skipped items"
+          data-testid="indexing-dialog-skipped"
+        >
+          <ul class="feed-list">
+            @for (row of vm().skipped; track $index) {
+              <li class="failure-row">
+                <lib-styled-icon icon="cancel" color="error" size="small"></lib-styled-icon>
+                <div class="failure-row-text">
+                  <bdi class="failure-row-name">{{ row.path }}</bdi>
+                  <span class="failure-row-reason">{{ row.detail }}</span>
+                </div>
+                <span class="failure-row-kind">{{ row.kindLabel }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
+
+    @if (vm().groups.length > 0) {
+      <div
+        class="scroll-region"
+        role="region"
+        tabindex="0"
+        aria-label="Results by device"
+        data-testid="indexing-dialog-groups"
+      >
+        @for (group of vm().groups; track $index) {
+          <section class="feed-section">
+            <h3 class="feed-header">{{ group.deviceName }}</h3>
+            @for (storage of group.storages; track $index) {
+              <div class="storage-block">
+                <div class="storage-row">
+                  <lib-styled-icon [icon]="storage.icon" [color]="storage.iconColor" size="small"></lib-styled-icon>
+                  <span class="storage-label">{{ storage.storageLabel }}</span>
+                  <span class="storage-outcome">{{ storage.outcomeLabel }}</span>
+                </div>
+                @if (storage.skipped.length > 0 || storage.moreCount > 0) {
+                  <ul
+                    class="feed-list indent"
+                    [attr.aria-label]="'Skipped items in ' + group.deviceName + ' ' + storage.storageLabel"
+                  >
+                    @for (row of storage.skipped; track $index) {
+                      <li class="failure-row">
+                        <lib-styled-icon icon="cancel" color="error" size="small"></lib-styled-icon>
+                        <div class="failure-row-text">
+                          <bdi class="failure-row-name">{{ row.path }}</bdi>
+                          <span class="failure-row-reason">{{ row.detail }}</span>
+                        </div>
+                        <span class="failure-row-kind">{{ row.kindLabel }}</span>
+                      </li>
+                    }
+                    @if (storage.moreCount > 0) {
+                      <li class="failures-more">and {{ storage.moreCount }} more</li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+    }
+
+    @if (vm().showHint) {
+      <p class="hint" data-testid="indexing-dialog-hint">{{ hint }}</p>
+    }
+
+    @if (logPath(); as log) {
+      <div class="logs" data-testid="indexing-dialog-logs">
+        <span class="logs-label">Logs</span>
+        <span class="logs-path">
+          <lib-styled-icon icon="description" size="small"></lib-styled-icon>
+          <span class="logs-text"
+            >@for (segment of log.segments; track $index) {<span>{{ segment }}</span><wbr />}<span class="logs-file">{{ log.file }}</span></span
+          >
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (vm().showClose) {
+    <div class="progress-actions">
+      <lib-action-button
+        icon="close"
+        label="Close"
+        color="normal"
+        data-testid="indexing-dialog-close"
+        (buttonClick)="closeRequested.emit()"
+      ></lib-action-button>
+    </div>
+  }
+
+  @switch (vm().progress) {
+    @case ('indeterminate') {
+      <mat-progress-bar class="bottom-bar" aria-label="Indexing" mode="indeterminate"></mat-progress-bar>
+    }
+    @case ('complete') {
+      <mat-progress-bar
+        class="bottom-bar progress-success"
+        aria-label="Indexing complete"
+        mode="determinate"
+        [value]="100"
+      ></mat-progress-bar>
+    }
+  }
+
+  <div class="visually-hidden" aria-live="polite" data-testid="indexing-dialog-live-region">{{ vm().announcement }}</div>
+</div>
+
