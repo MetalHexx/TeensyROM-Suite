@@ -1,6 +1,8 @@
 using RadEndpoints;
 using TeensyRom.Api.Endpoints.Common;
+using TeensyRom.Api.Endpoints.Files.IndexAll;
 using TeensyRom.Api.Indexing;
+using TeensyRom.Api.Models;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Logging;
@@ -62,6 +64,18 @@ namespace TeensyRom.Api.Endpoints.Files.Index
             // Determine if this is a full index operation
             var isFullIndex = string.IsNullOrWhiteSpace(r.StartingPath) || r.StartingPath == StorageHelper.Remote_Path_Root;
 
+            if (isFullIndex)
+            {
+                indexRuns.Announce(run, new IndexRunDto
+                {
+                    RunId = run.RunId,
+                    ClientRunId = r.ClientRunId,
+                    Scope = IndexRunScope.Storage,
+                    StartedUtc = DateTime.UtcNow,
+                    Targets = [new IndexRunTargetDto { DeviceId = r.DeviceId, DeviceName = device.Cart.Name, StorageTypes = [r.StorageType] }]
+                });
+            }
+
             IndexRunResult result;
             try
             {
@@ -86,6 +100,19 @@ namespace TeensyRom.Api.Endpoints.Files.Index
             }
 
             Response = IndexResponse.From(result, logFiles.CurrentLogFilePath);
+
+            if (isFullIndex)
+            {
+                indexRuns.Finish(run, new IndexFinishedDto
+                {
+                    RunId = run.RunId,
+                    ClientRunId = r.ClientRunId,
+                    Scope = IndexRunScope.Storage,
+                    FinishedUtc = DateTime.UtcNow,
+                    Storages = [IndexStorageResult.From(r.DeviceId, device.Cart.Name, r.StorageType, result)],
+                    LogFilePath = Response.LogFilePath
+                });
+            }
 
             if (result.IsIndexed)
             {

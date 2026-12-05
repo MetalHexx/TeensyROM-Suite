@@ -1,8 +1,11 @@
 using Microsoft.Extensions.Hosting;
 using TeensyRom.Api.Indexing;
+using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Core.Abstractions;
+using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Logging;
+using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Tests.Unit.Indexing;
 
@@ -17,6 +20,8 @@ public class IndexRunCoordinatorTests : IDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IHostApplicationLifetime _lifetime = Substitute.For<IHostApplicationLifetime>();
     private readonly ILoggingService _log = Substitute.For<ILoggingService>();
+    private readonly IIndexRunNotifier _notifier = Substitute.For<IIndexRunNotifier>();
+    private readonly ILogFileLocator _logFiles = Substitute.For<ILogFileLocator>();
 
     public IndexRunCoordinatorTests()
     {
@@ -25,7 +30,7 @@ public class IndexRunCoordinatorTests : IDisposable
 
     public void Dispose() => _shutdown.Dispose();
 
-    private IndexRunCoordinator NewCoordinator(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, _log, resetStopWait);
+    private IndexRunCoordinator NewCoordinator(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, _log, _notifier, _logFiles, resetStopWait);
 
     private static async Task<T> Completes<T>(Task<T> task) => await task.WaitAsync(Patience);
 
@@ -316,5 +321,119 @@ public class IndexRunCoordinatorTests : IDisposable
     public async Task StopForReset_DeviceNobodyHolds_ReturnsNull()
     {
         (await NewCoordinator().StopForResetAsync(DeviceA, CancellationToken.None)).Should().BeNull();
+    }
+
+    private static IndexRunDto Started(IndexRunLease run, string? clientRunId = null) => new()
+    {
+        RunId = run.RunId,
+        ClientRunId = clientRunId,
+        Scope = IndexRunScope.Storage,
+        StartedUtc = DateTime.UtcNow,
+        Targets = [new IndexRunTargetDto { DeviceId = DeviceA, DeviceName = "Alpha", StorageTypes = [TeensyStorageType.SD, TeensyStorageType.USB] }]
+    };
+
+    private static IndexFinishedDto Finished(IndexRunLease run) => new() { RunId = run.RunId, Scope = IndexRunScope.Storage, FinishedUtc = DateTime.UtcNow, LogFilePath = "log.txt" };
+
+    [Fact]
+    public void Announce_AddsTheRunToTheActiveListInStartOrderAndPushesIndexStarted()
+    {
+        var coordinator = NewCoordinator();
+        using var first = coordinator.Begin([DeviceA]);
+        using var second = coordinator.Begin([DeviceB]);
+        var firstDto = Started(first, "mine");
+        var secondDto = Started(second);
+
+        coordinator.Announce(first, firstDto);
+        coordinator.Announce(second, secondDto);
+
+        coordinator.ActiveRuns().Should().Equal(firstDto, secondDto);
+        coordinator.ActiveRuns()[0].ClientRunId.Should().Be("mine");
+        Received.InOrder(() =>
+        {
+            _notifier.Started(firstDto);
+            _notifier.Started(secondDto);
+        });
+    }
+
+    [Fact]
+    public void Announce_ARunNobodyAnnounced_IsNotActive()
+    {
+        var coordinator = NewCoordinator();
+        using var run = coordinator.Begin([DeviceA]);
+
+        coordinator.ActiveRuns().Should().BeEmpty();
+        _notifier.DidNotReceiveWithAnyArgs().Started(default!);
+    }
+
+    [Fact]
+    public void Finish_RemovesTheRunBeforeItPushesIndexFinished()
+    {
+        var coordinator = NewCoordinator();
+        using var run = coordinator.Begin([DeviceA]);
+        coordinator.Announce(run, Started(run));
+        var finished = Finished(run);
+        IReadOnlyList<IndexRunDto>? activeAtPush = null;
+        _notifier.Finished(finished).Returns(_ =>
+        {
+            activeAtPush = coordinator.ActiveRuns();
+            return Task.CompletedTask;
+        });
+
+        coordinator.Finish(run, finished);
+
+        activeAtPush.Should().BeEmpty();
+        coordinator.ActiveRuns().Should().BeEmpty();
+        Received.InOrder(() =>
+        {
+            _notifier.Started(Arg.Any<IndexRunDto>());
+            _notifier.Finished(finished);
+        });
+    }
+
+    [Fact]
+    public void Finish_TwiceOrForARunNobodyAnnounced_PushesNothingMore()
+    {
+        var coordinator = NewCoordinator();
+        using var run = coordinator.Begin([DeviceA]);
+        using var unannounced = coordinator.Begin([DeviceB]);
+        coordinator.Announce(run, Started(run));
+
+        coordinator.Finish(unannounced, Finished(unannounced));
+        coordinator.Finish(run, Finished(run));
+        coordinator.Finish(run, Finished(run));
+        run.Dispose();
+
+        _notifier.ReceivedWithAnyArgs(1).Finished(default!);
+    }
+
+    [Fact]
+    public void Dispose_OfAnAnnouncedRunNobodyFinished_PushesIndexFinishedWithAFailedRowForEveryTargetStorage()
+    {
+        var coordinator = NewCoordinator();
+        _logFiles.CurrentLogFilePath.Returns("today.txt");
+        var captured = new List<IndexFinishedDto>();
+        _notifier.Finished(Arg.Do<IndexFinishedDto>(captured.Add)).Returns(Task.CompletedTask);
+        var run = coordinator.Begin([DeviceA]);
+        coordinator.Announce(run, Started(run, "mine"));
+
+        run.Dispose();
+
+        coordinator.ActiveRuns().Should().BeEmpty();
+        var finished = captured.Should().ContainSingle().Subject;
+        finished.RunId.Should().Be(run.RunId);
+        finished.ClientRunId.Should().Be("mine");
+        finished.Scope.Should().Be(IndexRunScope.Storage);
+        finished.LogFilePath.Should().Be("today.txt");
+        finished.Storages.Select(r => (r.DeviceId, r.DeviceName, r.StorageType, r.Outcome, r.Cause)).Should().Equal(
+            (DeviceA, "Alpha", TeensyStorageType.SD, IndexOutcome.Failed, (string?)IndexRunOutcomes.SeeTheLog),
+            (DeviceA, "Alpha", TeensyStorageType.USB, IndexOutcome.Failed, IndexRunOutcomes.SeeTheLog));
+    }
+
+    [Fact]
+    public void Dispose_OfARunThatWasNeverAnnounced_PushesNothing()
+    {
+        NewCoordinator().Begin([DeviceA]).Dispose();
+
+        _notifier.DidNotReceiveWithAnyArgs().Finished(default!);
     }
 }

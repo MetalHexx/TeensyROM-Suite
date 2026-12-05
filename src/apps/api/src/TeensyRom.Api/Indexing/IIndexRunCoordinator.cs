@@ -1,3 +1,5 @@
+using TeensyRom.Api.Models;
+
 namespace TeensyRom.Api.Indexing;
 
 /// <summary>
@@ -21,4 +23,17 @@ public interface IIndexRunCoordinator
     /// when another stop is already waiting on the device, or when the device has no index lease any more.
     /// </summary>
     Task<IndexResetHandoff?> StopForResetAsync(string deviceId, CancellationToken ct);
+
+    /// <summary>The announced runs that have not finished, in start order.</summary>
+    IReadOnlyList<IndexRunDto> ActiveRuns();
+
+    /// <summary>Adds the run to <see cref="ActiveRuns"/> and pushes <c>IndexStarted</c>.</summary>
+    void Announce(IndexRunLease run, IndexRunDto started);
+
+    /// <summary>
+    /// Removes the run from <see cref="ActiveRuns"/>, then pushes <c>IndexFinished</c>. Does nothing for a run that was
+    /// never announced or has already finished. A run announced and disposed without this is finished by its disposal,
+    /// every storage Failed.
+    /// </summary>
+    void Finish(IndexRunLease run, IndexFinishedDto finished);
 }

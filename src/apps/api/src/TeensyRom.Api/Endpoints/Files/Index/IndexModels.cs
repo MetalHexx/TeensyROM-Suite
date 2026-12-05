@@ -27,6 +27,18 @@ namespace TeensyRom.Api.Endpoints.Files.Index
         /// </summary>
         [FromQuery]
         public string? StartingPath { get; set; }
+
+        /// <summary>
+        /// An id the caller chooses for the run, at most 64 characters. A whole-storage run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.
+        /// </summary>
+        [FromQuery]
+        public string? ClientRunId { get; set; }
+    }
+
+    /// <summary>Limits shared by the requests that start an index run.</summary>
+    public static class IndexRunLimits
+    {
+        public const int ClientRunIdMaxLength = 64;
     }
 
     public class IndexRequestValidator : AbstractValidator<IndexRequest>
@@ -44,6 +56,10 @@ namespace TeensyRom.Api.Endpoints.Files.Index
             RuleFor(x => x.StartingPath)
                 .Must(path => string.IsNullOrWhiteSpace(path) || path.IsSafeUnixDirectoryName())
                 .WithMessage("Path must be a valid Unix path.");
+
+            RuleFor(x => x.ClientRunId)
+                .MaximumLength(IndexRunLimits.ClientRunIdMaxLength)
+                .WithMessage($"Client run id must be at most {IndexRunLimits.ClientRunIdMaxLength} characters.");
         }
     }
 

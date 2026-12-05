@@ -2311,6 +2311,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ClientRunId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2383,8 +2390,17 @@
           "Files"
         ],
         "summary": "Index All",
-        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.\n- The body carries the absolute path of the engine log file.\n- Answers 404 when no devices are available.",
+        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.\n- The body carries the absolute path of the engine log file.\n- Answers 400 when clientRunId is longer than 64 characters.\n- Answers 404 when no devices are available.",
         "operationId": "IndexAll",
+        "parameters": [
+          {
+            "name": "ClientRunId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2392,6 +2408,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IndexAllResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2412,6 +2438,28 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/index/active": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Get Active Index Runs",
+        "description": "Gets the whole-storage and Index All runs that are in flight, in start order.\n\n- Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer.\n- A run leaves the list before its IndexFinished is pushed.\n- The same list is available from the index hub's GetActiveRuns method.",
+        "operationId": "GetActiveIndexRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveIndexRunsResponse"
                 }
               }
             }
@@ -3572,6 +3620,20 @@
   },
   "components": {
     "schemas": {
+      "ActiveIndexRunsResponse": {
+        "required": [
+          "runs"
+        ],
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexRunDto"
+            }
+          }
+        }
+      },
       "AddWatchFolderBody": {
         "type": "object",
         "properties": {
@@ -5116,6 +5178,65 @@
           },
           "logFilePath": {
             "type": "string"
+          }
+        }
+      },
+      "IndexRunDto": {
+        "required": [
+          "runId",
+          "scope",
+          "startedUtc",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "clientRunId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "$ref": "#/components/schemas/IndexRunScope"
+          },
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexRunTargetDto"
+            }
+          }
+        }
+      },
+      "IndexRunScope": {
+        "enum": [
+          "Storage",
+          "All"
+        ]
+      },
+      "IndexRunTargetDto": {
+        "required": [
+          "deviceId",
+          "deviceName",
+          "storageTypes"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "storageTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeensyStorageType"
+            }
           }
         }
       },

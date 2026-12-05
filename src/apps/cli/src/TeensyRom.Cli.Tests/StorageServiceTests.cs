@@ -29,8 +29,8 @@ public class StorageServiceTests
     {
         _devices.RequireDeviceId().Returns(DeviceId);
         _settings.GetSettings().Returns(_ => new TeensySettings { StorageType = TeensyStorageType.SD });
-        _api.IndexAsync(Arg.Any<string>(), Arg.Any<ApiStorageType>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new IndexResponse());
-        _api.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(new IndexAllResponse());
+        _api.IndexAsync(Arg.Any<string>(), Arg.Any<ApiStorageType>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new IndexResponse());
+        _api.IndexAllAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(new IndexAllResponse());
         _sut = new StorageService(_api, _devices, _settings, _alert);
     }
 
@@ -75,7 +75,7 @@ public class StorageServiceTests
         _settings.DidNotReceiveWithAnyArgs().SaveSettings(default!);
 
         await _sut.Index("/");
-        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.USB, null, Arg.Any<CancellationToken>());
+        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.USB, null, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class StorageServiceTests
 
         await _sut.Index("/music/MUSICIANS");
 
-        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.USB, "/music/MUSICIANS", Arg.Any<CancellationToken>());
+        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.USB, "/music/MUSICIANS", null, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -302,7 +302,7 @@ public class StorageServiceTests
     {
         await _sut.Index(path);
 
-        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.SD, null, Arg.Any<CancellationToken>());
+        await _api.Received(1).IndexAsync(DeviceId, ApiStorageType.SD, null, null, Arg.Any<CancellationToken>());
     }
 
     private StorageService OverTheRealClient(HttpStatusCode status, string body)
@@ -483,7 +483,7 @@ public class StorageServiceTests
     {
         await _sut.IndexAllAsync();
 
-        await _api.Received(1).IndexAllAsync(Arg.Any<CancellationToken>());
+        await _api.Received(1).IndexAllAsync(null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
