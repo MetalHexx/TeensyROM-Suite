@@ -1618,7 +1618,7 @@ this.dialog.open(BusyDialogComponent, {
 
 **Used In:**
 
-- [`layout.component.ts`](../../../../libs/app/shell/src/lib/layout/layout.component.ts) - Busy dialogs (device indexing, finding devices)
+- [`layout.component.ts`](../../../../libs/app/shell/src/lib/layout/layout.component.ts) - Busy dialogs (finding devices, slow loads, favorites). Device indexing no longer uses one: it has its own `lib-indexing-dialog`, which shows a result and is viewable at `/dev/index-states`
 
 **Design Rationale:**
 

@@ -12,6 +12,8 @@ export interface ITransferService {
    * Creates a new transfer job for the given device/storage/destination. `expectedArchiveCount`
    * is the only thing the browser tells the server up front about the archives it's about to
    * send — it's how the API tells "no archive has arrived yet" from "no archive is coming".
+   * Rejects with `TransferDeviceBusyError` when the device holds an active transfer, and with
+   * `DeviceBusyError` when it is busy with an index.
    */
   createJob(
     deviceId: string,

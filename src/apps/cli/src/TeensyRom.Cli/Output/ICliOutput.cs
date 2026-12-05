@@ -47,6 +47,12 @@ internal interface ICliOutput
     void Notice(string message);
 
     /// <summary>
+    /// Report lines written exactly as given, with no markup, to the message stream: stderr, or stdout while the menu
+    /// runs. Callers escape control characters first.
+    /// </summary>
+    void Report(IEnumerable<string> lines);
+
+    /// <summary>
     /// The notice's sentence on stderr, as <see cref="Notice(string)"/>. In JSON mode the JSON notice object follows,
     /// compact on one line, as the last thing written to stderr.
     /// </summary>

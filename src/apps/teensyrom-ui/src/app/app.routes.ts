@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { LayoutComponent } from '@teensyrom-nx/app/shell';
+import { DevIndexFixturesComponent, LayoutComponent } from '@teensyrom-nx/app/shell';
 import { playerRouteResolver } from '@teensyrom-nx/app/navigation';
 
 export const appRoutes: Route[] = [
@@ -16,6 +16,11 @@ export const appRoutes: Route[] = [
     path: 'dev/transfer-states',
     loadComponent: () =>
       import('@teensyrom-nx/features/file-transfer').then((m) => m.DevTransferFixturesComponent),
+  },
+  {
+    // Dev-only fixture page that opens the real indexing dialog in every state. Unlinked from any nav.
+    path: 'dev/index-states',
+    component: DevIndexFixturesComponent,
   },
   {
     path: '',

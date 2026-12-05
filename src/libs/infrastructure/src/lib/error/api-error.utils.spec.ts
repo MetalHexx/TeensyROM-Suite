@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { firstValueFrom, throwError } from 'rxjs';
 import { ResponseError } from '@teensyrom-nx/data-access/api-client';
+import { DeviceBusyError, IAlertService } from '@teensyrom-nx/domain';
 import {
   extractErrorMessage,
   extractProblemMessage,
+  failOnDeviceBusy,
   readDeviceBusyProblem,
   readProblemCode,
 } from './api-error.utils';
@@ -151,8 +154,49 @@ describe('readDeviceBusyProblem', () => {
       deviceId: 'device-1',
       activeJobId: 'job-7',
       title: 'Alpha is busy with a transfer.',
+      reason: 'transfer',
     });
   });
+
+  it('returns the engine title and the index reason for a device busy indexing', async () => {
+    const error = conflict({
+      title: 'Alpha is busy indexing.',
+      status: 409,
+      code: 'deviceBusyWithIndex',
+      deviceId: 'device-1',
+    });
+
+    await expect(readDeviceBusyProblem(error)).resolves.toEqual({
+      deviceId: 'device-1',
+      activeJobId: null,
+      title: 'Alpha is busy indexing.',
+      reason: 'index',
+    });
+  });
+
+  it.each([
+    ['deviceBusyWithTransfer', 'Device is busy with a transfer.', 'transfer'],
+    ['deviceBusyWithIndex', 'Device is busy indexing.', 'index'],
+  ])(
+    'falls back to a title for the %s code when the body has none',
+    async (code, title, reason) => {
+      await expect(
+        readDeviceBusyProblem(conflict({ code, deviceId: 'device-1' }))
+      ).resolves.toMatchObject({
+        title,
+        reason,
+      });
+    }
+  );
+
+  it.each(['toString', 'constructor', 'deviceBusyWithSomethingElse'])(
+    'is null for the unrelated code %s',
+    async (code) => {
+      await expect(
+        readDeviceBusyProblem(conflict({ code, deviceId: 'device-1' }))
+      ).resolves.toBeNull();
+    }
+  );
 
   it('returns a null activeJobId when the body carries none', async () => {
     const error = conflict({ title: 'Busy', code: 'deviceBusyWithTransfer', deviceId: 'device-1' });
@@ -178,6 +222,51 @@ describe('readDeviceBusyProblem', () => {
 
   it('is null for a non-ResponseError', async () => {
     await expect(readDeviceBusyProblem(new Error('boom'))).resolves.toBeNull();
+  });
+});
+
+describe('failOnDeviceBusy', () => {
+  const busy = (code: string, title: string) =>
+    new ResponseError(
+      new Response(JSON.stringify({ code, title, deviceId: 'device-1' }), {
+        status: 409,
+        headers: { 'content-type': 'application/problem+json' },
+      })
+    );
+  const alerts = () =>
+    ({ warning: vi.fn() } as unknown as IAlertService & { warning: ReturnType<typeof vi.fn> });
+
+  it.each([
+    ['deviceBusyWithTransfer', 'Alpha is busy with a transfer.', 'transfer'],
+    ['deviceBusyWithIndex', 'Alpha is busy indexing.', 'index'],
+  ])(
+    'warns with the engine title and fails with a DeviceBusyError for %s',
+    async (code, title, reason) => {
+      const alertService = alerts();
+
+      const failure = await firstValueFrom(
+        failOnDeviceBusy(busy(code, title), alertService, () =>
+          throwError(() => new Error('otherwise'))
+        )
+      ).catch((error) => error);
+
+      expect(alertService.warning).toHaveBeenCalledWith(title);
+      expect(failure).toBeInstanceOf(DeviceBusyError);
+      expect(failure).toMatchObject({ deviceId: 'device-1', message: title, reason });
+    }
+  );
+
+  it('hands any other error to otherwise, with no warning', async () => {
+    const alertService = alerts();
+
+    const failure = await firstValueFrom(
+      failOnDeviceBusy(new Error('boom'), alertService, () =>
+        throwError(() => new Error('otherwise'))
+      )
+    ).catch((error) => error);
+
+    expect(failure.message).toBe('otherwise');
+    expect(alertService.warning).not.toHaveBeenCalled();
   });
 });
 

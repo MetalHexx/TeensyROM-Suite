@@ -129,7 +129,7 @@ public class ApplyDeviceThemeEndpointTests
     public async Task Handle_DeviceBusyWithTransfer_SendsTheSharedConflictAndRecordsNothing()
     {
         GivenDevice();
-        GivenResult(new ApplyThemeColorsResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = LeaseDoubles.JobId });
+        GivenResult(new ApplyThemeColorsResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
         var endpoint = Endpoint();
 
         await endpoint.Handle(Request(), CancellationToken.None);

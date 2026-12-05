@@ -18,7 +18,7 @@ public class FileLaunchServiceTests
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
     private readonly IMediator _mediator = Substitute.For<IMediator>();
 
-    private FileLaunchService NewService(bool deviceExists = true, bool sdAvailable = true, bool usbAvailable = false, IDeviceTransferLease? lease = null)
+    private FileLaunchService NewService(bool deviceExists = true, bool sdAvailable = true, bool usbAvailable = false, IDeviceLease? lease = null)
     {
         if (deviceExists)
         {
@@ -132,13 +132,14 @@ public class FileLaunchServiceTests
                 IsSuccess = false,
                 LaunchResult = LaunchFileResultType.SidError,
                 Error = "busy",
+                ActiveLease = new DeviceLease("job-1", DeviceLeaseKind.Transfer),
                 ActiveTransferJobId = "job-1"
             });
 
         var outcome = await Launch(NewService());
 
         outcome.Status.Should().Be(FileLaunchStatus.DeviceBusy);
-        outcome.ActiveJobId.Should().Be("job-1");
+        outcome.ActiveLease.Should().Be(new DeviceLease("job-1", DeviceLeaseKind.Transfer));
         outcome.DeviceName.Should().Be(DeviceNameOf());
         outcome.Item.Should().BeNull();
     }
@@ -151,8 +152,38 @@ public class FileLaunchServiceTests
         var outcome = await Launch(NewService(lease: Endpoints.LeaseDoubles.Busy("job-2")));
 
         outcome.Status.Should().Be(FileLaunchStatus.DeviceBusy);
-        outcome.ActiveJobId.Should().Be("job-2");
+        outcome.ActiveLease.Should().Be(new DeviceLease("job-2", DeviceLeaseKind.Transfer));
         await _mediator.DidNotReceiveWithAnyArgs().Send(default(LaunchFileCommand)!, default);
+    }
+
+    [Fact]
+    public async Task LaunchAsync_LaunchRefusedBecauseAnIndexHoldsTheDevice_ReturnsDeviceBusyCarryingTheIndexLease()
+    {
+        GivenLookup(FileLookupResult.Found(new LaunchableItem()));
+        _mediator.Send(Arg.Any<LaunchFileCommand>(), Arg.Any<CancellationToken>())
+            .Returns(new LaunchFileResult
+            {
+                IsSuccess = false,
+                Error = "busy indexing",
+                ActiveLease = Endpoints.LeaseDoubles.IndexHolder
+            });
+
+        var outcome = await Launch(NewService());
+
+        outcome.Status.Should().Be(FileLaunchStatus.DeviceBusy);
+        outcome.ActiveLease.Should().Be(Endpoints.LeaseDoubles.IndexHolder);
+        outcome.DeviceName.Should().Be(DeviceNameOf());
+    }
+
+    [Fact]
+    public async Task LaunchAsync_LookupFailureWhileAnIndexHoldsTheDevice_ReturnsDeviceBusyCarryingTheIndexLease()
+    {
+        GivenLookup(FileLookupResult.Failed("refused"));
+
+        var outcome = await Launch(NewService(lease: Endpoints.LeaseDoubles.Indexing()));
+
+        outcome.Status.Should().Be(FileLaunchStatus.DeviceBusy);
+        outcome.ActiveLease.Should().Be(Endpoints.LeaseDoubles.IndexHolder);
     }
 
     private string DeviceNameOf() => _deviceManager.GetAvailableDevice(DeviceId)!.Cart.Name;

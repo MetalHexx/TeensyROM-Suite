@@ -8,7 +8,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.FavoriteFile
 {
-    public class FavoriteFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease) : RadEndpoint<SaveFavoriteRequest, SaveFavoriteResponse>
+    public class FavoriteFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease) : RadEndpoint<SaveFavoriteRequest, SaveFavoriteResponse>
     {
         public override void Configure()
         {
@@ -22,7 +22,7 @@ namespace TeensyRom.Api.Endpoints.Files.FavoriteFile
                 .WithSummary("Save Favorite")
                 .WithDescription(
                     "Saves a file as a favorite, creating a copy in the appropriate favorites directory.\n\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Files");
         }

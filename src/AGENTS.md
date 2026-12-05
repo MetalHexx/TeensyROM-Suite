@@ -178,7 +178,7 @@ Mock only at infrastructure boundaries — application and features tests should
 - Device logs: `/api/logHub` — each listener calls `Subscribe`/`Unsubscribe`; lines arrive as `LogProduced`.
 - Audio: `/api/audioHub` — streaming RPC.
 - Transfers: `/api/transferHub` — `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`; job snapshots arrive as `JobSnapshot`.
-- Index status: `/api/indexHub` — broadcast-only; `IndexStatusChanged { deviceId, storageType, indexed }` arrives on every change. Client side is `IndexHubService` and `IndexStatusTracker`.
+- Index: `/api/indexHub` — broadcasts `IndexStatusChanged { deviceId, storageType, indexed }` on every index change, and `IndexStarted` / `IndexFinished` for every whole-storage and Index All run; `GetActiveRuns` lists the runs in flight. Client side is `IndexHubService` and `IndexStatusTracker`, which keeps `DeviceStore`'s queue of index dialog groups showing every run, wherever it started.
 - Infrastructure services own hub lifecycle and reconnection logic.
 
 ## Backend Notes

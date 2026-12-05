@@ -1,0 +1,128 @@
+// ─────────────────────────────────────────────
+//  Progress dialog layout grammar
+//  Shared by the transfer dialog and the indexing dialog so the two read as one family.
+//  Each mixin emits the declarations for one named part; the component owns the selector.
+// ─────────────────────────────────────────────
+@use 'mixins' as styles;
+
+@mixin title {
+  flex: none;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 400;
+  margin: 0;
+  padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-xs);
+
+  @include styles.below-phone {
+    padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-xs);
+  }
+}
+
+@mixin subtitle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--color-dimmed-light);
+  margin: 0;
+  padding: 0 var(--spacing-xl) var(--spacing-lg);
+}
+
+/// Neutral and error treatments hang off `.neutral` / `.error` modifier classes on the same element.
+@mixin reason-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  border-radius: var(--border-radius-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  font-size: 0.875rem;
+
+  &.error {
+    background: color-mix(in srgb, var(--color-error) 10%, transparent);
+    color: var(--color-error);
+  }
+
+  &.neutral {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-dimmed-light);
+  }
+}
+
+@mixin failure-row {
+  display: flex;
+  // Two-line rows: the icon aligns to the first line (the path), not the row's vertical centre.
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: 5px var(--spacing-sm);
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+@mixin failure-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+@mixin failure-row-name {
+  color: var(--color-error);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+@mixin failure-row-reason {
+  color: var(--color-dimmed-light);
+  font-size: 0.8125rem;
+}
+
+/// The "and N more" overflow line under a truncated list.
+@mixin failures-more {
+  flex: none;
+  padding: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--color-dimmed-light);
+}
+
+/// The action-button row; stacks full-width below phone.
+@mixin actions {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--spacing-md);
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0 var(--spacing-2xl) var(--spacing-xl);
+
+  @include styles.below-phone {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0 var(--spacing-lg) var(--spacing-lg);
+
+    lib-action-button {
+      width: 100%;
+    }
+  }
+}
+
+@mixin bottom-bar {
+  flex: none;
+}
+
+/// Text that stays available to assistive tech (the polite live region) but takes no space.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

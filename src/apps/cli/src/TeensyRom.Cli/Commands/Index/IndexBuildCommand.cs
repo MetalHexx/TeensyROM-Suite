@@ -2,6 +2,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using System.ComponentModel;
 using TeensyRom.Cli.Api;
+using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Commands.Common;
 using TeensyRom.Cli.Commands.File;
 using TeensyRom.Cli.Common;
@@ -12,6 +13,7 @@ using TeensyRom.Cli.Output;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
+using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Commands.Index;
 
@@ -50,7 +52,10 @@ internal sealed record IndexBuildResult(IReadOnlyList<string> Storages, string P
 /// <c>trom index build [PATH]</c>: has tr-web index a directory so search and random launches can use it. With
 /// <c>--storage</c> that storage is indexed; without it every storage the device reports as available is, one after the
 /// other. With <c>--all</c> no device is chosen: tr-web indexes every storage on every connected device. tr-web's
-/// indexing progress goes to stderr as it is logged.
+/// indexing progress goes to stderr as it is logged. The run ends with one summary of every storage's outcome and each
+/// skipped item; a storage that failed or was busy doesn't stop the others, but one that was interrupted (the device was
+/// reset) does: the storages not yet run are reported as not started. Any unindexed storage ends the run with an error
+/// (6 when every one was busy, otherwise 1).
 /// Only the root is a full index: a folder path leaves a storage without one, and a notice says so after the results.
 /// </summary>
 internal sealed class IndexBuildCommand(
@@ -71,69 +76,106 @@ internal sealed class IndexBuildCommand(
 
         var path = FileCommandOptions.ReadPath(stdin, settings.Path);
         var storages = StoragesToIndex(settings, devices.SelectedDevice);
+        var device = devices.SelectedDevice;
+        var rows = new List<StorageIndexReport>();
+        string? logFile = null;
 
-        await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
+        try
         {
-            foreach (var storageType in storages)
+            await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
             {
-                storage.UseStorage(storageType);
-                await storage.Index(path);
+                for (var position = 0; position < storages.Count; position++)
+                {
+                    var storageType = storages[position];
+
+                    storage.UseStorage(storageType);
+
+                    try
+                    {
+                        var run = await storage.Index(path, ct);
+
+                        rows.AddRange(run.Storages);
+                        logFile = run.LogFile ?? logFile;
+
+                        if (run.Storages.FirstOrDefault(row => row.Outcome == IndexOutcome.Interrupted) is { } interrupted)
+                        {
+                            rows.AddRange(storages.Skip(position + 1).Select(skipped =>
+                                IndexRunReport.Unindexed(device?.Id, device?.Name, skipped, IndexOutcome.NotStarted, interrupted.Cause ?? "Indexing was interrupted.")));
+                            break;
+                        }
+                    }
+                    catch (TeensyApiException ex) when (ex.IsDeviceBusy || ex.StatusCode >= 500)
+                    {
+                        var outcome = ex.IsDeviceBusy ? IndexOutcome.Busy : IndexOutcome.Failed;
+
+                        rows.Add(IndexRunReport.Unindexed(device?.Id, device?.Name, storageType, outcome, ex.Message));
+                    }
+                }
             }
         }
+        catch (TeensyApiException) when (rows.Count > 0)
+        {
+            // The run is aborted (the device went away), but the storages already indexed are still reported.
+            Report(new IndexRunReport(rows, logFile), path, allDevices: false);
+            throw;
+        }
 
-        var names = storages.Select(Name).ToList();
+        var report = new IndexRunReport(rows, logFile);
 
-        if (Output.Mode == OutputMode.Json) Output.Json(new IndexBuildResult(names, path));
-        else Output.Lines(names.Select(name => $"Indexed {name} storage from {path}."));
+        Report(report, path, allDevices: false);
 
-        await NoticeWhenFolderLeftStorageUnindexedAsync(path, storages, ct);
+        var indexedStorages = rows.Where(row => row.IsIndexed).Select(row => row.Storage).ToList();
+        await NoticeWhenFolderLeftStorageUnindexedAsync(path, indexedStorages, ct);
 
-        return 0;
+        return Fail(report);
     }
 
     /// <exception cref="CliException"><see cref="CliExitCode.NoDevice"/> when tr-web finds no connected device.</exception>
     private async Task<int> IndexEveryDeviceAsync(CancellationToken ct)
     {
-        await using var progress = await IndexProgress.FollowAsync(
-            Output, token => deviceLog.FollowEveryDeviceAsync((deviceId, line) => IndexProgress.ShowLine(Output, deviceId, line), token), ct);
+        IndexRunReport report;
 
-        try
+        await using (await IndexProgress.FollowAsync(
+            Output, token => deviceLog.FollowEveryDeviceAsync((deviceId, line) => IndexProgress.ShowLine(Output, deviceId, line), token), ct))
         {
-            await storage.IndexAllAsync(ct);
-        }
-        catch (TeensyApiException ex) when (ex.StatusCode == 404)
-        {
-            throw new CliException(CliExitCode.NoDevice, "No TeensyROM is online. Connect one, then run `trom device discover`.");
+            try
+            {
+                report = await storage.IndexAllAsync(ct);
+            }
+            catch (TeensyApiException ex) when (ex.StatusCode == 404)
+            {
+                throw new CliException(CliExitCode.NoDevice, "No TeensyROM is online. Connect one, then run `trom device discover`.");
+            }
         }
 
-        if (Output.Mode == OutputMode.Json) Output.Json(new IndexBuildResult(await IndexedStoragesAsync(ct), "/") { AllDevices = true });
-        else Output.Lines(["Indexed every storage on every connected TeensyROM."]);
+        Report(report, "/", allDevices: true);
 
-        return 0;
+        return Fail(report);
     }
 
-    /// <summary>
-    /// The storages the online devices have, read from the plain (unthrottled) listing after the index ran. An
-    /// unreadable listing yields none: the index already succeeded.
-    /// </summary>
-    private async Task<IReadOnlyList<string>> IndexedStoragesAsync(CancellationToken ct)
+    /// <summary>The run's account: the result document and the summary notice under JSON, the summary lines otherwise.</summary>
+    private void Report(IndexRunReport report, string path, bool allDevices)
     {
-        IReadOnlyList<DeviceSummary> found;
-
-        try
+        if (Output.Mode != OutputMode.Json)
         {
-            found = await devices.FindAsync(fullScan: false, ct);
-        }
-        catch (TeensyApiException)
-        {
-            return [];
+            Output.Lines(IndexSummary.Lines(report, path, allDevices));
+            return;
         }
 
-        var names = new List<string>();
-        if (found.Any(device => device.SdAvailable)) names.Add("sd");
-        if (found.Any(device => device.UsbAvailable)) names.Add("usb");
+        var names = report.Storages.Where(row => row.IsIndexed).Select(row => row.StorageName).Distinct().ToList();
 
-        return names;
+        Output.Json(new IndexBuildResult(names, path, allDevices));
+        Output.Notice(IndexSummary.Notice(report));
+    }
+
+    /// <summary>Writes the error for a run that left a storage unindexed and returns its exit code, so the JSON error stays last on stderr.</summary>
+    private int Fail(IndexRunReport report)
+    {
+        if (IndexSummary.Error(report) is not { } error) return 0;
+
+        Output.Error(error);
+
+        return (int)error.Code;
     }
 
     private static List<TeensyStorageType> StoragesToIndex(IndexBuildSettings settings, DeviceSummary? device)
@@ -151,6 +193,4 @@ internal sealed class IndexBuildCommand(
             ? available
             : throw new CliException(CliExitCode.NotFound, $"{device?.Name ?? "The TeensyROM"} has no SD card or USB storage available.");
     }
-
-    private static string Name(TeensyStorageType storageType) => storageType == TeensyStorageType.USB ? "usb" : "sd";
 }

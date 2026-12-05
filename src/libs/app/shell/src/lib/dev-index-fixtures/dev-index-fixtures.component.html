@@ -1,0 +1,10 @@
+<div class="dev-fixtures-page">
+  <h1 class="page-heading">Indexing Dialog — State Fixtures (dev only)</h1>
+  <p class="page-note">Not linked from any nav menu. Each button opens the real dialog in that state.</p>
+
+  <div class="fixture-buttons">
+    @for (fixture of fixtures; track fixture.label) {
+      <button type="button" class="fixture-button" (click)="open(fixture)">{{ fixture.label }}</button>
+    }
+  </div>
+</div>

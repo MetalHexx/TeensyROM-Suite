@@ -119,6 +119,7 @@ the code; compare against "Expected results" below before concluding either way.
 | `version.mjs <COM4 \| ip>` | One version exchange: decoded events + raw hex/text. Byte-for-byte comparisons between firmware builds. |
 | `reset.mjs serial \| <COM4 \| ip>` | Back to full from anywhere (minimal, a running cart) and wait until full reports `Boot: complete`. Use after an aborted run. |
 | `boot.mjs <COM4 \| ip> --runs 5` | Reset in full, version every 50 ms: when the flag moves, SID token, longest stall, anything wrong after `complete`. |
+| `list-refusal.mjs <COM4 \| ip>` | List a folder that does not exist (Fail token + error line), then list `/` at once with no buffer clear: proves the link stays in step after a refusal. Engine stopped. |
 
 ## Expected results (TR+ on this bench, POC firmware with the boot-complete flag)
 

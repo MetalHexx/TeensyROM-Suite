@@ -1,5 +1,6 @@
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Common;
 using TeensyRom.Cli.Logging;
 using TeensyRom.Cli.Settings;
@@ -105,16 +106,30 @@ internal sealed class StorageService(ITeensyRomApiClient api, IDeviceService dev
             .ToList();
     }
 
-    public async Task Index(string path)
+    public async Task<IndexRunReport> Index(string path, CancellationToken ct = default)
     {
         var deviceId = devices.RequireDeviceId();
-        var storage = StorageType.ToApi();
+        var storageType = StorageType;
+        var storage = storageType.ToApi();
         string? startingPath = path is "" or "/" ? null : path;
+        var device = devices.SelectedDevice;
 
-        await ApiErrors.Call(() => api.IndexAsync(deviceId, storage, startingPath));
+        // The 502 answer carries the report; ApiErrors.Call would turn it into a TeensyApiException, so it is read inside.
+        return await ApiErrors.Call(async () =>
+        {
+            try
+            {
+                return IndexRunReport.From(await api.IndexAsync(deviceId, storage, startingPath, cancellationToken: ct), device?.Id ?? deviceId, device?.Name, storageType);
+            }
+            catch (ApiException<IndexResponse> ex) when (ex.StatusCode == 502 && ex.Result is not null)
+            {
+                return IndexRunReport.From(ex.Result, device?.Id ?? deviceId, device?.Name, storageType);
+            }
+        });
     }
 
-    public async Task IndexAllAsync(CancellationToken ct = default) => await ApiErrors.Call(() => api.IndexAllAsync(ct));
+    public async Task<IndexRunReport> IndexAllAsync(CancellationToken ct = default) =>
+        IndexRunReport.From(await ApiErrors.Call(() => api.IndexAllAsync(cancellationToken: ct)));
 
     public async Task SaveFavorite(ILaunchableItem item)
     {

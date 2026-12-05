@@ -7,7 +7,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.BanFile
 {
-    public class BanFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, ISettingsService settingsService)
+    public class BanFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease, ISettingsService settingsService)
         : RadEndpoint<BanFileRequest, BanFileResponse>
     {
         public override void Configure()
@@ -22,7 +22,7 @@ namespace TeensyRom.Api.Endpoints.Files.BanFile
                 .WithSummary("Ban File")
                 .WithDescription(
                     "Adds a file's name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.\n\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Files");
         }

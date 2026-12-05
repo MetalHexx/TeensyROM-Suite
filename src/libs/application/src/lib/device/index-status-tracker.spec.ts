@@ -70,7 +70,18 @@ describe('IndexStatusTracker', () => {
         { provide: DEVICE_STORAGE_SERVICE, useValue: {} },
         { provide: PLAYER_CONTEXT, useValue: {} },
         { provide: CRT_STORAGE, useValue: {} },
-        { provide: INDEX_HUB_SERVICE, useValue: { ...hub, changes$, reconnected$ } },
+        {
+          provide: INDEX_HUB_SERVICE,
+          useValue: {
+            ...hub,
+            changes$,
+            reconnected$,
+            runStarted$: new Subject(),
+            runFinished$: new Subject(),
+            connectionLost$: new Subject(),
+            getActiveRuns: vi.fn().mockResolvedValue([]),
+          },
+        },
         { provide: ALERT_SERVICE, useValue: alerts },
       ],
     });

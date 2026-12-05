@@ -25,7 +25,7 @@ namespace TeensyRom.Api.Endpoints.Transfers.CreateJob
                     "Starts a new file transfer job for a device's storage.\n\n" +
                     "- Acquires an exclusive lease on the device for the lifetime of the job - a device " +
                     "can only have one active transfer at a time.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.\n" +
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).\n" +
                     "- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file."
                 )
                 .WithTags("Transfers");
@@ -54,7 +54,7 @@ namespace TeensyRom.Api.Endpoints.Transfers.CreateJob
                         SendProblem(DeviceBusyProblem.Create(
                             r.DeviceId,
                             deviceManager.GetAvailableDevice(r.DeviceId)?.Cart.Name,
-                            result.ActiveJobId!,
+                            result.Holder ?? new DeviceLease(result.ActiveJobId ?? string.Empty, DeviceLeaseKind.Transfer),
                             detail: result.Message));
                         break;
                 }

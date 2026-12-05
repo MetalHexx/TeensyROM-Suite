@@ -107,17 +107,37 @@ public class TransferJobServiceTests : IDisposable
         GivenDevice();
         var job = NewJob();
         GivenRegistryCreates(job);
-        _leases.TryAcquire(DeviceId, job.JobId).Returns(false);
-        _leases.GetHolder(DeviceId).Returns("holder-job");
+        _leases.TryAcquire(DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Returns(false);
+        _leases.GetHolder(DeviceId).Returns(new DeviceLease("holder-job", DeviceLeaseKind.Transfer));
 
         var result = NewService().Start(NewStart());
 
         result.Started.Should().BeFalse();
         result.Error.Should().Be(TransferStartError.DeviceBusy);
         result.ActiveJobId.Should().Be("holder-job");
+        result.Holder.Should().Be(new DeviceLease("holder-job", DeviceLeaseKind.Transfer));
         result.Message.Should().Be($"Device {DeviceId} already has an active transfer (job holder-job).");
         _registry.Received(1).Remove(job.JobId);
         _notifier.DidNotReceiveWithAnyArgs().JobChanged(default!);
+    }
+
+    [Fact]
+    public void Start_LeaseHeldByAnIndex_RemovesJobAndNamesTheIndexWithoutAJobId()
+    {
+        GivenDevice();
+        var job = NewJob();
+        GivenRegistryCreates(job);
+        _leases.TryAcquire(DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Returns(false);
+        _leases.GetHolder(DeviceId).Returns(new DeviceLease("index-1", DeviceLeaseKind.Index));
+
+        var result = NewService().Start(NewStart());
+
+        result.Started.Should().BeFalse();
+        result.Error.Should().Be(TransferStartError.DeviceBusy);
+        result.ActiveJobId.Should().BeNull();
+        result.Holder.Should().Be(new DeviceLease("index-1", DeviceLeaseKind.Index));
+        result.Message.Should().Be($"Device {DeviceId} is being indexed.");
+        _registry.Received(1).Remove(job.JobId);
     }
 
     [Theory]
@@ -129,7 +149,7 @@ public class TransferJobServiceTests : IDisposable
         var job = NewJob();
         _registry.Create(DeviceId, Arg.Any<TeensyStorageType>(), Arg.Any<DirectoryPath>(), Arg.Any<int>(), Arg.Any<TransferOrigin?>(), Arg.Any<bool>(), allFileTypesInArchives)
             .Returns(job);
-        _leases.TryAcquire(DeviceId, job.JobId).Returns(true);
+        _leases.TryAcquire(DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Returns(true);
 
         var result = NewService().Start(NewStart() with { AllFileTypesInArchives = allFileTypesInArchives });
 
@@ -143,7 +163,7 @@ public class TransferJobServiceTests : IDisposable
         var origin = TransferOrigin.FromWatchFolder("wf-1", "/watch");
         var job = NewJob();
         GivenRegistryCreates(job);
-        _leases.TryAcquire(DeviceId, job.JobId).Returns(true);
+        _leases.TryAcquire(DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Returns(true);
 
         var result = NewService().Start(NewStart(origin: origin));
 

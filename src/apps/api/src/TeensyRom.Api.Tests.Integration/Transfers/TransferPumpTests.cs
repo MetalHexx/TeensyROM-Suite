@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using TeensyRom.Api.Tests.Integration.Common;
 using TeensyRom.Api.Transfers;
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Common;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Serial;
@@ -43,7 +44,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             var targetPath = new FilePath("/games/pump-single.prg");
@@ -85,7 +86,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             var failingTarget = new FilePath("/games/fail.prg");
@@ -136,7 +137,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             // Slows the device write just enough that both files are still pending when the cancel
@@ -177,7 +178,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var gate = f.Services.GetRequiredService<ITransferCapacityGate>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             // Simulates the device vanishing between the upload endpoint admitting the file and the
@@ -219,11 +220,11 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var slowJob = registry.Create(slowDevice.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(slowDevice.DeviceId, slowJob.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(slowDevice.DeviceId, new DeviceLease(slowJob.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             slowJob.TryTransitionTo(TransferJobState.Receiving);
 
             var fastJob = registry.Create(fastDevice.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(fastDevice.DeviceId, fastJob.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(fastDevice.DeviceId, new DeviceLease(fastJob.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             fastJob.TryTransitionTo(TransferJobState.Receiving);
 
             var slowTarget = new FilePath("/games/slow.prg");
@@ -273,7 +274,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             const int fileCount = 4;
@@ -352,7 +353,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var queue = f.Services.GetRequiredService<ITransferQueue>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             var firstTarget = new FilePath("/games/cancelled-before-drain-1.prg");
@@ -393,7 +394,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var queue = f.Services.GetRequiredService<ITransferQueue>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             const int fileCount = 5;
@@ -459,7 +460,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var queue = f.Services.GetRequiredService<ITransferQueue>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             // Same mechanism as Pump_LostDevice_JobIsAbortedAndReleasesLease, but with more than one
@@ -505,7 +506,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             byte[] missingBytes = [1, 2, 3];
@@ -553,7 +554,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             var firstTarget = new FilePath("/games/rejected-1.prg");
@@ -603,7 +604,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var pump = f.Services.GetRequiredService<TransferPump>();
 
             var stuckJob = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, stuckJob.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(stuckJob.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             stuckJob.TryTransitionTo(TransferJobState.Receiving);
 
             var stuckTarget = new FilePath("/games/stuck.prg");
@@ -629,7 +630,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
 
                 // The worker survived: the next job to the same device is sent in full.
                 var nextJob = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-                leaseCoordinator.TryAcquire(device.DeviceId, nextJob.JobId).Should().BeTrue();
+                leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(nextJob.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
                 nextJob.TryTransitionTo(TransferJobState.Receiving);
 
                 var okTarget = new FilePath("/games/after-timeout.prg");
@@ -820,7 +821,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             var leaseCoordinator = f.Services.GetRequiredService<IDeviceLeaseCoordinator>();
 
             var job = registry.Create(device.DeviceId, TeensyStorageType.SD, new DirectoryPath("/games"));
-            leaseCoordinator.TryAcquire(device.DeviceId, job.JobId).Should().BeTrue();
+            leaseCoordinator.TryAcquire(device.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)).Should().BeTrue();
             job.TryTransitionTo(TransferJobState.Receiving);
 
             return job;

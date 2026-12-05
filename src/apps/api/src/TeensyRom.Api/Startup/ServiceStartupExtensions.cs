@@ -39,6 +39,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<LoggingService>();
             services.AddSingleton<ILoggingService>(sp => sp.GetRequiredService<LoggingService>());
             services.AddSingleton<IQueuedChannelLogger>(sp => sp.GetRequiredService<LoggingService>());
+            services.AddSingleton<ILogFileLocator>(sp => sp.GetRequiredService<LoggingService>());
             services.AddSingleton<ILogStream, LogStream>();
             services.AddSingleton<ILogSubscriptions, LogSubscriptions>();
             services.AddSingleton<IEngineShutdown, EngineShutdown>();
@@ -81,7 +82,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<ITransferJobRegistry, TransferJobRegistry>();
             services.AddSingleton<DeviceLeaseCoordinator>();
             services.AddSingleton<IDeviceLeaseCoordinator>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
-            services.AddSingleton<IDeviceTransferLease>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
+            services.AddSingleton<IDeviceLease>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
             services.AddSingleton(sp => TransferOptionsBinder.BindFrom(sp.GetRequiredService<IConfiguration>()));
             services.AddSingleton<ITransferStagingStore, TransferStagingStore>();
             services.AddSingleton<ITransferScratchStore, TransferScratchStore>();
@@ -93,6 +94,8 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<TransferProgressNotifier>();
             services.AddSingleton<ITransferProgressNotifier>(sp => sp.GetRequiredService<TransferProgressNotifier>());
             services.AddSingleton<IndexStatusNotifier>();
+            services.AddSingleton<IIndexRunNotifier, IndexRunNotifier>();
+            services.AddSingleton<IIndexRunCoordinator, IndexRunCoordinator>();
             services.AddSingleton<IFileLaunchService, FileLaunchService>();
             services.AddSingleton<ITransferAutoLauncher, TransferAutoLauncher>();
             services.AddSingleton<TransferPump>();

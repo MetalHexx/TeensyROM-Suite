@@ -17,7 +17,7 @@ public class GetDirectoryEndpointTests
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
 
-    private GetDirectoryEndpoint GivenDevice(IDeviceTransferLease? lease = null)
+    private GetDirectoryEndpoint GivenDevice(IDeviceLease? lease = null)
     {
         var cart = new Cart
         {

@@ -9,17 +9,19 @@ using TeensyRom.Core.Logging;
 
 namespace TeensyRom.Api.Services
 {
-    public class LoggingService : IQueuedChannelLogger
+    public class LoggingService : IQueuedChannelLogger, ILogFileLocator
     {
         private readonly ConcurrentQueue<string> _channelQueue = new();
         private readonly ConcurrentQueue<string> _fileQueue = new();
         private CancellationTokenSource? _fileLoggingCancellationSource;
         private CancellationTokenSource? _clientLoggingCancellationSource;
         private Task? _logStreamTask;
-        private readonly string _logPath = Path.Combine(Assembly.GetExecutingAssembly().GetDataPath(), LogConstants.LogPath);
-        private readonly string _logFilename = $"{LogConstants.LogFileName}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{LogConstants.LogFileExtention}";
+        private readonly string _logPath = Path.GetFullPath(Path.Combine(Assembly.GetExecutingAssembly().GetDataPath(), LogConstants.LogPath));
+        private readonly RollingLogFile _file;
         private readonly ILogStream _logStream;
         private const int _batchSize = 20;
+
+        public string CurrentLogFilePath => _file.CurrentPath;
 
         public void External(string message, string? deviceId = null) => WriteLog(deviceId is not null ? $"({deviceId}) External: {message}" : message);
         public void ExternalError(string message, string? deviceId = null) => WriteLog(deviceId is not null ? $"({deviceId}) External Error: {message}" : message);
@@ -32,6 +34,7 @@ namespace TeensyRom.Api.Services
 
         public LoggingService(ILogStream logStream)
         {
+            _file = new RollingLogFile(_logPath, LogConstants.LogRollAtBytes, LogConstants.LogFolderCapBytes, () => DateTime.Now);
             StartFileLogging();
             _logStream = logStream;
         }
@@ -97,6 +100,8 @@ namespace TeensyRom.Api.Services
                 return;
             }
 
+            EnforceLogRetention();
+
             const int batchSize = 100;
             const int maxIntervalMs = 5000;
             
@@ -148,19 +153,26 @@ namespace TeensyRom.Api.Services
 
         private void WriteLogsToFile(List<string> logs)
         {
-            var logFilePath = Path.Combine(_logPath, _logFilename);
-
             try
             {
-                Directory.CreateDirectory(_logPath);                
-                File.AppendAllLines(logFilePath, logs);                
-                Debug.WriteLine($"Wrote {logs.Count} logs to file: {logFilePath}");
+                var rolled = _file.Append(logs);
+                Debug.WriteLine($"Wrote {logs.Count} logs to file: {_file.CurrentPath}");
+
+                if (rolled) EnforceLogRetention();
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error writing to log file {logFilePath}: {ex.Message}");
+                Debug.WriteLine($"Error writing to log file {_file.CurrentPath}: {ex.Message}");
             }
-        }               
+        }
+
+        private void EnforceLogRetention()
+        {
+            var (removed, failed) = _file.EnforceRetention();
+            if (removed == 0 && failed == 0) return;
+
+            Internal($"Log retention removed {removed} old log files; {failed} could not be removed.");
+        }
 
         private void WriteLog(string message)
         {

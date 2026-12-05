@@ -68,7 +68,7 @@ public class FindDevicesEndpointTests
     [Fact]
     public async Task Handle_TransferringDevice_ListsItsJobAndLeavesOthersNull()
     {
-        var lease = Substitute.For<IDeviceTransferLease>();
+        var lease = Substitute.For<IDeviceLease>();
         lease.GetActiveJobId(Arg.Any<string>()).Returns((string?)null);
         lease.GetActiveJobId(OnlineDeviceId).Returns("job-1");
         var onlineDevices = new List<TeensyRomDevice> { OnlineDevice() };

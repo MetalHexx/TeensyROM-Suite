@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import {
+  ALERT_SERVICE,
+  DeviceBusyError,
   TRANSFER_SERVICE,
   ITransferService,
   ISettingsService,
@@ -109,6 +111,7 @@ describe('TransferContextService', () => {
     allFileTypesInArchives: false,
   };
   let mockUploadPool: { run: ReturnType<typeof vi.fn> };
+  let mockAlertService: { warning: ReturnType<typeof vi.fn> };
   let mockHubListener: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
   let mockTransferService: {
     createJob: ReturnType<typeof vi.fn>;
@@ -165,6 +168,8 @@ describe('TransferContextService', () => {
       }),
     };
 
+    mockAlertService = { warning: vi.fn() };
+
     mockHubListener = {
       start: vi.fn(async () => {
         record('hub-start');
@@ -194,6 +199,7 @@ describe('TransferContextService', () => {
         { provide: UploadPool, useValue: mockUploadPool },
         { provide: TransferHubListener, useValue: mockHubListener },
         { provide: TRANSFER_SERVICE, useValue: mockTransferService as unknown as ITransferService },
+        { provide: ALERT_SERVICE, useValue: mockAlertService },
       ],
     });
 
@@ -428,6 +434,36 @@ describe('TransferContextService', () => {
       expect(store.transfers()['device-1'].phase).toBe('failed');
       expect(mockHubListener.start).not.toHaveBeenCalled();
       expect(mockUploadPool.run).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('device busy indexing', () => {
+    it('warns with the engine title and ends in the error state without marking a foreign transfer', async () => {
+      mockTransferService.createJob.mockRejectedValueOnce(
+        new DeviceBusyError('device-1', null, 'TR-LEFT is busy indexing.', 'index')
+      );
+
+      await runStartTransfer('device-1', asFileList([]));
+
+      const entry = store.transfers()['device-1'];
+      expect(mockAlertService.warning).toHaveBeenCalledWith('TR-LEFT is busy indexing.');
+      expect(entry.phase).toBe('failed');
+      expect(entry.error).toBe('TR-LEFT is busy indexing.');
+      expect(entry.activeForeignJobId).toBeNull();
+      expect(mockHubListener.start).not.toHaveBeenCalled();
+      expect(mockUploadPool.run).not.toHaveBeenCalled();
+      expect(store.detailsDeviceId()).toBe('device-1');
+    });
+
+    it('leaves a foreign transfer refusal as it was, with no alert', async () => {
+      mockTransferService.createJob.mockRejectedValueOnce(
+        new TransferDeviceBusyError('foreign-job', 'device busy')
+      );
+
+      await runStartTransfer('device-1', asFileList([]));
+
+      expect(store.transfers()['device-1'].activeForeignJobId).toBe('foreign-job');
+      expect(mockAlertService.warning).not.toHaveBeenCalled();
     });
   });
 

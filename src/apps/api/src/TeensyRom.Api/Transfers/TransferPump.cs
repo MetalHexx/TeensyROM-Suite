@@ -293,7 +293,7 @@ namespace TeensyRom.Api.Transfers
                         Files = transfers,
                         DeviceId = firstEntry.Job.DeviceId,
                         CommunicationPort = firstEntry.Device.CommunicationPort,
-                        TransferJobId = firstEntry.Job.JobId,
+                        LeaseHolderId = firstEntry.Job.JobId,
                         OnFileCompleted = (outcome, _) => HandleOutcome(outcome, stagedByTransfer, pending),
                         ShouldSkip = transfer => IsJobInactive(stagedByTransfer, pending, transfer)
                     }, ct);
@@ -476,7 +476,7 @@ namespace TeensyRom.Api.Transfers
                 {
                     DeviceId = job.DeviceId,
                     CommunicationPort = device.CommunicationPort,
-                    TransferJobId = job.JobId
+                    LeaseHolderId = job.JobId
                 }, ct);
 
                 if (!result.IsSuccess)

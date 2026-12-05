@@ -61,7 +61,7 @@ public class BanFileEndpointTests
         FilePath = path
     };
 
-    private BanFileEndpoint NewEndpoint(IDeviceTransferLease? lease = null) =>
+    private BanFileEndpoint NewEndpoint(IDeviceLease? lease = null) =>
         EndpointFactory.CreateEndpoint<BanFileEndpoint>(_deviceManager, lease ?? LeaseDoubles.Free(), _settingsService);
 
     [Fact]

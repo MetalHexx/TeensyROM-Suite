@@ -11,6 +11,7 @@ import {
   IApiConfig,
   StorageType,
   TransferJobState,
+  DeviceBusyError,
   TransferDeviceBusyError,
   TransferCreateRejectedError,
   TransferUploadError,
@@ -160,6 +161,50 @@ describe('TransferService', () => {
 
       expect(error).toBeInstanceOf(TransferDeviceBusyError);
       expect((error as TransferDeviceBusyError).activeJobId).toBe('job-42');
+    });
+
+    it('keeps a transfer-coded 409 a TransferDeviceBusyError with the holding job id', async () => {
+      const response = new Response(
+        JSON.stringify({
+          code: 'deviceBusyWithTransfer',
+          deviceId: 'device-1',
+          activeJobId: 'job-42',
+        }),
+        { status: 409 }
+      );
+      mockApi.createTransferJob.mockRejectedValue(new ResponseError(response, 'error'));
+
+      const error = await service
+        .createJob('device-1', StorageType.Sd, '/games', 0)
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(TransferDeviceBusyError);
+      expect((error as TransferDeviceBusyError).activeJobId).toBe('job-42');
+    });
+
+    it('surfaces a DeviceBusyError with the engine title when the device is busy indexing', async () => {
+      const response = new Response(
+        JSON.stringify({
+          code: 'deviceBusyWithIndex',
+          title: 'TR-LEFT is busy indexing.',
+          deviceId: 'device-1',
+        }),
+        { status: 409, headers: { 'content-type': 'application/problem+json' } }
+      );
+      mockApi.createTransferJob.mockRejectedValue(new ResponseError(response, 'error'));
+
+      const error = await service
+        .createJob('device-1', StorageType.Sd, '/games', 0)
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(DeviceBusyError);
+      expect(error).not.toBeInstanceOf(TransferDeviceBusyError);
+      expect(error).toMatchObject({
+        deviceId: 'device-1',
+        activeJobId: null,
+        message: 'TR-LEFT is busy indexing.',
+        reason: 'index',
+      });
     });
 
     it('surfaces TransferCreateRejectedError on a 400', async () => {

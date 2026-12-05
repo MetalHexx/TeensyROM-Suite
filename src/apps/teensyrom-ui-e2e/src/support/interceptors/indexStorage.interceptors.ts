@@ -1,8 +1,13 @@
 /// <reference types="cypress" />
 
 import type { Method } from 'cypress/types/net-stubbing';
-import type MockFilesystem from '../test-data/mock-filesystem/mock-filesystem';
-import { interceptSequence, type EndpointDefinition } from './primitives/interceptor-primitives';
+import {
+  IndexOutcome,
+  IndexSkipKind,
+  type IndexResponse,
+} from '@teensyrom-nx/data-access/api-client';
+import type { EndpointDefinition } from './primitives/interceptor-primitives';
+import { INDEX_LOG_FILE_PATH, type IndexReply } from './indexAllStorage.interceptors';
 
 // Re-export indexAllStorage from dedicated file for backward compatibility
 export {
@@ -16,30 +21,62 @@ export {
 } from './indexAllStorage.interceptors';
 
 /**
- * Interceptor for single device storage indexing endpoint
- * Migrated to primitive-based architecture for simplified maintenance
+ * Interceptor for single device storage indexing endpoint.
  *
- * This interceptor handles POST /devices/{deviceId}/storage/{storageType}/index
- * and supports device-specific targeting and error scenarios.
+ * Handles POST /api/devices/{deviceId}/storage/{storageType}/index and replies with the engine's typed
+ * `IndexResponse`, or with any other status and body, such as the 502 failure report or the 409
+ * device-busy problem. Host-agnostic and `/api`-prefixed because the generated client always calls
+ * `/api/...`; see `getDirectory.interceptors.ts` for why a literal origin never matches. The trailing `*`
+ * matches the `?clientRunId=...` every index request carries.
  */
 export const INDEX_STORAGE_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,
-  pattern: 'http://localhost:5168/devices/*/storage/*/index*',
+  pattern: '/api/devices/*/storage/*/index*',
   alias: 'indexStorage',
 } as const;
 
+/** 200 `Indexed`: the storage was indexed and nothing was skipped. */
+export function indexedReply(): IndexReply {
+  const body: IndexResponse = {
+    outcome: IndexOutcome.Indexed,
+    cause: null,
+    skipped: [],
+    logFilePath: INDEX_LOG_FILE_PATH,
+  };
+  return { statusCode: 200, body };
+}
+
+/** 200 `IndexedWithSkips`: the storage was indexed but two items were skipped. */
+export function indexedWithSkipsReply(): IndexReply {
+  const body: IndexResponse = {
+    outcome: IndexOutcome.IndexedWithSkips,
+    cause: null,
+    skipped: [
+      { path: '/GAMES/Broken Folder', kind: IndexSkipKind.Folder, reason: 'Could not be read' },
+      { path: '/MUSIC/corrupt.sid', kind: IndexSkipKind.File, reason: 'Invalid file header' },
+    ],
+    logFilePath: INDEX_LOG_FILE_PATH,
+  };
+  return { statusCode: 200, body };
+}
+
+/** 502 `Failed`: the engine's failure report for a single storage. */
+export function failedReply(cause = 'Lost connection to the device.'): IndexReply {
+  const body: IndexResponse = {
+    outcome: IndexOutcome.Failed,
+    cause,
+    skipped: [],
+    logFilePath: INDEX_LOG_FILE_PATH,
+  };
+  return { statusCode: 502, body };
+}
+
 /** Configuration options for indexStorage interceptor */
 export interface InterceptIndexStorageOptions {
-  /** Mock filesystem instance for realistic indexing scenarios */
-  filesystem?: MockFilesystem;
-  /** When true, return HTTP error to simulate indexing failure */
-  errorMode?: boolean;
+  /** What the endpoint replies with (default: a clean 200 `Indexed`) */
+  reply?: IndexReply;
   /** Simulate network delay in milliseconds */
   responseDelayMs?: number;
-  /** Custom HTTP status code for error responses (default: 400) */
-  statusCode?: number;
-  /** Custom error message for error responses */
-  errorMessage?: string;
   /** Device identifier to intercept (for pattern matching) */
   deviceId?: string;
   /** Storage type to intercept ('USB' or 'SD') */
@@ -48,37 +85,18 @@ export interface InterceptIndexStorageOptions {
   customAlias?: string;
 }
 
-/** Device and storage type combination for indexing operations */
-export interface DeviceStorageCombo {
-  /** Device identifier */
-  deviceId: string;
-  /** Storage type (USB or SD) */
-  storageType: 'USB' | 'SD';
-}
-
-/** Options for batch indexing operations */
-export interface IndexStorageBatchOptions {
-  /** Simulated network delay in milliseconds */
-  delay?: number;
-  /** Array of device/storage combinations that should fail */
-  failingCombos?: Array<{ deviceId: string; storageType: 'USB' | 'SD' }>;
-}
-
 /**
- * Intercepts POST /devices/{deviceId}/storage/{storageType}/index
+ * Intercepts POST /api/devices/{deviceId}/storage/{storageType}/index
  *
- * Route matches any deviceId and storageType via wildcard pattern.
- * Supports device-specific targeting and complex failure scenarios.
- * Uses custom implementation due to URL inspection requirements for device/storage targeting.
+ * The route matches any deviceId and storageType; `deviceId` / `storageType` narrow it by inspecting
+ * the request URL, so this uses a custom handler rather than a primitive.
  *
  * @param options Configuration options for the interceptor
  */
 export function interceptIndexStorage(options: InterceptIndexStorageOptions = {}): void {
   const {
-    errorMode = false,
+    reply = indexedReply(),
     responseDelayMs = 100,
-    statusCode,
-    errorMessage,
     deviceId: targetDeviceId,
     storageType: targetStorageType,
     customAlias,
@@ -87,11 +105,8 @@ export function interceptIndexStorage(options: InterceptIndexStorageOptions = {}
   const alias = customAlias || INDEX_STORAGE_ENDPOINT.alias;
 
   cy.intercept(INDEX_STORAGE_ENDPOINT.method as Method, INDEX_STORAGE_ENDPOINT.pattern, (req) => {
-    const url = req.url;
-    const deviceIdMatch = url.match(/\/devices\/([^/]+)\/storage\//);
-    const storageTypeMatch = url.match(/\/storage\/([^/]+)\/index/);
-    const requestDeviceId = deviceIdMatch ? deviceIdMatch[1] : 'unknown';
-    const requestStorageType = storageTypeMatch ? storageTypeMatch[1] : 'unknown';
+    const requestDeviceId = req.url.match(/\/devices\/([^/]+)\/storage\//)?.[1];
+    const requestStorageType = req.url.match(/\/storage\/([^/]+)\/index/)?.[1];
 
     if (targetDeviceId && requestDeviceId !== targetDeviceId) {
       return; // Don't intercept - let request proceed normally
@@ -100,32 +115,13 @@ export function interceptIndexStorage(options: InterceptIndexStorageOptions = {}
       return; // Don't intercept - let request proceed normally
     }
 
-    if (errorMode) {
-      const responseStatusCode = statusCode || 400;
-      const responseErrorMessage =
-        errorMessage ||
-        `Failed to index ${requestStorageType} storage for device ${requestDeviceId}`;
-
-      req.reply({
-        statusCode: responseStatusCode,
-        headers: {
-          'content-type': 'application/problem+json',
-        },
-        body: {
-          type: `https://tools.ietf.org/html/rfc9110#section-${getRfcSection(responseStatusCode)}`,
-          title: getErrorTitle(responseStatusCode),
-          status: responseStatusCode,
-          detail: responseErrorMessage,
-        },
-      });
-      return;
-    }
-
     req.reply({
-      statusCode: 200,
-      headers: { 'content-type': 'application/json' },
-      body: {},
-      delay: responseDelayMs || 0,
+      statusCode: reply.statusCode,
+      headers: {
+        'content-type': reply.statusCode === 409 ? 'application/problem+json' : 'application/json',
+      },
+      body: reply.body,
+      delay: responseDelayMs,
     });
   }).as(alias);
 }
@@ -140,210 +136,6 @@ export function waitForIndexStorage(alias?: string): void {
   cy.wait(waitAlias);
 }
 
-/**
- * Sets up indexStorage interceptor for specific device
- *
- * @param deviceId Device identifier to intercept
- * @param storageTypes Storage types to intercept (default: both USB and SD)
- * @param options Additional interceptor options
- */
-export function setupIndexStorageForDevice(
-  deviceId: string,
-  storageTypes: ('USB' | 'SD')[] = ['USB', 'SD'],
-  options: Omit<InterceptIndexStorageOptions, 'deviceId' | 'storageType'> = {}
-): void {
-  storageTypes.forEach((storageType) => {
-    interceptIndexStorage({
-      ...options,
-      deviceId,
-      storageType,
-      customAlias: `indexStorage_${deviceId}_${storageType}`,
-    });
-  });
-}
-
-/**
- * Sets up indexStorage interceptor with error response
- *
- * @param deviceId Device identifier to intercept
- * @param storageTypes Storage types to intercept (default: both USB and SD)
- * @param statusCode HTTP status code for the error (default: 400)
- * @param errorMessage Custom error message
- */
-export function setupErrorIndexStorage(
-  deviceId: string,
-  storageTypes: ('USB' | 'SD')[] = ['USB', 'SD'],
-  statusCode = 400,
-  errorMessage?: string
-): void {
-  storageTypes.forEach((storageType) => {
-    interceptIndexStorage({
-      errorMode: true,
-      statusCode,
-      errorMessage: errorMessage || `Failed to index ${storageType} storage for device ${deviceId}`,
-      deviceId,
-      storageType,
-      customAlias: `indexStorage_${deviceId}_${storageType}`,
-    });
-  });
-}
-
-/**
- * Sets up indexStorage interceptor with delay for testing loading states
- *
- * @param deviceId Device identifier to intercept
- * @param delayMs Delay in milliseconds before response
- * @param storageTypes Storage types to intercept (default: both USB and SD)
- * @param options Additional interceptor options
- */
-export function setupDelayedIndexStorage(
-  deviceId: string,
-  delayMs: number,
-  storageTypes: ('USB' | 'SD')[] = ['USB', 'SD'],
-  options: Omit<InterceptIndexStorageOptions, 'responseDelayMs' | 'deviceId' | 'storageType'> = {}
-): void {
-  storageTypes.forEach((storageType) => {
-    interceptIndexStorage({
-      ...options,
-      responseDelayMs: delayMs,
-      deviceId,
-      storageType,
-      customAlias: `indexStorage_${deviceId}_${storageType}`,
-    });
-  });
-}
-
-/**
- * Sets up indexStorage interceptor for batch indexing operations
- *
- * @param deviceIds Array of device identifiers to intercept
- * @param storageTypes Storage types to intercept (default: both USB and SD)
- * @param options Additional interceptor options
- */
-export function setupBatchIndexStorage(
-  deviceIds: string[],
-  storageTypes: ('USB' | 'SD')[] = ['USB', 'SD'],
-  options: Omit<InterceptIndexStorageOptions, 'deviceId' | 'storageType'> = {}
-): void {
-  deviceIds.forEach((deviceId) => {
-    storageTypes.forEach((storageType) => {
-      interceptIndexStorage({
-        ...options,
-        deviceId,
-        storageType,
-        customAlias: `indexStorage_${deviceId}_${storageType}`,
-      });
-    });
-  });
-}
-
-/**
- * Batch setup for intercepting multiple single-device indexing operations
- *
- * For testing sequences of individual device indexing operations.
- * Note: This is NOT for the "Index All" endpoint.
- *
- * @param deviceStorageCombos Array of device/storage combinations to setup interceptors for
- * @param options Applied to all interceptors (delay, failing combos)
- */
-export function interceptIndexStorageBatch(
-  deviceStorageCombos: DeviceStorageCombo[],
-  options: IndexStorageBatchOptions = {}
-): void {
-  const { delay = 100, failingCombos = [] } = options;
-
-  // Create a Set for O(1) lookup of failing combos
-  const failingSet = new Set(
-    failingCombos.map((combo) => `${combo.deviceId}|${combo.storageType}`)
-  );
-
-  deviceStorageCombos.forEach(({ deviceId, storageType }) => {
-    const isFailingCombo = failingSet.has(`${deviceId}|${storageType}`);
-
-    interceptIndexStorage({
-      responseDelayMs: delay,
-      errorMode: isFailingCombo,
-      errorMessage: isFailingCombo
-        ? `Failed to index ${storageType} storage for device ${deviceId}`
-        : undefined,
-      deviceId,
-      storageType,
-      customAlias: `indexStorage_${deviceId}_${storageType}`,
-    });
-  });
-}
-
-/**
- * Verifies that an indexStorage request was made
- *
- * @param alias Optional custom alias to verify
- */
-export function verifyIndexStorageRequested(
-  alias?: string
-): Cypress.Chainable<JQuery<HTMLElement>> {
-  const waitAlias = alias || INDEX_STORAGE_ENDPOINT.alias;
-  return cy.get(`@${waitAlias}`);
-}
-
-/**
- * Gets the last request made to the indexStorage endpoint
- *
- * @param alias Optional custom alias to retrieve
- */
-export function getLastIndexStorageRequest(alias?: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  const waitAlias = alias || INDEX_STORAGE_ENDPOINT.alias;
-  return cy.get(`@${waitAlias}`);
-}
-
-/**
- * Creates a sequence of indexing responses for multi-step workflows
- *
- * Uses interceptSequence primitive for simplified sequential response handling.
- *
- * @param deviceStorageCombos Array of device/storage combinations to index in sequence
- * @param delayBetweenMs Delay between each response in milliseconds
- */
-export function setupIndexStorageSequence(
-  deviceStorageCombos: DeviceStorageCombo[],
-  delayBetweenMs = 1000
-): void {
-  const sequenceResponses = deviceStorageCombos.map(() => ({}));
-
-  interceptSequence(INDEX_STORAGE_ENDPOINT, sequenceResponses, delayBetweenMs);
-}
-
-/**
- * Sets up indexStorage interceptor for testing partial failure scenarios
- *
- * @param deviceStorageCombos All device/storage combinations
- * @param successCombos Combinations that should succeed
- * @param options Additional interceptor options
- */
-export function setupPartialFailureIndexStorage(
-  deviceStorageCombos: DeviceStorageCombo[],
-  successCombos: DeviceStorageCombo[],
-  options: Omit<InterceptIndexStorageOptions, 'errorMode' | 'deviceId' | 'storageType'> = {}
-): void {
-  const successSet = new Set(
-    successCombos.map((combo) => `${combo.deviceId}|${combo.storageType}`)
-  );
-
-  deviceStorageCombos.forEach(({ deviceId, storageType }) => {
-    const shouldSucceed = successSet.has(`${deviceId}|${storageType}`);
-
-    interceptIndexStorage({
-      ...options,
-      errorMode: !shouldSucceed,
-      errorMessage: !shouldSucceed
-        ? `Failed to index ${storageType} storage for device ${deviceId}`
-        : undefined,
-      deviceId,
-      storageType,
-      customAlias: `indexStorage_${deviceId}_${storageType}`,
-    });
-  });
-}
-
 // Backward compatibility exports for existing import patterns
 export const INDEX_STORAGE_ALIAS = INDEX_STORAGE_ENDPOINT.alias;
 export const INTERCEPT_INDEX_STORAGE = 'indexStorage';
@@ -356,38 +148,3 @@ export const INDEXING_INTERCEPT_ALIASES = {
   byDeviceAndType: (deviceId: string, storageType: 'USB' | 'SD') =>
     `indexStorage_${deviceId}_${storageType}`,
 } as const;
-
-// RFC Helper Functions
-// Note: These functions are retained because this interceptor requires custom cy.intercept()
-// implementation for device/storage type targeting, which cannot be handled by primitives
-
-/** Gets the appropriate RFC section for HTTP status codes */
-function getRfcSection(statusCode: number): string {
-  if (statusCode === 400) return '15.5.1';
-  if (statusCode === 404) return '15.5.5';
-  if (statusCode === 500) return '15.6.1';
-  if (statusCode === 502) return '15.6.3';
-  return '15.5.5'; // default
-}
-
-/** Gets appropriate error title for HTTP status codes */
-function getErrorTitle(statusCode: number): string {
-  switch (statusCode) {
-    case 400:
-      return 'Bad Request';
-    case 401:
-      return 'Unauthorized';
-    case 403:
-      return 'Forbidden';
-    case 404:
-      return 'Not Found';
-    case 500:
-      return 'Internal Server Error';
-    case 502:
-      return 'Bad Gateway';
-    case 503:
-      return 'Service Unavailable';
-    default:
-      return 'Error';
-  }
-}

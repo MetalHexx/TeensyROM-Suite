@@ -3,6 +3,7 @@ using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Commands;
 using TeensyRom.Core.Commands.DeleteFile;
 using TeensyRom.Core.Commands.GetFile;
+using TeensyRom.Core.Common;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Games;
 using TeensyRom.Core.Logging;
@@ -37,7 +38,7 @@ namespace TeensyRom.Core.Storage
             return new BanLists(search.BannedDirectories, search.BannedFiles);
         }
     }
-    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceTransferLease transferLease) : IStorageService
+    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceLease leases) : IStorageService
     {
         private readonly ICommunicationPort _communicationPort = communicationPort;
         public async Task<FileItem?> GetFile(FilePath path) => (await LookupFile(path)).File;
@@ -154,63 +155,100 @@ namespace TeensyRom.Core.Storage
             cache.WriteToDisk();
             return DirectoryReadResult.Found(WithoutBannedItems(cacheItem, bans));
         }
-        public async Task<bool> CacheAll(CancellationToken ct)
+        public async Task<IndexRunResult> CacheAll(string leaseHolderId, CancellationToken ct)
         {
-            return await Cache(new DirectoryPath(StorageHelper.Remote_Path_Root), ct);
+            return await Cache(new DirectoryPath(StorageHelper.Remote_Path_Root), leaseHolderId, ct);
         }
         /// <summary>
-        /// Re-reads <paramref name="path"/> and everything below it into the cache. Returns false, with the
-        /// cache untouched, when a transfer holds the device - the check sits here, immediately before the
-        /// clear, because callers can wait minutes between their own lease check and this call.
+        /// Re-reads <paramref name="path"/> and everything below it into the cache and says how the run ended.
+        /// A device held by any holder but <paramref name="leaseHolderId"/> answers <see cref="IndexOutcome.Busy"/> with
+        /// the cache untouched - the check sits here, immediately before the clear, because callers can wait minutes
+        /// between their own lease check and this call. The run's commands are stamped with the holder id so the lease
+        /// lockout lets them through. Nothing is saved unless the run indexed. A failure anywhere in the run comes back
+        /// as <see cref="IndexOutcome.Failed"/>, and a stop through <paramref name="ct"/> - in the read or in the save
+        /// loop, before anything is written to disk - as <see cref="IndexOutcome.Interrupted"/>; nothing escapes.
         /// </summary>
-        public async Task<bool> Cache(DirectoryPath path, CancellationToken ct)
+        public async Task<IndexRunResult> Cache(DirectoryPath path, string leaseHolderId, CancellationToken ct)
         {
-            if (transferLease.GetActiveJobId(settings.CartStorage.DeviceId) is { } activeJobId)
+            var deviceId = settings.CartStorage.DeviceId;
+
+            if (leases.GetLease(deviceId) is { } held && held.HolderId != leaseHolderId)
             {
-                log.InternalWarning($"Not indexing {path}: the device is busy with transfer job '{activeJobId}'.", settings.CartStorage.DeviceId);
-                return false;
+                log.InternalWarning($"Not indexing {path}: the device is busy with {held.Kind.ToString().ToLowerInvariant()} '{held.HolderId}'.", deviceId);
+                return IndexRunOutcomes.Busy(held);
             }
 
-            if (path.Equals(new DirectoryPath(StorageHelper.Remote_Path_Root)))
+            try
             {
-                ClearCache();
-            }
-            else
-            {
-                ClearCache(path);
-            }
-            log.Internal($"Refreshing cache for {path} and all nested directories.", settings.CartStorage.DeviceId);
-
-            var getDirectoryCommand = new GetDirectoryRecursiveCommand
-            {
-                StorageType = settings.CartStorage.Type,
-                Path = path,
-                Recursive = true,
-				DeviceId = settings.CartStorage.DeviceId,
-                CommunicationPort = _communicationPort
-            };
-
-            var response = await mediator.Send(getDirectoryCommand, ct);
-
-            if (!response.IsSuccess) return false;
-
-            log.Internal($"Enriching music and games.", settings.CartStorage.DeviceId);
-
-            await Task.Run(async () =>
-            {
-                foreach (var directory in response.DirectoryContent)
+                if (path.Equals(new DirectoryPath(StorageHelper.Remote_Path_Root)))
                 {
-                    if (directory is null) continue;
-
-                    await SaveDirectoryToCache(directory);
+                    ClearCache();
                 }
-                cache.EnsureFavorites();
-                cache.EnsurePlaylists();
-                cache.WriteToDisk();
-            });
-            log.Internal($"Indexing completed for {settings.CartStorage.Type} storage.", settings.CartStorage.DeviceId);
+                else
+                {
+                    ClearCache(path);
+                }
+                log.Internal($"Refreshing cache for {path} and all nested directories.", deviceId);
 
-            return true;
+                var getDirectoryCommand = new GetDirectoryRecursiveCommand
+                {
+                    StorageType = settings.CartStorage.Type,
+                    Path = path,
+                    Recursive = true,
+                    DeviceId = deviceId,
+                    CommunicationPort = _communicationPort,
+                    SkipLimit = IndexLimits.SkipLimit,
+                    LeaseHolderId = leaseHolderId
+                };
+
+                var response = await mediator.Send(getDirectoryCommand, ct);
+
+                // A read stopped through ct comes back as a plain failed result, so ct is asked before the result is.
+                if (ct.IsCancellationRequested) return Stopped();
+
+                var run = IndexRunOutcomes.From(response);
+
+                if (!run.IsIndexed) return run;
+
+                log.Internal($"Enriching music and games.", deviceId);
+
+                await Task.Run(async () =>
+                {
+                    foreach (var directory in response.DirectoryContent)
+                    {
+                        ct.ThrowIfCancellationRequested();
+
+                        if (directory is null) continue;
+
+                        await SaveDirectoryToCache(directory, leaseHolderId, ct);
+                    }
+                    ct.ThrowIfCancellationRequested();
+
+                    cache.EnsureFavorites();
+                    cache.EnsurePlaylists();
+                    cache.WriteToDisk();
+                });
+
+                var skipped = run.Skipped.Count > 0 ? $" with {run.Skipped.Count} items skipped" : string.Empty;
+                log.Internal($"Indexing completed for {settings.CartStorage.Type} storage{skipped}.", deviceId);
+
+                return run;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                return Stopped();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.InternalError($"Indexing {path} failed: {ex}", deviceId);
+                return IndexRunOutcomes.FromException(ex);
+            }
+
+            IndexRunResult Stopped()
+            {
+                log.InternalWarning($"Indexing {path} was stopped before it saved anything.", deviceId);
+                return IndexRunOutcomes.Interrupted(IndexRunOutcomes.Cancelled);
+            }
         }
 
         public void ClearCache() => cache.ClearCache();
@@ -233,10 +271,12 @@ namespace TeensyRom.Core.Storage
 
         /// <summary>
         /// Stores a listing read from the device and lists the folder among its parent's subfolders when the
-        /// parent is held. <paramref name="transferJobId"/> stamps the playlist read this may send, for a read
-        /// made while a transfer job holds the device.
+        /// parent is held. <paramref name="leaseHolderId"/> and <paramref name="ct"/> go on the playlist read this may
+        /// send, for a read made while a transfer job or an index holds the device. A playlist the link could not
+        /// deliver fails the save with the link's own failure; one the device could not read is logged and the folder
+        /// is saved without its customisations.
         /// </summary>
-        private async Task<IStorageCacheItem> SaveDirectoryToCache(DirectoryContent dirContent, string? transferJobId = null, CancellationToken ct = default)
+        private async Task<IStorageCacheItem> SaveDirectoryToCache(DirectoryContent dirContent, string? leaseHolderId = null, CancellationToken ct = default)
         {
             IStorageCacheItem? cacheItem;
             var files = MapAndOrderFiles(dirContent);
@@ -252,19 +292,37 @@ namespace TeensyRom.Core.Storage
                     FilePath = playlistFile.Path,
                     DeviceId = settings.CartStorage.DeviceId,
                     CommunicationPort = _communicationPort,
-                    TransferJobId = transferJobId
+                    LeaseHolderId = leaseHolderId
                 }, ct);
 
-                var playlist = LaunchableItemSerializer.Deserialize<Playlist>(customResult.FileData);
-
-                if (playlist is not null)
+                if (customResult.IsSuccess && customResult.FileData is not null)
                 {
-                    foreach (var file in files)
-                    {
-                        var customization = playlist.Items
-                            .FirstOrDefault(c => c?.FilePath.Equals(file.Path) ?? false);
+                    var playlist = LaunchableItemSerializer.Deserialize<Playlist>(customResult.FileData);
 
-                        file.Custom = customization;
+                    if (playlist is not null)
+                    {
+                        foreach (var file in files)
+                        {
+                            var customization = playlist.Items
+                                .FirstOrDefault(c => c?.FilePath.Equals(file.Path) ?? false);
+
+                            file.Custom = customization;
+                        }
+                    }
+                }
+                else
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    switch (customResult.FailureKind)
+                    {
+                        case CommandFailureKind.Link:
+                            throw new TeensyLinkException(customResult.Error);
+                        case CommandFailureKind.Timeout:
+                            throw new TimeoutException();
+                        default:
+                            log.InternalWarning($"The playlist {playlistFile.Path} could not be read, so {dirContent.Path} is saved without its customisations: {customResult.Error?.Trim('\0')}", settings.CartStorage.DeviceId);
+                            break;
                     }
                 }
             }
@@ -348,7 +406,7 @@ namespace TeensyRom.Core.Storage
                         Recursive = false,
                         DeviceId = settings.CartStorage.DeviceId,
                         CommunicationPort = _communicationPort,
-                        TransferJobId = transferJobId
+                        LeaseHolderId = transferJobId
                     }, ct);
 
                     if (response.IsSuccess)

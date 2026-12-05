@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.1",
   "info": {
-    "title": "TeensyRom.Api | v1.0.0-beta.2",
-    "version": "1.0.0-beta.2"
+    "title": "TeensyRom.Api | v1.0.0-beta.4",
+    "version": "1.0.0-beta.4"
   },
   "paths": {
     "/api/watch-folders/{watchFolderId}/file-types": {
@@ -657,7 +657,7 @@
           "Transfers"
         ],
         "summary": "Create Transfer Job",
-        "description": "Starts a new file transfer job for a device's storage.\n\n- Acquires an exclusive lease on the device for the lifetime of the job - a device can only have one active transfer at a time.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.\n- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.",
+        "description": "Starts a new file transfer job for a device's storage.\n\n- Acquires an exclusive lease on the device for the lifetime of the job - a device can only have one active transfer at a time.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).\n- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.",
         "operationId": "CreateTransferJob",
         "parameters": [
           {
@@ -1093,7 +1093,7 @@
           "Themes"
         ],
         "summary": "Apply Device Theme",
-        "description": "Sends the seven menu colors to a TeensyROM device, then resets it so the C64 shows them.\n\n- Resets the C64 and ends whatever is running.\n- The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors.\n- Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.\n\n**Validation:**\n- The device id is 1-32 letters, digits, hyphens or underscores\n- Each color is 0-15\n- The theme id, when given, is lowercase letters, digits and single hyphens",
+        "description": "Sends the seven menu colors to a TeensyROM device, then resets it so the C64 shows them.\n\n- Resets the C64 and ends whatever is running.\n- The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors.\n- Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).\n\n**Validation:**\n- The device id is 1-32 letters, digits, hyphens or underscores\n- Each color is 0-15\n- The theme id, when given, is lowercase letters, digits and single hyphens",
         "operationId": "ApplyDeviceTheme",
         "parameters": [
           {
@@ -1339,7 +1339,7 @@
           "Devices"
         ],
         "summary": "Reset Device",
-        "description": "Resets a TeensyROM device.\n\n- Works the same as clicking the cartridge reset button.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Resets a TeensyROM device.\n\n- Works the same as clicking the cartridge reset button.\n- Stops an index running on the device first; that index answers Interrupted.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.",
         "operationId": "ResetDevice",
         "parameters": [
           {
@@ -1535,7 +1535,7 @@
           "Devices"
         ],
         "summary": "Launch ASID Player",
-        "description": "Starts the cartridge's built-in ASID player.\n\n- A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect.\n- Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Starts the cartridge's built-in ASID player.\n\n- A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect.\n- Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "LaunchAsidPlayer",
         "parameters": [
           {
@@ -1607,7 +1607,7 @@
           "Devices"
         ],
         "summary": "Ping Device",
-        "description": "Pings a TeensyROM device to check if it is responsive.\n\n- Works the same as clicking the cartridge reset button.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Pings a TeensyROM device to check if it is responsive.\n\n- Works the same as clicking the cartridge reset button.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "PingDevice",
         "parameters": [
           {
@@ -1741,7 +1741,7 @@
           "Devices"
         ],
         "summary": "Find Devices",
-        "description": "Returns all available and connected TeensyROM devices, followed by every known offline unit.\n\n- By default (fullScan=false), returns the devices already listed by the manager - no device is contacted.\n- Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs.\n- Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited.\n- Offline units are listed after the online ones, with deviceState ConnectionLost.\n- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips it.",
+        "description": "Returns all available and connected TeensyROM devices, followed by every known offline unit.\n\n- By default (fullScan=false), returns the devices already listed by the manager - no device is contacted.\n- Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs.\n- Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited.\n- Offline units are listed after the online ones, with deviceState ConnectionLost.\n- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.",
         "operationId": "FindDevices",
         "parameters": [
           {
@@ -1793,7 +1793,7 @@
           "Player"
         ],
         "summary": "Toggle Music Playback",
-        "description": "Toggles the play/pause state of the currently playing music on the TeensyRom device.\n\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Toggles the play/pause state of the currently playing music on the TeensyRom device.\n\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "ToggleMusic",
         "parameters": [
           {
@@ -1865,7 +1865,7 @@
           "Player"
         ],
         "summary": "Launch Random File",
-        "description": "Launches a random file given a device, storage, filter and starting directory location.\n\n- Starting Directory: Starting directory to look for a random file.\n- Scope: `Storage` - Selects a random file anywhere on the specified storage device.\n- Scope: `DirDeep` - Selects a random file from the starting directory or any of its subdirectories.\n- Scope: `DirShallow` - Selects a random file from the starting directory only (subdirectories are not included).\n- Filter: `All` - Any file type will be randomly selected.\n- Filter: `Games` - Only game-related files will be selected (e.g., .prg, .crt, .d64, etc). Includes demos and non-games.\n- Filter: `Music` - Only music or song files will be selected (e.g., .sid, .mus, .mp3, etc).\n- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Launches a random file given a device, storage, filter and starting directory location.\n\n- Starting Directory: Starting directory to look for a random file.\n- Scope: `Storage` - Selects a random file anywhere on the specified storage device.\n- Scope: `DirDeep` - Selects a random file from the starting directory or any of its subdirectories.\n- Scope: `DirShallow` - Selects a random file from the starting directory only (subdirectories are not included).\n- Filter: `All` - Any file type will be randomly selected.\n- Filter: `Games` - Only game-related files will be selected (e.g., .prg, .crt, .d64, etc). Includes demos and non-games.\n- Filter: `Music` - Only music or song files will be selected (e.g., .sid, .mus, .mp3, etc).\n- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "LaunchRandom",
         "parameters": [
           {
@@ -1971,7 +1971,7 @@
           "Player"
         ],
         "summary": "Launch File",
-        "description": "Launches a file given a valid path to a file stored on the TeensyRom.\n\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Launches a file given a valid path to a file stored on the TeensyRom.\n\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "LaunchFile",
         "parameters": [
           {
@@ -2286,7 +2286,7 @@
           "Files"
         ],
         "summary": "Index",
-        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.\n- Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage's index record.\n- The body carries the absolute path of the engine log file.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "Index",
         "parameters": [
           {
@@ -2311,11 +2311,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ClientRunId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/json": {
                 "schema": {
@@ -2373,8 +2390,17 @@
           "Files"
         ],
         "summary": "Index All",
-        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.\n- The body carries the absolute path of the engine log file.\n- Answers 400 when clientRunId is longer than 64 characters.\n- Answers 404 when no devices are available.",
         "operationId": "IndexAll",
+        "parameters": [
+          {
+            "name": "ClientRunId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2386,8 +2412,8 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2396,8 +2422,8 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2419,13 +2445,35 @@
         }
       }
     },
+    "/api/files/index/active": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Get Active Index Runs",
+        "description": "Gets the whole-storage and Index All runs that are in flight, in start order.\n\n- Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer.\n- A run leaves the list before its IndexFinished is pushed.\n- The same list is available from the index hub's GetActiveRuns method.",
+        "operationId": "GetActiveIndexRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveIndexRunsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{deviceId}/storage/{storageType}/files/content": {
       "get": {
         "tags": [
           "Files"
         ],
         "summary": "Get File Content",
-        "description": "Returns a file's raw bytes (application/octet-stream) from a device's storage.\n\n- Byte-identical to the file on the cartridge.\n- Refused with 413 above 10 MB.\n- The path must be a Unix-style file path with no '..' segment.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Returns a file's raw bytes (application/octet-stream) from a device's storage.\n\n- Byte-identical to the file on the cartridge.\n- Refused with 413 above 10 MB.\n- The path must be a Unix-style file path with no '..' segment.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "GetFileContent",
         "parameters": [
           {
@@ -2532,7 +2580,7 @@
           "Files"
         ],
         "summary": "Get Directory",
-        "description": "Gets a directory for given storage device.\n\n- Returns metadata for all files in the directory.\n- This is not recursive and will only include the files for the requested directory.\n- Make another request to get subdirectory content.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Gets a directory for given storage device.\n\n- Returns metadata for all files in the directory.\n- This is not recursive and will only include the files for the requested directory.\n- Make another request to get subdirectory content.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "GetDirectory",
         "parameters": [
           {
@@ -2619,7 +2667,7 @@
           "Files"
         ],
         "summary": "Save Favorite",
-        "description": "Saves a file as a favorite, creating a copy in the appropriate favorites directory.\n\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Saves a file as a favorite, creating a copy in the appropriate favorites directory.\n\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "SaveFavorite",
         "parameters": [
           {
@@ -2705,7 +2753,7 @@
           "Files"
         ],
         "summary": "Remove Favorite",
-        "description": "Removes a file from favorites, deleting the favorite copy and updating the original file's favorite status.\n\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Removes a file from favorites, deleting the favorite copy and updating the original file's favorite status.\n\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "RemoveFavorite",
         "parameters": [
           {
@@ -2793,7 +2841,7 @@
           "Files"
         ],
         "summary": "Delete File",
-        "description": "Deletes one file from the device's storage and drops it from the storage cache.\n\n- Folders can't be deleted, because the firmware removes files only. A folder is refused (400) when the engine's cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn't known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device's message.\n- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Deletes one file from the device's storage and drops it from the storage cache.\n\n- Folders can't be deleted, because the firmware removes files only. A folder is refused (400) when the engine's cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn't known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device's message.\n- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "DeleteFile",
         "parameters": [
           {
@@ -2881,7 +2929,7 @@
           "Files"
         ],
         "summary": "Ban File",
-        "description": "Adds a file's name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.\n\n- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.",
+        "description": "Adds a file's name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.\n\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "BanFile",
         "parameters": [
           {
@@ -3572,6 +3620,20 @@
   },
   "components": {
     "schemas": {
+      "ActiveIndexRunsResponse": {
+        "required": [
+          "runs"
+        ],
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexRunDto"
+            }
+          }
+        }
+      },
       "AddWatchFolderBody": {
         "type": "object",
         "properties": {
@@ -5051,11 +5113,18 @@
       },
       "IndexAllResponse": {
         "required": [
-          "message"
+          "storages",
+          "logFilePath"
         ],
         "type": "object",
         "properties": {
-          "message": {
+          "storages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexStorageResult"
+            }
+          },
+          "logFilePath": {
             "type": "string"
           }
         }
@@ -5075,14 +5144,159 @@
           }
         }
       },
+      "IndexOutcome": {
+        "enum": [
+          "Indexed",
+          "IndexedWithSkips",
+          "Stopped",
+          "Failed",
+          "Busy",
+          "Interrupted",
+          "NotStarted"
+        ]
+      },
       "IndexResponse": {
         "required": [
-          "message"
+          "outcome",
+          "skipped",
+          "logFilePath"
         ],
         "type": "object",
         "properties": {
-          "message": {
+          "outcome": {
+            "$ref": "#/components/schemas/IndexOutcome"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexSkippedItem"
+            }
+          },
+          "logFilePath": {
             "type": "string"
+          }
+        }
+      },
+      "IndexRunDto": {
+        "required": [
+          "runId",
+          "scope",
+          "startedUtc",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "clientRunId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "$ref": "#/components/schemas/IndexRunScope"
+          },
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexRunTargetDto"
+            }
+          }
+        }
+      },
+      "IndexRunScope": {
+        "enum": [
+          "Storage",
+          "All"
+        ]
+      },
+      "IndexRunTargetDto": {
+        "required": [
+          "deviceId",
+          "deviceName",
+          "storageTypes"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "storageTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeensyStorageType"
+            }
+          }
+        }
+      },
+      "IndexSkipKind": {
+        "enum": [
+          "Folder",
+          "File",
+          "Entry"
+        ]
+      },
+      "IndexSkippedItem": {
+        "required": [
+          "path",
+          "kind",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexSkipKind"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "IndexStorageResult": {
+        "required": [
+          "deviceId",
+          "deviceName",
+          "storageType",
+          "outcome",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "storageType": {
+            "$ref": "#/components/schemas/TeensyStorageType"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/IndexOutcome"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexSkippedItem"
+            }
           }
         }
       },

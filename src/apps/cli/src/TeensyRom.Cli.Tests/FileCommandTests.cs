@@ -7,6 +7,7 @@ using System.Text.Json;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Commands.Common;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Commands.Main.Launcher;
 using TeensyRom.Cli.Engine;
 using TeensyRom.Cli.Errors;
@@ -14,6 +15,7 @@ using TeensyRom.Cli.Player;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
+using static TeensyRom.Cli.Tests.IndexTestReports;
 using ApiStorageType = TeensyRom.Cli.Api.Generated.TeensyStorageType;
 using TeensyFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
@@ -240,12 +242,12 @@ public sealed class FileCommandTests : IDisposable
             onLine = call.Arg<Action<string>>();
             return Task.FromResult<IAsyncDisposable>(Substitute.For<IAsyncDisposable>());
         });
-        _storage.Index(Arg.Any<string>()).Returns(_ =>
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _calls.Add("index");
             onLine("=> Indexing (SD): /games");
             onLine("Resetting TeensyROM");
-            return Task.CompletedTask;
+            return RunOf(Row());
         });
         _storage.GetDirectory(Arg.Any<string>()).Returns(call =>
         {
@@ -268,7 +270,7 @@ public sealed class FileCommandTests : IDisposable
 
         exitCode.Should().Be(0, host.Consoles.StdErr);
         _calls.Should().Equal("index", "list");
-        await _storage.Received(1).Index("/games");
+        await _storage.Received(1).Index("/games", Arg.Any<CancellationToken>());
         Parse(host.Consoles.StdOut).GetProperty("files")[0].GetProperty("path").GetString().Should().Be("/games/a.sid");
         host.Consoles.StdOut.Should().NotContain("Indexing").And.NotContain("Indexed");
         host.Consoles.StdErr.Should().Contain("=> Indexing (SD): /games").And.NotContain("Resetting TeensyROM").And.NotContain("Indexed");
@@ -282,7 +284,7 @@ public sealed class FileCommandTests : IDisposable
         var exitCode = await host.RunAsync("file", "ls", "--refresh");
 
         exitCode.Should().Be(0, host.Consoles.StdErr);
-        await _storage.Received(1).Index("/");
+        await _storage.Received(1).Index("/", Arg.Any<CancellationToken>());
         host.Consoles.StdErr.Should().NotContain("isn't fully indexed");
         await host.Devices.DidNotReceiveWithAnyArgs().FindAsync(default, default);
     }
@@ -366,7 +368,7 @@ public sealed class FileCommandTests : IDisposable
     public async Task Ls_Refresh_OfABusyDevice_IsExitSix_AndListsNothing()
     {
         var host = RefreshHost();
-        _storage.Index(Arg.Any<string>()).Returns(Task.FromException(new TeensyApiException("Alpha is busy with a transfer.", 409, problemCode: TeensyApiException.DeviceBusyProblemCode)));
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IndexRunReport>(new TeensyApiException("Alpha is busy indexing — try again when it finishes.", 409, problemCode: TeensyApiException.DeviceBusyWithIndexProblemCode)));
 
         var exitCode = await host.RunAsync("file", "ls", "/", "--refresh", "--json");
 
@@ -379,13 +381,61 @@ public sealed class FileCommandTests : IDisposable
     public async Task Ls_Refresh_WhenIndexingFails_IsExitOne_WithTheApisMessage()
     {
         var host = RefreshHost();
-        _storage.Index(Arg.Any<string>()).Returns(Task.FromException(new TeensyApiException("There was an error indexing.")));
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IndexRunReport>(new TeensyApiException("There was an error indexing.")));
 
         var exitCode = await host.RunAsync("file", "ls", "/", "--refresh");
 
         exitCode.Should().Be((int)CliExitCode.Failed);
         host.Consoles.StdErr.Should().Contain("There was an error indexing.");
         host.Consoles.StdOut.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAStoppedStorage_ListsNothing_WritesTheAccountToStderr_AndIsExitOne()
+    {
+        var host = RefreshHost();
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RunOf(Row(outcome: IndexOutcome.Stopped, cause: "Too many items could not be read.", skipped: [FolderSkip("/games/bad")])));
+
+        var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh");
+
+        exitCode.Should().Be((int)CliExitCode.Failed);
+        host.Consoles.StdOut.Should().BeEmpty();
+        var lines = host.Consoles.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.Should().Contain("Stopped indexing sd storage on Alpha after 1 skipped item. Storage is not indexed:").And.Contain("Folder  /games/bad — could not be read · contents not indexed");
+        lines[^1].Should().Be($"SD storage on Alpha was not indexed: Too many items could not be read. Logs: {LogFile}");
+        await _storage.DidNotReceiveWithAnyArgs().GetDirectory(default!);
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_OfAStorageWithSkips_WritesTheAccountToStderr_ThenListsTheFolder()
+    {
+        var host = RefreshHost();
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RunOf(Row(outcome: IndexOutcome.IndexedWithSkips, skipped: [FileSkip("/games/\u001b[31mbad.prg")])));
+
+        var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh");
+
+        exitCode.Should().Be(0, host.Consoles.StdErr);
+        host.Consoles.StdErr.Should().Contain("Indexed sd storage on Alpha from /games. 1 item was skipped:").And.Contain(@"File    /games/\x1B[31mbad.prg — could not be read")
+            .And.Contain(IndexSummary.SkippedHint).And.NotContain("\u001b");
+        host.Consoles.StdOut.Should().Contain("a.sid").And.NotContain("skipped");
+    }
+
+    [Fact]
+    public async Task Ls_Refresh_Json_WritesTheSummaryNoticeInsteadOfTheLines()
+    {
+        var host = RefreshHost();
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RunOf(Row(outcome: IndexOutcome.IndexedWithSkips, skipped: [FolderSkip("/games/bad")])));
+
+        await host.RunAsync("file", "ls", "/games", "--refresh", "--json");
+
+        var lines = host.Consoles.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var notice = Parse(lines[^1]).GetProperty("notice");
+        notice.GetProperty("code").GetString().Should().Be("indexSummary");
+        notice.GetProperty("storages")[0].GetProperty("skipped")[0].GetProperty("path").GetString().Should().Be("/games/bad");
+        host.Consoles.StdErr.Should().NotContain(IndexSummary.SkippedHint);
     }
 
     [Fact]
@@ -846,13 +896,13 @@ public sealed class FileCommandTests : IDisposable
     {
         Launchable();
         _player.LaunchItem(Arg.Any<ILaunchableItem>()).Returns(false);
-        _player.LastBusyRefusal.Returns(new TeensyApiException("Alpha is busy with a transfer — try again when it finishes.", 409, problemCode: "deviceBusyWithTransfer"));
+        _player.LastBusyRefusal.Returns(new TeensyApiException("Alpha is busy indexing — try again when it finishes.", 409, problemCode: "deviceBusyWithIndex"));
         var host = NewHost(terminal: true);
 
         var exitCode = await host.RunAsync("file", "launch", "/music/1.sid", "--player");
 
         exitCode.Should().Be((int)CliExitCode.DeviceBusy);
-        host.Consoles.StdErr.Should().Contain("Alpha is busy with a transfer — try again when it finishes.");
+        host.Consoles.StdErr.Should().Contain("Alpha is busy indexing — try again when it finishes.");
         host.Consoles.StdErr.Should().NotContain("Couldn't play");
         PlayerOpened(host).Should().BeFalse();
     }

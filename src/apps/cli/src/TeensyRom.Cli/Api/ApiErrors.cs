@@ -56,12 +56,13 @@ internal static class ApiErrors
     {
         var api = ex as ApiException;
         var code = api is null ? null : ProblemBody(api.Response, "code");
-        var busyMessage = api?.StatusCode == 409 && code == TeensyApiException.DeviceBusyProblemCode
-            ? BusyMessage(api.Response)
-            : null;
+        var busyMessage = api is not null && IsBusy(api.StatusCode, code) ? BusyMessage(api.Response) : null;
 
         return new(busyMessage ?? ToMessage(ex), api?.StatusCode, ex, problemCode: code);
     }
+
+    private static bool IsBusy(int statusCode, string? code) =>
+        new TeensyApiException(string.Empty, statusCode, problemCode: code).IsDeviceBusy;
 
     private static string? BusyMessage(string? body) =>
         ProblemBody(body, "title") is { } title && !string.IsNullOrWhiteSpace(title)

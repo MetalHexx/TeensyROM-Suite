@@ -6,7 +6,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.GetDirectory
 {
-    public class GetDirectoryEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease) : RadEndpoint<GetDirectoryRequest, GetDirectoryResponse>
+    public class GetDirectoryEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease) : RadEndpoint<GetDirectoryRequest, GetDirectoryResponse>
     {
         public override void Configure()
         {
@@ -24,7 +24,7 @@ namespace TeensyRom.Api.Endpoints.Files.GetDirectory
                     "- Returns metadata for all files in the directory.\n" +
                     "- This is not recursive and will only include the files for the requested directory.\n" +
                     "- Make another request to get subdirectory content.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
 

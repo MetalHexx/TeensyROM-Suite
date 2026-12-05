@@ -12,12 +12,14 @@ internal sealed class TeensyApiException(string message, int? statusCode = null,
 {
     public const string DeviceBusyProblemCode = "deviceBusyWithTransfer";
 
+    public const string DeviceBusyWithIndexProblemCode = "deviceBusyWithIndex";
+
     public int? StatusCode { get; } = statusCode;
 
     public string? ProblemCode { get; } = problemCode;
 
-    /// <summary>True when tr-web refused because the device is in the middle of a transfer.</summary>
-    public bool IsDeviceBusy => StatusCode == 409 && ProblemCode == DeviceBusyProblemCode;
+    /// <summary>True when tr-web refused because the device is in the middle of a transfer or an index.</summary>
+    public bool IsDeviceBusy => StatusCode == 409 && ProblemCode is DeviceBusyProblemCode or DeviceBusyWithIndexProblemCode;
 
     public ErrorDetails? Details { get; } = details;
 }
