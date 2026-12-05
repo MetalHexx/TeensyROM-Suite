@@ -1586,6 +1586,34 @@ describe('StorageService - index reports', () => {
     });
   });
 
+  it('sends the run id the caller gives with an index and with an Index All', async () => {
+    mockApi.index.mockResolvedValue({ outcome: 'Indexed', cause: null, skipped: [], logFilePath: 'l' });
+    mockApi.indexAll.mockResolvedValue({ storages: [], logFilePath: 'l' });
+
+    await firstValueFrom(service.index('device-1', StorageType.Usb, undefined, 'client-1'));
+    await firstValueFrom(service.indexAll('client-2'));
+
+    expect(mockApi.index).toHaveBeenCalledWith(expect.objectContaining({ clientRunId: 'client-1' }));
+    expect(mockApi.indexAll).toHaveBeenCalledWith({ clientRunId: 'client-2' });
+  });
+
+  it('warns with the engine title and throws DeviceBusyError for a device busy indexing', async () => {
+    mockApi.index.mockRejectedValue(
+      new ResponseError(
+        new Response(
+          JSON.stringify({ code: 'deviceBusyWithIndex', title: 'Alpha is busy indexing.', deviceId: 'device-1' }),
+          { status: 409, headers: { 'content-type': 'application/problem+json' } }
+        ),
+        'Response returned an error code'
+      )
+    );
+
+    await expect(runIndex()).rejects.toMatchObject({ name: 'DeviceBusyError', reason: 'index' });
+
+    expect(alert.warning).toHaveBeenCalledWith('Alpha is busy indexing.');
+    expect(alert.error).not.toHaveBeenCalled();
+  });
+
   it('emits the typed 502 body as a report without raising an alert', async () => {
     mockApi.index.mockRejectedValue(
       jsonError(502, {

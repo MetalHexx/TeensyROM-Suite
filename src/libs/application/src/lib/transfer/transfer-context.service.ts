@@ -1,5 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import {
+  ALERT_SERVICE,
+  DeviceBusyError,
+  IAlertService,
   TRANSFER_SERVICE,
   ITransferService,
   TransferDeviceBusyError,
@@ -58,6 +61,7 @@ export class TransferContextService implements ITransferContext {
   private readonly uploadPool = inject(UploadPool);
   private readonly hubListener = inject(TransferHubListener);
   private readonly transferService: ITransferService = inject(TRANSFER_SERVICE);
+  private readonly alertService: IAlertService = inject(ALERT_SERVICE);
 
   private readonly pending = new Map<string, PendingTransfer>();
 
@@ -302,6 +306,14 @@ export class TransferContextService implements ITransferContext {
       }
       await holdUntil(startingEnteredAt, MIN_STATE_DISPLAY_MS);
       if (pending.cancelled) {
+        return;
+      }
+      if (error instanceof DeviceBusyError) {
+        // The engine's refusal is the device being busy indexing, not a foreign transfer: it ends in
+        // the error state, with the engine's warning, and holds no foreign job.
+        this.alertService.warning(error.message);
+        this.store.setTransferError({ deviceId, error: error.message });
+        this.surfaceOutcome(deviceId);
         return;
       }
       if (error instanceof TransferDeviceBusyError) {

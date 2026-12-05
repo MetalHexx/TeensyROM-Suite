@@ -22,6 +22,7 @@ export * from './storage-device-item.model';
 export * from './directory-tree-node.model';
 export * from './index-status-change.model';
 export * from './index-report.models';
+export * from './index-run-announcement.model';
 
 // Player models
 export * from './player-status.enum';

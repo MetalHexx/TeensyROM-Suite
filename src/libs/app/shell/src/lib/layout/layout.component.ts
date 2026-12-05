@@ -98,10 +98,11 @@ export class LayoutComponent {
       'Scanning COM ports and network for TeensyROM devices.'
     );
 
-    // The host dialog follows the run itself (and dismisses it); this only opens it once per run
-    // and closes it when the run is dismissed. The open waits out the busy-refusal window and is
-    // cancelled if the run clears first, so a refused index opens no dialog. The ref lives in a
-    // field because a ref passed by value to a helper is never seen again by the effect.
+    // The host dialog follows the runs itself (and dismisses them); this only opens it once and closes
+    // it when the last queued run is dismissed. It reads only whether a run exists, so the head
+    // moving on to the next queued run keeps the dialog open. The open waits out the busy-refusal
+    // window and is cancelled if the run clears first, so a refused index opens no dialog. The ref
+    // lives in a field because a ref passed by value to a helper is never seen again by the effect.
     const hasIndexRun = computed(() => this.deviceStore.indexRun() !== null);
     effect((onCleanup) => {
       const hasRun = hasIndexRun();

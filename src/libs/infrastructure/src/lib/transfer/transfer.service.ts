@@ -6,6 +6,7 @@ import {
   TeensyStorageType,
 } from '@teensyrom-nx/data-access/api-client';
 import {
+  DeviceBusyError,
   ITransferService,
   TransferJobSnapshot,
   TransferDeviceBusyError,
@@ -17,6 +18,7 @@ import {
   StorageTypeUtil,
 } from '@teensyrom-nx/domain';
 import { logInfo, logError, LogType } from '@teensyrom-nx/utils';
+import { readDeviceBusyProblem } from '../error/api-error.utils';
 import { TransferDtoMapper } from './transfer-dto.mapper';
 
 /** Problem body shape the API returns for a 409 create conflict. */
@@ -139,13 +141,24 @@ export class TransferService implements ITransferService {
 
   /**
    * Classifies a create failure: a 409 means the device already holds an active job
-   * (the holding job id travels in the problem body's `activeJobId`), a 400 means the
-   * destination path was rejected. Anything else is rethrown as-is.
+   * (the holding job id travels in the problem body's `activeJobId`), or is busy with an index, which is
+   * a `DeviceBusyError` the caller warns about; a 400 means the destination path was rejected. Anything
+   * else is rethrown as-is.
    */
   private async toCreateError(error: unknown, deviceId: string): Promise<Error> {
     if (error instanceof ResponseError) {
       const status = error.response.status;
       if (status === 409) {
+        const busy = await readDeviceBusyProblem(error);
+        if (busy?.reason === 'index') {
+          logError('TransferService.createJob: device busy indexing', { deviceId });
+          return new DeviceBusyError(
+            busy.deviceId || deviceId,
+            busy.activeJobId,
+            busy.title,
+            busy.reason
+          );
+        }
         const activeJobId = await this.readActiveJobId(error.response);
         logError('TransferService.createJob: device busy', { deviceId, activeJobId });
         return new TransferDeviceBusyError(

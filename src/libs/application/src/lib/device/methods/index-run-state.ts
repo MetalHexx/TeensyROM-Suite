@@ -4,7 +4,7 @@ import { setStorageIndexed } from './storage-index-state';
 
 /**
  * Applies a whole-storage run's outcomes to the devices' `indexExists`: an indexed outcome sets it,
- * a stopped or failed one clears it, and a busy one leaves it as it was.
+ * a stopped, failed or interrupted one clears it, and a busy or never-started one leaves it as it was.
  */
 export function applyIndexOutcomes(devices: Device[], rows: StorageIndexOutcome[]): Device[] {
   return rows.reduce((current, row) => {
@@ -14,6 +14,7 @@ export function applyIndexOutcomes(devices: Device[], rows: StorageIndexOutcome[
         return setStorageIndexed(current, row.deviceId, row.storageType, true);
       case IndexOutcome.Stopped:
       case IndexOutcome.Failed:
+      case IndexOutcome.Interrupted:
         return setStorageIndexed(current, row.deviceId, row.storageType, false);
       default:
         return current;

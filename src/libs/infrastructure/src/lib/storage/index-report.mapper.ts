@@ -2,6 +2,7 @@ import {
   IndexAllResponse,
   IndexResponse,
   IndexSkippedItem as ApiIndexSkippedItem,
+  IndexStorageResult,
 } from '@teensyrom-nx/data-access/api-client';
 import {
   IndexOutcome,
@@ -45,10 +46,13 @@ export function toSingleIndexReport(
   };
 }
 
-/** Maps an Index All response to a report with a row per storage. */
-export function toIndexAllReport(response: IndexAllResponse): IndexReport {
+/** Maps per-storage results, from an Index All response or an `IndexFinished` push, to a report. */
+export function toIndexReport(
+  storages: IndexStorageResult[],
+  logFilePath: string | null | undefined
+): IndexReport {
   return {
-    storages: response.storages.map(
+    storages: storages.map(
       (storage): StorageIndexOutcome => ({
         deviceId: storage.deviceId,
         deviceName: storage.deviceName,
@@ -58,6 +62,11 @@ export function toIndexAllReport(response: IndexAllResponse): IndexReport {
         skipped: toSkippedItems(storage.skipped),
       })
     ),
-    logFilePath: response.logFilePath ?? null,
+    logFilePath: logFilePath ?? null,
   };
+}
+
+/** Maps an Index All response to a report with a row per storage. */
+export function toIndexAllReport(response: IndexAllResponse): IndexReport {
+  return toIndexReport(response.storages, response.logFilePath);
 }

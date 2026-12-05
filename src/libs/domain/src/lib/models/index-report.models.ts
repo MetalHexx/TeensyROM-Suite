@@ -7,6 +7,8 @@ export enum IndexOutcome {
   Stopped = 'Stopped',
   Failed = 'Failed',
   Busy = 'Busy',
+  Interrupted = 'Interrupted',
+  NotStarted = 'NotStarted',
 }
 
 /** What kind of storage entry an index run skipped. */

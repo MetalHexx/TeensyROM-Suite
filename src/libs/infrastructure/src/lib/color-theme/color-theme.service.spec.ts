@@ -12,6 +12,7 @@ import {
   ALERT_SERVICE,
   ColorThemeApplyError,
   ColorThemeKind,
+  DEVICE_BUSY_INDEX_PROBLEM_CODE,
   DEVICE_BUSY_PROBLEM_CODE,
   DeviceColors,
 } from '@teensyrom-nx/domain';
@@ -212,6 +213,22 @@ describe('ColorThemeService', () => {
       expect(error.deviceId).toBe('dev-1');
       expect(error.message).toBe('Device is busy with a transfer.');
       expect(alerts.error).not.toHaveBeenCalled();
+    });
+
+    it('fails as busy with the engine title when the device is busy indexing', async () => {
+      api.applyDeviceTheme.mockRejectedValue(
+        problem(409, {
+          code: DEVICE_BUSY_INDEX_PROBLEM_CODE,
+          deviceId: 'dev-1',
+          title: 'Alpha is busy indexing.',
+        })
+      );
+
+      const error = await apply().catch((e) => e);
+
+      expect(error).toBeInstanceOf(ColorThemeApplyError);
+      expect(error.reason).toBe('busy');
+      expect(error.message).toBe('Alpha is busy indexing.');
     });
 
     it('fails as notFound on a 404', async () => {

@@ -59,13 +59,19 @@ export class StorageService implements IStorageService {
   /**
    * Indexes a storage, or the folder at `startingPath` and below. A stopped or failed index (the
    * engine answers 502 with the typed report) is emitted as a report, not an error, and raises no alert.
-   * A device busy with a transfer warns and fails with `DeviceBusyError`; anything else fails with a
-   * message fit for the user.
+   * A device busy with a transfer or an index warns and fails with `DeviceBusyError`; anything else fails
+   * with a message fit for the user. `clientRunId` lets the caller recognise the engine's announcement of
+   * the run.
    */
-  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<IndexReport> {
+  index(
+    deviceId: string,
+    storageType: StorageType,
+    startingPath?: string,
+    clientRunId?: string
+  ): Observable<IndexReport> {
     const apiStorageType = DomainMapper.toApiStorageType(storageType);
     return from(
-      this.apiService.index({ deviceId, storageType: apiStorageType, startingPath })
+      this.apiService.index({ deviceId, storageType: apiStorageType, startingPath, clientRunId })
     ).pipe(
       map((response: IndexResponse) => toSingleIndexReport(response, deviceId, storageType)),
       catchError((error) =>
@@ -80,9 +86,12 @@ export class StorageService implements IStorageService {
     );
   }
 
-  /** Indexes every available storage on every usable device, reporting each storage's outcome. */
-  indexAll(): Observable<IndexReport> {
-    return from(this.apiService.indexAll({})).pipe(
+  /**
+   * Indexes every available storage on every usable device, reporting each storage's outcome.
+   * `clientRunId` lets the caller recognise the engine's announcement of the run.
+   */
+  indexAll(clientRunId?: string): Observable<IndexReport> {
+    return from(this.apiService.indexAll({ clientRunId })).pipe(
       map((response: IndexAllResponse) => toIndexAllReport(response)),
       catchError((error) => this.failIndex(error, 'indexAll'))
     );
