@@ -208,6 +208,9 @@ describe('Device Storage Indexing - Single Device', () => {
       waitForFindDevices();
 
       clickStorageIndexButton('usb');
+      // Still inside the 200 ms the refusal takes: a dialog opened for the run would already show
+      cy.wait(100);
+      verifyIndexingDialogClosed(100);
       waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
 
       verifyAlertVisible();
@@ -333,6 +336,9 @@ describe('Device Storage Indexing - Index All', () => {
       waitForFindDevices();
 
       clickIndexAllButton();
+      // Still inside the 200 ms the refusal takes: a dialog opened for the run would already show
+      cy.wait(100);
+      verifyIndexingDialogClosed(100);
       waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
 
       verifyAlertVisible();

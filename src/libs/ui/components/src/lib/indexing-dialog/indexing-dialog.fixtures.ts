@@ -125,7 +125,7 @@ export const RUNNING: IndexingDialogVm = {
   elapsedLabel: '0:42 elapsed',
   progress: 'indeterminate',
   showClose: false,
-  announcement: 'Indexing TR-LEFT SD. This can take a few minutes.',
+  announcement: 'Indexing started.',
 };
 
 export const RUNNING_ALL: IndexingDialogVm = {
@@ -136,7 +136,7 @@ export const RUNNING_ALL: IndexingDialogVm = {
   elapsedLabel: '0:42 elapsed',
   progress: 'indeterminate',
   showClose: false,
-  announcement: 'Indexing all storage. This can take a few minutes.',
+  announcement: 'Indexing started.',
 };
 
 export const COMPLETE: IndexingDialogVm = {
@@ -146,7 +146,8 @@ export const COMPLETE: IndexingDialogVm = {
   banner: { tone: 'neutral', icon: 'check_circle', iconColor: 'success', text: 'Storage indexed' },
   elapsedLabel: '4:27 elapsed',
   progress: 'complete',
-  announcement: 'Indexing complete. Storage indexed.',
+  showClose: false,
+  announcement: 'Indexing complete.',
 };
 
 export const COMPLETE_ALL: IndexingDialogVm = {
@@ -161,7 +162,8 @@ export const COMPLETE_ALL: IndexingDialogVm = {
   },
   elapsedLabel: '4:27 elapsed',
   progress: 'complete',
-  announcement: 'Indexing complete. All storage indexed.',
+  showClose: false,
+  announcement: 'Indexing complete.',
 };
 
 export const SKIPPED: IndexingDialogVm = {
@@ -177,7 +179,7 @@ export const SKIPPED: IndexingDialogVm = {
   skipped: THREE_SKIPPED,
   showHint: true,
   logFilePath: LOG_FILE_PATH,
-  announcement: 'Indexing complete. Storage indexed. 3 items were skipped.',
+  announcement: 'Indexing complete. 3 items skipped.',
 };
 
 export const SKIPPED_ALL: IndexingDialogVm = {
@@ -195,7 +197,7 @@ export const SKIPPED_ALL: IndexingDialogVm = {
   ],
   showHint: true,
   logFilePath: LOG_FILE_PATH,
-  announcement: 'Indexing complete. All storage indexed. 2 items were skipped.',
+  announcement: 'Indexing complete. 2 items skipped.',
 };
 
 export const STOPPED: IndexingDialogVm = {
@@ -211,7 +213,7 @@ export const STOPPED: IndexingDialogVm = {
   skipped: TEN_SKIPPED,
   showHint: true,
   logFilePath: LOG_FILE_PATH,
-  announcement: 'Indexing stopped after 10 skipped items. Storage is not indexed.',
+  announcement: 'Indexing stopped. 10 items skipped.',
 };
 
 export const STOPPED_ALL: IndexingDialogVm = {

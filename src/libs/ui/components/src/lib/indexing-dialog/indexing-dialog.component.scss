@@ -57,9 +57,9 @@
 }
 
 .progress-actions {
-  @include dialog.actions;
   // Below phone the row is `width: 100%` plus padding; without this the Close button overflows the frame.
   box-sizing: border-box;
+  @include dialog.actions;
 }
 
 .reason-banner {
@@ -188,7 +188,14 @@
 }
 
 .failure-row-kind {
-  @include dialog.failure-row-kind;
+  flex: none;
+  margin-left: auto;
+  padding-top: 2px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-dimmed-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .failures-more {

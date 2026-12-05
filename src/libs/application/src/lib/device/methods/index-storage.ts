@@ -32,7 +32,8 @@ export function indexStorage(
     /**
      * Indexes a device's storage, or only the folder at `startingPath` and everything below it, and
      * holds the run in `indexRun` until it is dismissed. Marks the storage as indexed (`indexExists`)
-     * from the outcome only for a full index, since a partial one leaves the rest of the storage as it was.
+     * from the engine's outcome only for a full index, since a partial one leaves the rest of the storage as
+     * it was. A failure raised on the web side (the engine never answered) leaves it untouched.
      *
      * @returns `true` when the storage was indexed (skipped items allowed); `false` when it was
      *   stopped, failed, busy or the device was busy with a transfer.
@@ -56,6 +57,7 @@ export function indexStorage(
       updateState(store, createAction('index-storage-start'), { indexRun: run });
 
       let report: IndexReport;
+      let fromEngine = true;
       try {
         const result = await firstValueFrom(
           storageService.index(deviceId, storageType, startingPath)
@@ -66,12 +68,13 @@ export function indexStorage(
           updateState(store, createAction('index-storage-busy'), { indexRun: null });
           return false;
         }
+        fromEngine = false;
         report = failedReport([target], error instanceof Error ? error.message : String(error));
       }
 
       updateState(store, createAction('index-storage-finish'), (state) => ({
         indexRun: { ...run, report, finishedAt: Date.now() },
-        devices: fullIndex ? applyIndexOutcomes(state.devices, report.storages) : state.devices,
+        devices: fullIndex && fromEngine ? applyIndexOutcomes(state.devices, report.storages) : state.devices,
       }));
 
       const outcome = report.storages[0]?.outcome;

@@ -41,7 +41,8 @@ export function indexAllStorage(
   return {
     /**
      * Indexes every available storage on every usable device and holds the run in `indexRun` until it
-     * is dismissed. Each storage's `indexExists` follows its own outcome.
+     * is dismissed. Each storage's `indexExists` follows its own outcome
+     * in the engine's report; a failure raised on the web side leaves them untouched.
      */
     indexStorageAllStorage: async (): Promise<void> => {
       const targets = indexAllTargets(store.devices());
@@ -56,6 +57,7 @@ export function indexAllStorage(
       updateState(store, createAction('index-all-storage-start'), { indexRun: run });
 
       let report: IndexReport;
+      let fromEngine = true;
       try {
         report = await firstValueFrom(storageService.indexAll());
       } catch (error) {
@@ -63,12 +65,13 @@ export function indexAllStorage(
           updateState(store, createAction('index-all-storage-busy'), { indexRun: null });
           return;
         }
+        fromEngine = false;
         report = failedReport(targets, error instanceof Error ? error.message : String(error));
       }
 
       updateState(store, createAction('index-all-storage-finish'), (state) => ({
         indexRun: { ...run, report, finishedAt: Date.now() },
-        devices: applyIndexOutcomes(state.devices, report.storages),
+        devices: fromEngine ? applyIndexOutcomes(state.devices, report.storages) : state.devices,
       }));
     },
   };

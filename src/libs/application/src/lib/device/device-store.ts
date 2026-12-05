@@ -61,7 +61,6 @@ export const DeviceStore = signalStore(
 
     return {
       usableDevices,
-      isIndexing: computed(() => store.indexRun()?.report === null),
       hasEnabledDevices: computed(() => usableDevices().length > 0),
     };
   }),
