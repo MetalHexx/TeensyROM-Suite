@@ -14,6 +14,29 @@ namespace TeensyRom.Api.Tests.Integration.Common
     public sealed record FakeReceivedFile(string Path, uint StorageToken, uint DeclaredLength, ushort DeclaredChecksum, byte[] Body);
 
     /// <summary>
+    /// Holds a <see cref="FakeCommunicationPort"/>'s answer to one folder's listing request - the read stays in
+    /// flight, the way a slow listing does - until the test calls <see cref="Release"/>.
+    /// </summary>
+    public sealed class FakeListingGate
+    {
+        private static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(30);
+
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly ManualResetEventSlim _open = new(false);
+
+        /// <summary>Completes once the device has been asked for the held folder and the read is waiting.</summary>
+        public Task Reached => _reached.Task;
+
+        public void Release() => _open.Set();
+
+        internal void Hold()
+        {
+            _reached.TrySetResult();
+            _open.Wait(HoldLimit);
+        }
+    }
+
+    /// <summary>
     /// A hardware-free <see cref="ICommunicationPort"/> that speaks just enough of the wire protocol to
     /// satisfy the SendFile / DeleteFile handshake, recording every file it "receives" for test
     /// assertions. It also plays a healthy device through a reset - the menu's boot token, then a version
@@ -51,6 +74,7 @@ namespace TeensyRom.Api.Tests.Integration.Common
         private readonly Queue<byte> _replyText = new();
         private readonly Dictionary<string, SeededListing> _seededListings = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _refusedFolders = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, FakeListingGate> _listingGates = new(StringComparer.OrdinalIgnoreCase);
         private int _resetCount;
 
         private sealed record SeededListing(string[] Subfolders, (string Name, long Size)[] Files);
@@ -90,13 +114,31 @@ namespace TeensyRom.Api.Tests.Integration.Common
             }
         }
 
-        /// <summary>Drops every seeded listing and every refused folder.</summary>
+        /// <summary>Holds the device's answer to listing <paramref name="folder"/> until the returned gate is released.</summary>
+        public FakeListingGate GateListing(string folder)
+        {
+            var gate = new FakeListingGate();
+
+            lock (_gate)
+            {
+                _listingGates[folder] = gate;
+            }
+            return gate;
+        }
+
+        /// <summary>Drops every seeded listing, every refused folder and every listing gate, releasing any read a gate still holds.</summary>
         public void ClearListingScript()
         {
             lock (_gate)
             {
                 _seededListings.Clear();
                 _refusedFolders.Clear();
+
+                foreach (var gate in _listingGates.Values)
+                {
+                    gate.Release();
+                }
+                _listingGates.Clear();
             }
         }
 
@@ -226,6 +268,8 @@ namespace TeensyRom.Api.Tests.Integration.Common
 
         public void Write(string text)
         {
+            FakeListingGate? held = null;
+
             lock (_gate)
             {
                 var path = text.TrimEnd('\0');
@@ -248,6 +292,7 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 else if (_stage == Stage.AwaitListPath)
                 {
                     _directoryReads.Enqueue(path);
+                    _listingGates.TryGetValue(path, out held);
 
                     if (_refusedFolders.Contains(path))
                     {
@@ -263,6 +308,8 @@ namespace TeensyRom.Api.Tests.Integration.Common
                     _stage = Stage.AwaitToken;
                 }
             }
+
+            held?.Hold();
         }
 
         /// <summary>

@@ -22,6 +22,7 @@ namespace TeensyRom.Api.Tests.Unit.Storage;
 public sealed class StorageIndexConsistencyTests : IDisposable
 {
     private const string JobId = "job-1";
+    private const string RunId = "run-1";
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"tr-index-consistency-{Guid.NewGuid():N}");
     private readonly TempFileCache _cache;
@@ -317,7 +318,7 @@ public sealed class StorageIndexConsistencyTests : IDisposable
             ]
         });
 
-        var cached = await NewService().Cache(new DirectoryPath("/a/sub/"), CancellationToken.None);
+        var cached = await NewService().Cache(new DirectoryPath("/a/sub/"), RunId, CancellationToken.None);
 
         cached.Outcome.Should().Be(IndexOutcome.Indexed);
         SubfolderPaths("/a/").Should().Equal("/a/sub/");
@@ -338,7 +339,7 @@ public sealed class StorageIndexConsistencyTests : IDisposable
             Skipped = [new IndexSkip("/bad/", IndexSkipKind.Folder, "Directory not found (Error 5)")]
         });
 
-        var run = await NewService().CacheAll(CancellationToken.None);
+        var run = await NewService().CacheAll(RunId, CancellationToken.None);
 
         run.Outcome.Should().Be(IndexOutcome.IndexedWithSkips);
         run.Skipped.Should().ContainSingle().Which.Path.Should().Be("/bad/");

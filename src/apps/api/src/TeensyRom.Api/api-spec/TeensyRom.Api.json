@@ -1339,7 +1339,7 @@
           "Devices"
         ],
         "summary": "Reset Device",
-        "description": "Resets a TeensyROM device.\n\n- Works the same as clicking the cartridge reset button.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
+        "description": "Resets a TeensyROM device.\n\n- Works the same as clicking the cartridge reset button.\n- Stops an index running on the device first; that index answers Interrupted.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.",
         "operationId": "ResetDevice",
         "parameters": [
           {
@@ -2286,7 +2286,7 @@
           "Files"
         ],
         "summary": "Index",
-        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.\n- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.\n- The body carries the absolute path of the engine log file.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
+        "description": "Indexes the directory structure of a given TeensyROM device and storage type.\n\n- Providing a path will index starting at that directory and all subdirectories below it.\n- Providing no path will index the whole storage device.\n- Don't touch your commodore while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.\n- Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage's index record.\n- The body carries the absolute path of the engine log file.\n- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).",
         "operationId": "Index",
         "parameters": [
           {
@@ -2383,7 +2383,7 @@
           "Files"
         ],
         "summary": "Index All",
-        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer or an index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- The body carries the absolute path of the engine log file.\n- Answers 404 when no devices are available.",
+        "description": "Indexes all storage for all connected TeensyROM devices.\n\n- This will recursively index all storage devices.\n- Multiple devices will be indexed in parallel, one device type at a time.\n- This could take a few minutes if you have a lot of data.\n- Don't touch your commodores while indexing is in progress.\n- The index runs to its end even if the caller goes away.\n- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.\n- The body carries the absolute path of the engine log file.\n- Answers 404 when no devices are available.",
         "operationId": "IndexAll",
         "responses": {
           "200": {
@@ -5088,7 +5088,9 @@
           "IndexedWithSkips",
           "Stopped",
           "Failed",
-          "Busy"
+          "Busy",
+          "Interrupted",
+          "NotStarted"
         ]
       },
       "IndexResponse": {

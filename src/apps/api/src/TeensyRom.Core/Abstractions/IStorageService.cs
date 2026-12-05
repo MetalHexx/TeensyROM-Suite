@@ -7,14 +7,17 @@ namespace TeensyRom.Core.Abstractions
 {
     public interface IStorageService
     {
-        /// <summary>Indexes the whole storage; see <see cref="Cache(DirectoryPath, CancellationToken)"/>.</summary>
-        Task<IndexRunResult> CacheAll(CancellationToken ct);
+        /// <summary>Indexes the whole storage; see <see cref="Cache(DirectoryPath, string, CancellationToken)"/>.</summary>
+        Task<IndexRunResult> CacheAll(string leaseHolderId, CancellationToken ct);
         /// <summary>
         /// Re-reads <paramref name="path"/> and everything below it into the cache and says how the run ended.
-        /// Device failures come back as <see cref="IndexOutcome.Failed"/>, never as exceptions; only cancellation escapes.
-        /// A device held by a transfer answers <see cref="IndexOutcome.Busy"/> with the cache untouched.
+        /// <paramref name="leaseHolderId"/> is the id of the lease the caller holds on the device; it stamps the
+        /// run's own commands so the lease lockout lets them through. Device failures come back as
+        /// <see cref="IndexOutcome.Failed"/>, never as exceptions. A device held by another holder answers
+        /// <see cref="IndexOutcome.Busy"/> with the cache untouched, and a run stopped through <paramref name="ct"/>
+        /// answers <see cref="IndexOutcome.Interrupted"/> with nothing saved; cancellation never escapes.
         /// </summary>
-        Task<IndexRunResult> Cache(DirectoryPath path, CancellationToken ct);
+        Task<IndexRunResult> Cache(DirectoryPath path, string leaseHolderId, CancellationToken ct);
         public void ClearCache();
         public void ClearCache(DirectoryPath path);
         public Task<FileItem?> GetFile(FilePath filePath);

@@ -1,5 +1,6 @@
 using RadEndpoints;
 using TeensyRom.Api.Endpoints.Common;
+using TeensyRom.Api.Indexing;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Logging;
@@ -9,7 +10,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.Index
 {
-    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpoint<IndexRequest, IndexResponse>
+    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IIndexRunCoordinator indexRuns, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpoint<IndexRequest, IndexResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
         public override void Configure()
@@ -29,9 +30,11 @@ namespace TeensyRom.Api.Endpoints.Files.Index
                     "- Providing a path will index starting at that directory and all subdirectories below it.\n" +
                     "- Providing no path will index the whole storage device.\n" +
                     "- Don't touch your commodore while indexing is in progress.\n" +
+                    "- The index runs to its end even if the caller goes away.\n" +
                     "- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.\n" +
-                    "- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. " +
-                    "Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.\n" +
+                    "- Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. " +
+                    "Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. " +
+                    "A whole-storage run that does not index clears the storage's index record.\n" +
                     "- The body carries the absolute path of the engine log file.\n" +
                     "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
@@ -47,48 +50,44 @@ namespace TeensyRom.Api.Endpoints.Files.Index
                 return;
             }
 
-            // Indexing clears the cache before it reads, so a leased device must be refused up front.
-            if (DeviceBusyProblem.For(lease, r.DeviceId, device.Cart.Name) is { } busy)
+            // The run takes the device's lease before it clears the cache, and it never ends with the HTTP request.
+            using var run = indexRuns.Begin([r.DeviceId]);
+
+            if (run.Refused.TryGetValue(r.DeviceId, out var holder))
             {
-                SendProblem(busy);
+                SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, holder));
                 return;
             }
 
             // Determine if this is a full index operation
             var isFullIndex = string.IsNullOrWhiteSpace(r.StartingPath) || r.StartingPath == StorageHelper.Remote_Path_Root;
 
-            IndexRunResult run;
+            IndexRunResult result;
             try
             {
-                run = await HandleCaching(r, r.StorageType is TeensyStorageType.SD ? device.SdStorage : device.UsbStorage, ct);
-            }
-            catch (OperationCanceledException)
-            {
-                // A cancelled full index has already deleted its cache, so nothing is left for the record to describe.
-                if (isFullIndex) reconciler.ClearRecord(r.DeviceId, r.StorageType);
-                throw;
-            }
+                result = await HandleCaching(r, r.StorageType is TeensyStorageType.SD ? device.SdStorage : device.UsbStorage, run.RunId, run.TokenFor(r.DeviceId));
 
-            if (run.Outcome is IndexOutcome.Busy)
-            {
-                // The refused run deleted nothing, so the record stays.
-                if (DeviceBusyProblem.For(lease, r.DeviceId, device.Cart.Name) is { } busyNow)
+                if (result.Outcome is IndexOutcome.Interrupted)
                 {
-                    SendProblem(busyNow);
-                    return;
+                    result = IndexRunOutcomes.Interrupted(run.StoppedByReset(r.DeviceId) ? IndexRunOutcomes.StoppedByReset : IndexRunOutcomes.Cancelled);
                 }
-                run = IndexRunOutcomes.Failed(run.Cause ?? IndexRunOutcomes.BusyWithTransfer);
-            }
-            else if (isFullIndex)
-            {
+
                 // A full index deletes its cache before reading, so a run that saved nothing leaves nothing for the record to describe.
-                if (run.IsIndexed) SaveIndexStatus(r);
-                else reconciler.ClearRecord(r.DeviceId, r.StorageType);
+                // A refused run deleted nothing, so the record stays.
+                if (isFullIndex)
+                {
+                    if (result.IsIndexed) SaveIndexStatus(r);
+                    else if (result.Outcome is IndexOutcome.Stopped or IndexOutcome.Failed or IndexOutcome.Interrupted) reconciler.ClearRecord(r.DeviceId, r.StorageType);
+                }
+            }
+            finally
+            {
+                run.Release(r.DeviceId);
             }
 
-            Response = IndexResponse.From(run, logFiles.CurrentLogFilePath);
+            Response = IndexResponse.From(result, logFiles.CurrentLogFilePath);
 
-            if (run.IsIndexed)
+            if (result.IsIndexed)
             {
                 Send();
                 return;
@@ -129,14 +128,14 @@ namespace TeensyRom.Api.Endpoints.Files.Index
             _settingsProvider.SaveDeviceSettings(deviceSettings);
         }
 
-        private static async Task<IndexRunResult> HandleCaching(IndexRequest r, IStorageService s, CancellationToken ct)
+        private static async Task<IndexRunResult> HandleCaching(IndexRequest r, IStorageService s, string leaseHolderId, CancellationToken ct)
         {
             if (!string.IsNullOrWhiteSpace(r.StartingPath))
             {
-                return await s.Cache(new DirectoryPath(r.StartingPath), ct);
+                return await s.Cache(new DirectoryPath(r.StartingPath), leaseHolderId, ct);
             }
 
-            return await s.CacheAll(ct);
+            return await s.CacheAll(leaseHolderId, ct);
         }
     }
 }
