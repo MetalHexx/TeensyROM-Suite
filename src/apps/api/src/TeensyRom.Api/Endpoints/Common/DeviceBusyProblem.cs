@@ -11,7 +11,7 @@ namespace TeensyRom.Api.Endpoints.Common
         public const string IndexType = "urn:teensyrom:problem:device-busy-indexing";
         public const string IndexCode = "deviceBusyWithIndex";
 
-        /// <summary>The 409 for a device held by <paramref name="lease"/>; a transfer holder names its job in activeJobId.</summary>
+        /// <summary>The 409 for a device held by <paramref name="lease"/>; a transfer holder names its job in activeJobId, an index holder names its run in indexRunId.</summary>
         public static ProblemHttpResult Create(string deviceId, string? deviceName, DeviceLease lease, string? detail = null) =>
             lease.Kind is DeviceLeaseKind.Index
                 ? TypedResults.Problem(
@@ -22,7 +22,8 @@ namespace TeensyRom.Api.Endpoints.Common
                     extensions: new Dictionary<string, object?>
                     {
                         ["code"] = IndexCode,
-                        ["deviceId"] = deviceId
+                        ["deviceId"] = deviceId,
+                        ["indexRunId"] = lease.HolderId
                     })
                 : TypedResults.Problem(
                     title: $"{deviceName ?? deviceId} is busy with a transfer.",

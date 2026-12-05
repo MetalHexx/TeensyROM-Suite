@@ -48,12 +48,14 @@ internal static class LeaseDoubles
         result.ProblemDetails.Extensions["activeJobId"].Should().Be(jobId);
     }
 
-    public static void ShouldBeDeviceBusyIndexing(this ProblemHttpResult result, string deviceId)
+    public static void ShouldBeDeviceBusyIndexing(this ProblemHttpResult result, string deviceId, string? indexRunId = null)
     {
         result.StatusCode.Should().Be(StatusCodes.Status409Conflict);
         result.ProblemDetails.Type.Should().Be(DeviceBusyProblem.IndexType);
         result.ProblemDetails.Extensions["code"].Should().Be(DeviceBusyProblem.IndexCode);
         result.ProblemDetails.Extensions["deviceId"].Should().Be(deviceId);
+        result.ProblemDetails.Extensions.Should().ContainKey("indexRunId");
+        if (indexRunId is not null) result.ProblemDetails.Extensions["indexRunId"].Should().Be(indexRunId);
         result.ProblemDetails.Extensions.Should().NotContainKey("activeJobId");
     }
 }

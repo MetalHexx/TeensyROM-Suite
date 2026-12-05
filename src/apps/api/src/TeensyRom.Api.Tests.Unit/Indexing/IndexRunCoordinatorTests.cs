@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using TeensyRom.Api.Indexing;
 using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
@@ -14,8 +15,8 @@ public class IndexRunCoordinatorTests : IDisposable
     private const string DeviceA = "AAAA1111";
     private const string DeviceB = "BBBB2222";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan ShortWait = TimeSpan.FromMilliseconds(50);
 
+    private readonly FakeTimeProvider _time = new();
     private readonly DeviceLeaseCoordinator _leases = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IHostApplicationLifetime _lifetime = Substitute.For<IHostApplicationLifetime>();
@@ -30,7 +31,7 @@ public class IndexRunCoordinatorTests : IDisposable
 
     public void Dispose() => _shutdown.Dispose();
 
-    private IndexRunCoordinator NewCoordinator(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, _log, _notifier, _logFiles, resetStopWait);
+    private IndexRunCoordinator NewCoordinator() => new(_leases, _lifetime, _log, _notifier, _logFiles, _time);
 
     private static async Task<T> Completes<T>(Task<T> task) => await task.WaitAsync(Patience);
 
@@ -203,10 +204,12 @@ public class IndexRunCoordinatorTests : IDisposable
     [Fact]
     public async Task StopForReset_WorkThatNeverEnds_ReturnsNullAndTheRunKeepsTheStopAndTheLease()
     {
-        var coordinator = NewCoordinator(ShortWait);
+        var coordinator = NewCoordinator();
         using var run = coordinator.Begin([DeviceA]);
 
-        var handoff = await Completes(coordinator.StopForResetAsync(DeviceA, CancellationToken.None));
+        var stopping = coordinator.StopForResetAsync(DeviceA, CancellationToken.None);
+        _time.Advance(IndexRunCoordinator.ResetStopWait);
+        var handoff = await Completes(stopping);
 
         handoff.Should().BeNull();
         run.TokenFor(DeviceA).IsCancellationRequested.Should().BeTrue();
@@ -220,9 +223,11 @@ public class IndexRunCoordinatorTests : IDisposable
     [Fact]
     public async Task StopForReset_AskedAgainAfterATimeout_WaitsAgainAndHandsOver()
     {
-        var coordinator = NewCoordinator(ShortWait);
+        var coordinator = NewCoordinator();
         var run = coordinator.Begin([DeviceA]);
-        (await Completes(coordinator.StopForResetAsync(DeviceA, CancellationToken.None))).Should().BeNull();
+        var first = coordinator.StopForResetAsync(DeviceA, CancellationToken.None);
+        _time.Advance(IndexRunCoordinator.ResetStopWait);
+        (await Completes(first)).Should().BeNull();
 
         var second = coordinator.StopForResetAsync(DeviceA, CancellationToken.None);
         run.Release(DeviceA);

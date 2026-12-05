@@ -26,7 +26,7 @@ public class DeviceBusyProblemTests
     }
 
     [Fact]
-    public void Create_ForAnIndexLease_GivesTheIndexConflictWithNoJob()
+    public void Create_ForAnIndexLease_GivesTheIndexConflictNamingTheRunAndNoJob()
     {
         var problem = DeviceBusyProblem.Create(DeviceId, "Bench C64", LeaseDoubles.IndexHolder, detail: "Being indexed.");
 
@@ -37,7 +37,8 @@ public class DeviceBusyProblemTests
         problem.ProblemDetails.Extensions.Should().Equal(new Dictionary<string, object?>
         {
             ["code"] = "deviceBusyWithIndex",
-            ["deviceId"] = DeviceId
+            ["deviceId"] = DeviceId,
+            ["indexRunId"] = LeaseDoubles.IndexId
         });
     }
 

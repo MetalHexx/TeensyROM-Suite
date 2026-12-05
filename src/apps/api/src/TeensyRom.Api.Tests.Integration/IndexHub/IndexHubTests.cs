@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using TeensyRom.Api.Endpoints.Files.Index;
 using TeensyRom.Api.Endpoints.Files.IndexAll;
 using TeensyRom.Api.Models;
 using TeensyRom.Core.Abstractions;
@@ -178,45 +179,71 @@ namespace TeensyRom.Api.Tests.Integration.IndexHub
 
         /// <summary>
         /// The run messages as the web client reads them: camelCase names, enums (scope, storage type, outcome) as strings
-        /// and a missing client run id as null. Serialised through the hub's own JSON options.
+        /// and a missing client run id as null. Serialised through the hub's own JSON options, from the phase's pinned sample
+        /// (plus a NotStarted row).
         /// </summary>
         [Fact]
         public void RunMessages_SerialiseThroughTheHubsJsonOptionsWithCamelCaseNamesAndEnumStrings()
         {
+            const string runId = "5f0c2a7e9b1d4e6f8a3b2c1d0e9f8a7b";
             var options = f.Services.GetRequiredService<IOptions<JsonHubProtocolOptions>>().Value.PayloadSerializerOptions;
             var started = new IndexRunDto
             {
-                RunId = "r1",
-                ClientRunId = "c1",
+                RunId = runId,
+                ClientRunId = null,
                 Scope = IndexRunScope.All,
-                StartedUtc = new DateTime(2026, 12, 5, 10, 0, 0, DateTimeKind.Utc),
-                Targets = [new IndexRunTargetDto { DeviceId = "AAAA1111", DeviceName = "Left", StorageTypes = [TeensyStorageType.SD, TeensyStorageType.USB] }]
+                StartedUtc = new DateTime(2026, 12, 5, 11, 40, 2, 123, DateTimeKind.Utc),
+                Targets = [new IndexRunTargetDto { DeviceId = "ABC123", DeviceName = "TR-LEFT", StorageTypes = [TeensyStorageType.SD, TeensyStorageType.USB] }]
             };
             var finished = new IndexFinishedDto
             {
-                RunId = "r1",
+                RunId = runId,
                 ClientRunId = null,
-                Scope = IndexRunScope.Storage,
-                FinishedUtc = new DateTime(2026, 12, 5, 10, 5, 0, DateTimeKind.Utc),
-                Storages = [new IndexStorageResult { DeviceId = "AAAA1111", DeviceName = "Left", StorageType = TeensyStorageType.USB, Outcome = IndexOutcome.NotStarted, Cause = "x" }],
-                LogFilePath = "log.txt"
+                Scope = IndexRunScope.All,
+                FinishedUtc = new DateTime(2026, 12, 5, 11, 44, 29, 500, DateTimeKind.Utc),
+                Storages =
+                [
+                    new IndexStorageResult
+                    {
+                        DeviceId = "ABC123",
+                        DeviceName = "TR-LEFT",
+                        StorageType = TeensyStorageType.SD,
+                        Outcome = IndexOutcome.IndexedWithSkips,
+                        Cause = null,
+                        Skipped = [new IndexSkippedItem { Path = "/C64Music/Bad/", Kind = IndexSkipKind.Folder, Reason = "Directory not found (Error 5)" }]
+                    },
+                    new IndexStorageResult { DeviceId = "ABC123", DeviceName = "TR-LEFT", StorageType = TeensyStorageType.USB, Outcome = IndexOutcome.NotStarted, Cause = "x" }
+                ],
+                LogFilePath = "C:\\Users\\name\\.teensyrom\\api\\Assets\\System\\Logs\\Logs-2026-12-05_00-45-01.txt"
             };
 
             var startedWire = JsonSerializer.SerializeToElement(started, options);
             var finishedWire = JsonSerializer.SerializeToElement(finished, options);
 
             startedWire.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("runId", "clientRunId", "scope", "startedUtc", "targets");
+            startedWire.GetProperty("runId").GetString().Should().Be(runId);
+            startedWire.GetProperty("clientRunId").ValueKind.Should().Be(JsonValueKind.Null);
             startedWire.GetProperty("scope").GetString().Should().Be("All");
-            startedWire.GetProperty("startedUtc").GetString().Should().StartWith("2026-12-05T10:00:00");
+            startedWire.GetProperty("startedUtc").GetString().Should().StartWith("2026-12-05T11:40:02.123");
             var target = startedWire.GetProperty("targets")[0];
             target.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("deviceId", "deviceName", "storageTypes");
             target.GetProperty("storageTypes").EnumerateArray().Select(e => e.GetString()).Should().Equal("SD", "USB");
             finishedWire.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("runId", "clientRunId", "scope", "finishedUtc", "storages", "logFilePath");
             finishedWire.GetProperty("clientRunId").ValueKind.Should().Be(JsonValueKind.Null);
-            finishedWire.GetProperty("scope").GetString().Should().Be("Storage");
-            var row = finishedWire.GetProperty("storages")[0];
-            row.GetProperty("storageType").GetString().Should().Be("USB");
-            row.GetProperty("outcome").GetString().Should().Be("NotStarted");
+            finishedWire.GetProperty("scope").GetString().Should().Be("All");
+            var storages = finishedWire.GetProperty("storages");
+            var row = storages[0];
+            row.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("deviceId", "deviceName", "storageType", "outcome", "cause", "skipped");
+            row.GetProperty("storageType").GetString().Should().Be("SD");
+            row.GetProperty("outcome").GetString().Should().Be("IndexedWithSkips");
+            row.GetProperty("cause").ValueKind.Should().Be(JsonValueKind.Null);
+            var skipped = row.GetProperty("skipped")[0];
+            skipped.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("path", "kind", "reason");
+            skipped.GetProperty("path").GetString().Should().Be("/C64Music/Bad/");
+            skipped.GetProperty("kind").GetString().Should().Be("Folder");
+            skipped.GetProperty("reason").GetString().Should().Be("Directory not found (Error 5)");
+            storages[1].GetProperty("storageType").GetString().Should().Be("USB");
+            storages[1].GetProperty("outcome").GetString().Should().Be("NotStarted");
         }
 
         private async Task<ConcurrentQueue<IndexStatusChangedDto>> ConnectAsync()

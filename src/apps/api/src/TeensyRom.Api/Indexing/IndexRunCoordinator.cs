@@ -17,8 +17,7 @@ namespace TeensyRom.Api.Indexing;
 /// device's lease so nothing else can talk to the device before the reset has. It also keeps the announced runs that
 /// have not finished and, through <paramref name="notifier"/>, tells the clients when each starts and ends.
 /// </summary>
-/// <param name="resetStopWait">Overrides <see cref="ResetStopWait"/>; only a test has a reason to.</param>
-public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApplicationLifetime lifetime, ILoggingService log, IIndexRunNotifier notifier, ILogFileLocator logFiles, TimeSpan? resetStopWait = null) : IIndexRunCoordinator
+public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApplicationLifetime lifetime, ILoggingService log, IIndexRunNotifier notifier, ILogFileLocator logFiles, TimeProvider time) : IIndexRunCoordinator
 {
     /// <summary>
     /// How long a reset waits for an index's work on the device to end. The reader notices a stop within 5 ms
@@ -27,7 +26,6 @@ public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApp
     /// </summary>
     public static readonly TimeSpan ResetStopWait = TimeSpan.FromSeconds(30);
 
-    private readonly TimeSpan _resetStopWait = resetStopWait ?? ResetStopWait;
     private readonly ConcurrentDictionary<string, DeviceRun> _active = new();
     private readonly object _announcedGate = new();
     private readonly List<(IndexRunLease Run, IndexRunDto Started)> _announced = [];
@@ -154,7 +152,7 @@ public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApp
 
         try
         {
-            await run.Ended.Task.WaitAsync(_resetStopWait, ct).ConfigureAwait(false);
+            await run.Ended.Task.WaitAsync(ResetStopWait, time, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
         {
@@ -182,7 +180,7 @@ public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApp
 
         if (!ended)
         {
-            log.InternalWarning($"Index run {run.RunId} did not stop within {_resetStopWait.TotalSeconds:0.#} s, or the reset gave up waiting; it keeps the lease until its work ends.", deviceId);
+            log.InternalWarning($"Index run {run.RunId} did not stop within {ResetStopWait.TotalSeconds:0.#} s, or the reset gave up waiting; it keeps the lease until its work ends.", deviceId);
             return null;
         }
 

@@ -58,12 +58,13 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
             response.Content.Extensions["activeJobId"]!.ToString().Should().Be(jobId);
         }
 
-        private static void AssertBusyIndexing(RadTestResult<ProblemDetails> response, string deviceId)
+        private static void AssertBusyIndexing(RadTestResult<ProblemDetails> response, string deviceId, string indexRunId)
         {
             response.Should().BeProblem().WithStatusCode(HttpStatusCode.Conflict);
             response.Content.Type.Should().Be(DeviceBusyProblem.IndexType);
             response.Content.Extensions["code"]!.ToString().Should().Be(DeviceBusyProblem.IndexCode);
             response.Content.Extensions["deviceId"]!.ToString().Should().Be(deviceId);
+            response.Content.Extensions["indexRunId"]!.ToString().Should().Be(indexRunId);
             response.Content.Extensions.Should().NotContainKey("activeJobId");
         }
 
@@ -115,10 +116,10 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
                     Body = new CreateJobBody { DestinationDirectory = "/music/incoming" }
                 });
 
-                AssertBusyIndexing(reset, deviceId);
-                AssertBusyIndexing(toggle, deviceId);
-                AssertBusyIndexing(directory, deviceId);
-                AssertBusyIndexing(create, deviceId);
+                AssertBusyIndexing(reset, deviceId, "index-1");
+                AssertBusyIndexing(toggle, deviceId, "index-1");
+                AssertBusyIndexing(directory, deviceId, "index-1");
+                AssertBusyIndexing(create, deviceId, "index-1");
             }
             finally
             {

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using RadEndpoints.Testing;
 using System.Net;
 using TeensyRom.Api.Endpoints.ResetDevice;
@@ -20,6 +21,7 @@ public class ResetDeviceEndpointTests : IDisposable
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IMediator _mediator = Substitute.For<IMediator>();
     private readonly DeviceLeaseCoordinator _leases = new();
+    private readonly FakeTimeProvider _time = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IHostApplicationLifetime _lifetime = Substitute.For<IHostApplicationLifetime>();
 
@@ -30,7 +32,7 @@ public class ResetDeviceEndpointTests : IDisposable
 
     public void Dispose() => _shutdown.Dispose();
 
-    private IndexRunCoordinator IndexRuns(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, Substitute.For<ILoggingService>(), Substitute.For<IIndexRunNotifier>(), Substitute.For<ILogFileLocator>(), resetStopWait);
+    private IndexRunCoordinator IndexRuns() => new(_leases, _lifetime, Substitute.For<ILoggingService>(), Substitute.For<IIndexRunNotifier>(), Substitute.For<ILogFileLocator>(), _time);
 
     private ResetDeviceEndpoint NewEndpoint(IIndexRunCoordinator? indexRuns = null) =>
         EndpointFactory.CreateEndpoint<ResetDeviceEndpoint>(_deviceManager, _mediator, _leases, indexRuns ?? IndexRuns());
@@ -153,11 +155,13 @@ public class ResetDeviceEndpointTests : IDisposable
     public async Task Handle_IndexThatDoesNotStopInTime_AnswersTheIndexConflictWithoutResettingAndTheIndexKeepsItsLease()
     {
         GivenDevice();
-        var indexRuns = IndexRuns(TimeSpan.FromMilliseconds(50));
+        var indexRuns = IndexRuns();
         using var run = indexRuns.Begin([DeviceId]);
         var endpoint = NewEndpoint(indexRuns);
 
-        await endpoint.Handle(new ResetDeviceRequest { DeviceId = DeviceId }, CancellationToken.None);
+        var handling = endpoint.Handle(new ResetDeviceRequest { DeviceId = DeviceId }, CancellationToken.None);
+        _time.Advance(IndexRunCoordinator.ResetStopWait);
+        await handling.WaitAsync(Patience);
 
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.Conflict);
         var problem = endpoint.GetProblem<ProblemHttpResult>();
