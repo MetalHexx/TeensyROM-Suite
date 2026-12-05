@@ -153,6 +153,7 @@ describe('Device Storage Indexing - Single Device', () => {
       cy.get(INDEXING_DIALOG_SELECTORS.logs).should('contain.text', 'Logs-2026-12-04_01-30-16.txt');
 
       // Well past the 2 s a clean result takes to close itself
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- proves the dialog stays open past its 2 s self-close timer
       cy.wait(3000);
       cy.get(INDEXING_DIALOG_SELECTORS.container).should('exist');
 
@@ -209,6 +210,7 @@ describe('Device Storage Indexing - Single Device', () => {
 
       clickStorageIndexButton('usb');
       // Still inside the 200 ms the refusal takes: a dialog opened for the run would already show
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- proves no dialog opens inside the 200 ms the stubbed refusal takes
       cy.wait(100);
       verifyIndexingDialogClosed(100);
       waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
@@ -319,6 +321,7 @@ describe('Device Storage Indexing - Index All', () => {
       });
       cy.get(INDEXING_DIALOG_SELECTORS.logs).should('contain.text', 'Logs-2026-12-04_01-30-16.txt');
 
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- proves the dialog stays open past its 2 s self-close timer
       cy.wait(3000);
       cy.get(INDEXING_DIALOG_SELECTORS.container).should('exist');
 
@@ -337,6 +340,7 @@ describe('Device Storage Indexing - Index All', () => {
 
       clickIndexAllButton();
       // Still inside the 200 ms the refusal takes: a dialog opened for the run would already show
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- proves no dialog opens inside the 200 ms the stubbed refusal takes
       cy.wait(100);
       verifyIndexingDialogClosed(100);
       waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
