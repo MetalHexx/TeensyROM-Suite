@@ -108,7 +108,7 @@ graph TB
 |-----------|---------|-----------|
 | **Program.cs** | Application entry point, DI container setup, middleware pipeline | #file:apps/api/src/TeensyRom.Api/Program.cs |
 | **RadEndpoints** | Thin HTTP handlers that delegate to MediatR or services | #file:apps/api/src/TeensyRom.Api/Endpoints/Files/GetDirectory/GetDirectoryEndpoint.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Serial/FindDevices/FindDevicesEndpoint.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Player/LaunchFile/LaunchFileEndpoint.cs |
-| **SignalR Hubs** | Real-time streams for the frontend, one hub per path: `/api/logHub` (`LogsHub`, `Subscribe`/`Unsubscribe`, pushes `LogProduced`), `/api/audioHub` (`AudioHub`, streaming RPC), `/api/transferHub` (`TransferHub`, `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`, pushes `JobSnapshot`), `/api/indexHub` (`IndexHub`, broadcast-only, pushes `IndexStatusChanged`) | #file:apps/api/src/TeensyRom.Api/Endpoints/Serial/Logs/LogsHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Audio/Hub/AudioHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Transfers/Hub/TransferHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Files/Index/Hub/IndexHub.cs |
+| **SignalR Hubs** | Real-time streams for the frontend, one hub per path: `/api/logHub` (`LogsHub`, `Subscribe`/`Unsubscribe`, pushes `LogProduced`), `/api/audioHub` (`AudioHub`, streaming RPC), `/api/transferHub` (`TransferHub`, `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`, pushes `JobSnapshot`), `/api/indexHub` (`IndexHub`, no groups, pushes `IndexStatusChanged`, `IndexStarted` and `IndexFinished`; `GetActiveRuns()` lists the runs in flight) | #file:apps/api/src/TeensyRom.Api/Endpoints/Serial/Logs/LogsHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Audio/Hub/AudioHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Transfers/Hub/TransferHub.cs<br/>#file:apps/api/src/TeensyRom.Api/Endpoints/Files/Index/Hub/IndexHub.cs |
 | **Startup Extensions** | Service registration and configuration | #file:apps/api/src/TeensyRom.Api/Startup/ServiceStartupExtensions.cs<br/>#file:apps/api/src/TeensyRom.Api/Startup/MediatorStartupExtensions.cs<br/>#file:apps/api/src/TeensyRom.Api/Startup/ApiDocStartupExtensions.cs |
 
 **Endpoint Pattern**: Each endpoint lives in `Endpoints/[Domain]/[Action]/[Action]Endpoint.cs` with explicit RadEndpoints configuration (routes, tags, descriptions) and delegates complex operations to MediatR.
@@ -159,7 +159,7 @@ This ensures all device operations are scoped to the correct physical device in 
 | **Storage Tools** | D64 disk image and ZIP extraction utilities | #file:apps/api/src/TeensyRom.Core.Storage/Tools/D64/<br/>#file:apps/api/src/TeensyRom.Core.Storage/Tools/Zip/ |
 
 **Indexing Flow**:
-1. Client calls `IndexEndpoint` ΓåÆ triggers `StorageService.Cache(path)`
+1. Client calls `IndexEndpoint` (optionally with `?clientRunId=`) -> the endpoint takes the device's lease through `IIndexRunCoordinator.Begin`, announces a whole-storage run, and calls `StorageService.Cache(path, leaseHolderId, ct)` with the run's own token (see *The Index Lease*)
 2. Sends `GetDirectoryRecursiveCommand` via MediatR ΓåÆ serial handler walks directory tree
 3. For each directory: map files to domain types (SongItem, GameItem, etc.), enrich with metadata
 4. Cache results in memory + serialize to disk (`*.cache.json` in app directory)
@@ -229,9 +229,9 @@ Endpoints/
 | `PUT /api/devices/{deviceId}/name` | 200 — the renamed unit's updated `CartDto`; works offline, no device contact | 400 invalid name (trimmed, 1–24 chars, no control characters); 404 unknown device or a per-run `Unknown` stand-in |
 | `DELETE /api/devices/{deviceId}` | 200 — forgotten, from memory, the saved file and `settings.json` | 404 unknown device; 409 still available (an available device is left untouched; only an offline unit can be forgotten) |
 | `DELETE /api/devices/{deviceId}/storage/{storageType}/files?filePath=` | 200 — one file deleted from the cart and dropped from the storage cache; favorite copies, playlists and bans that name it are left alone | 400 a folder (the parent's cached listing, banned subfolders included, knows it), `/`, a path ending in `/`, or a path under `/favorites/`; 404 unknown device, no such storage, missing or banned parent folder, or the device reports `File not found` (the path is also dropped from the cache); 502 any other device failure. A folder made on the cart outside the engine since its parent was cached is not known, so the firmware refuses it and this answers 502 |
-| Any endpoint that talks to a device (toggle music, reset, ping, launch, random launch, directory, file content, favorite, remove favorite, delete file, ban, index, index all) | — | 409 busy with a transfer — one shared `ProblemDetails`, see *Busy with a transfer* below |
+| Any endpoint that talks to a device (toggle music, reset, ping, launch, random launch, directory, file content, favorite, remove favorite, delete file, ban, index, index all) | — | 409 busy with a transfer or an index — one shared `ProblemDetails`, see *Busy with a transfer or an index* below |
 
-**Busy with a transfer or an index.** While a transfer job holds a device's lease, every endpoint that would talk to that device answers the same `409` (`DeviceBusyProblem` in `Endpoints/Common`): `type` `urn:teensyrom:problem:device-busy-with-transfer`, a title naming the device, and the extensions `code` (`deviceBusyWithTransfer`), `deviceId` and `activeJobId`. A device leased to an index answers the same `409` with `type` `urn:teensyrom:problem:device-busy-indexing`, `code` `deviceBusyWithIndex` and `deviceId`, and no `activeJobId`; `DeviceBusyProblem` builds either from the `DeviceLease`, so no endpoint picks wording itself. Command endpoints read the lease from the failed result's `ActiveLease`; storage-backed endpoints (directory, file content, favorite, remove favorite, delete file, ban, index) check the lease after a refusal, and `FileLaunchService` reports it as `FileLaunchStatus.DeviceBusy`. The check always runs before the generic failure and before any "incompatible" reading of a launch result, so a refused launch is never a `200`. Create-job answers the same body with the lease conflict's message as `detail`. Index refuses up front, because indexing clears the cache before it reads; index all skips a held device, indexes the rest, and answers `200` with `Busy` rows for the held device's storages. The device listing marks a transferring device with `activeTransferJobId`.
+**Busy with a transfer or an index.** While a transfer job holds a device's lease, every endpoint that would talk to that device answers the same `409` (`DeviceBusyProblem` in `Endpoints/Common`): `type` `urn:teensyrom:problem:device-busy-with-transfer`, a title naming the device, and the extensions `code` (`deviceBusyWithTransfer`), `deviceId` and `activeJobId`. A device leased to an index answers the same `409` with `type` `urn:teensyrom:problem:device-busy-indexing`, `code` `deviceBusyWithIndex` and `deviceId`, and no `activeJobId`; `DeviceBusyProblem` builds either from the `DeviceLease`, so no endpoint picks wording itself. Command endpoints read the lease from the failed result's `ActiveLease`; storage-backed endpoints (directory, file content, favorite, remove favorite, delete file, ban, index) check the lease after a refusal, and `FileLaunchService` reports it as `FileLaunchStatus.DeviceBusy`. The check always runs before the generic failure and before any "incompatible" reading of a launch result, so a refused launch is never a `200`. Create-job answers the same body with the lease conflict's message as `detail`. Index takes the device's lease before it clears the cache, so a held device is refused up front; index all takes the lease of each free device, skips a held one, indexes the rest, and answers `200` with `Busy` rows for the held device's storages. A reset of a device being indexed stops the index first and answers `deviceBusyWithIndex` only when the index did not stop within `IndexRunCoordinator.ResetStopWait` (30 s; see *The Index Lease*). The `409` carries no run id. The device listing marks a transferring device with `activeTransferJobId`.
 
 The API owns device names. `DeviceConnectionManager` keeps each name on the unit's connection record (`ConnectionRecords.json`, never `settings.json`) and stamps it onto `Cart.Name` whenever a device is rebuilt. A unit with no name gets the lowest free `TR-n`; this is backfilled in chip-id order at start and assigned on first sight, and Forget drops the name. Rename is the one device operation outside the occasion queue (see *The Five Discovery Occasions*): it contacts no device and serialises on the manager's names lock and its single whole-file save lock.
 
@@ -375,7 +375,7 @@ public interface ITeensyCommand<T> : IRequest<T>
 
 ### The Pipeline & the Gate
 
-Every command runs `Logging → Exception → TransferLockout → CommunicationPort`:
+Every command runs `Logging → Exception → DeviceLeaseLockout → CommunicationPort`:
 
 #### 1. LoggingBehavior
 - **Purpose**: Logs command start/completion with timing and request/response details
@@ -391,9 +391,9 @@ Every command runs `Logging → Exception → TransferLockout → CommunicationP
   - Generic exceptions → Wrapped error responses
 
 #### 3. DeviceLeaseLockoutBehavior — the lockout
-- **Purpose**: Keep every command off a device a transfer job or an index holds
+- **Purpose**: Keep every command off a device a transfer job or an index holds; the lease and its holder kinds are shared by both (see *The Index Lease* and `FILE_TRANSFER.md`)
 - **Key File**: #file:apps/api/src/TeensyRom.Core.Serial/Commands/Behaviors/DeviceLeaseLockoutBehavior.cs
-- **Operation**: Asks `IDeviceLease` who holds the command's device. Free device, or an `ILeasedCommand` whose `LeaseHolderId` is the holder's own id: the command passes. Anything else is refused at once with a failed result whose `ActiveLease` is the holder (plus `ActiveTransferJobId` when the holder is a transfer). It never waits, never throws and keeps no lock of its own, so a refused command never queues on the port lock behind the transfer. Endpoints turn the marker into the shared `409` (see *Busy with a transfer*)
+- **Operation**: Asks `IDeviceLease` who holds the command's device. Free device, or an `ILeasedCommand` whose `LeaseHolderId` is the holder's own id: the command passes. Anything else is refused at once with a failed result whose `ActiveLease` is the holder (plus `ActiveTransferJobId` when the holder is a transfer). It never waits, never throws and keeps no lock of its own, so a refused command never queues on the port lock behind the transfer. Endpoints turn the marker into the shared `409` (see *Busy with a transfer or an index*)
 
 #### 4. CommunicationPortBehavior — the gate
 - **Purpose**: One command at a time per device, an open port for the exchange, and a reaction to what the exchange actually reports rather than a firmware probe up front
@@ -614,6 +614,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant EP as IndexEndpoint
+    participant RC as IndexRunCoordinator
     participant DM as DeviceConnectionManager
     participant SS as StorageService
     participant M as MediatR
@@ -624,9 +625,17 @@ sequenceDiagram
     EP->>DM: GetConnectedDevice(deviceId)
     DM-->>EP: TeensyRomDevice
     EP->>EP: device.GetStorage(storageType)
-    EP->>SS: Cache(path) / CacheAll()
+    EP->>RC: Begin([deviceId]) takes the lease
 
-    alt A transfer holds the device
+    alt A transfer or another index holds the device
+        RC-->>EP: Refused(holder)
+        EP-->>EP: 409 deviceBusyWithTransfer / deviceBusyWithIndex
+    end
+
+    EP->>RC: Announce(run) for a whole storage
+    EP->>SS: Cache(path, runId, run token) / CacheAll(runId, run token)
+
+    alt Another holder has the device by now
         SS-->>EP: IndexRunResult(Busy)
     end
 
@@ -658,10 +667,11 @@ sequenceDiagram
 
     SS-->>EP: IndexRunResult
     EP->>EP: Set or clear the index record
-    EP-->>EP: 200 (indexed), 502 (Stopped, Failed) or 409 (Busy)
+    EP->>RC: Release(deviceId), Finish(run)
+    EP-->>EP: 200 (indexed) or 502 (Stopped, Failed, Interrupted)
 ```
 
-**Outcomes**: `StorageService.Cache` answers an `IndexRunResult` (`Outcome`, `Skipped`, `Cause`) and never throws for a device failure; only cancellation escapes. `IndexRunOutcomes` is the one place a reader result becomes an outcome and a plain cause:
+**Outcomes**: `StorageService.Cache` answers an `IndexRunResult` (`Outcome`, `Skipped`, `Cause`) and never throws: a device failure is `Failed` and a stop through the run's token is `Interrupted`. `IndexRunOutcomes` is the one place a reader result becomes an outcome and a plain cause:
 
 | Reader result | Outcome | Cause |
 |---|---|---|
@@ -672,12 +682,30 @@ sequenceDiagram
 | link lost | `Failed` | "Lost connection to the device." |
 | timeout, busy, device refusal | `Failed` | a plain sentence for each |
 | a transfer held the device before the clear | `Busy`, cache untouched | "Busy with a transfer" |
+| another index held the device before the clear | `Busy`, cache untouched | "Busy with another index" |
+| the run's token was cancelled in the read or in the save loop, before the cache was written | `Interrupted` | "Stopped because the device was reset." (a reset), else "Indexing was cancelled." (the engine shutting down) |
+| Index All never reached the storage: the device's earlier storage was `Interrupted`, or the device was lost | `NotStarted`, cache and index record untouched | the interruption's cause, or "Lost connection to the device." |
 
-Skipped items are never saved: a listing line the reader could not read was never added, and a refused folder is removed from its parent's `Directories`. Nothing is saved on `Stopped` or `Failed`.
+Skipped items are never saved: a listing line the reader could not read was never added, and a refused folder is removed from its parent's `Directories`. Nothing is saved on `Stopped`, `Failed` or `Interrupted`.
+
+**Save-phase rule**: a stop is honoured while the device is read and in the save loop up to the last check before `cache.WriteToDisk()`. A stop that arrives after that point does not undo the save: the run ends `Indexed` (or `IndexedWithSkips`).
 
 **Endpoints**: both answer the outcome with the skipped items and `logFilePath` (`ILogFileLocator.CurrentLogFilePath`, absolute).
-- `IndexEndpoint`: `200` for `Indexed` / `IndexedWithSkips`; `502` with the same `IndexResponse` body for `Stopped` / `Failed`; `409` (the shared busy problem) for `Busy`, or a `502` `Failed` body when the transfer has already ended.
-- `IndexAllEndpoint`: `200` `IndexAllResponse` whenever devices were available, one `IndexStorageResult` row per available storage in `GetAvailableDevices()` order, SD then USB. A device busy at the start gets `Busy` rows and is not indexed; the others still are. `404` when no devices are available.
+- `IndexEndpoint`: `200` for `Indexed` / `IndexedWithSkips`; `502` with the same `IndexResponse` body for `Stopped` / `Failed` / `Interrupted`; `409` (the shared busy problem, `deviceBusyWithTransfer` or `deviceBusyWithIndex`) when the device's lease is held. `clientRunId` is an optional query parameter of at most 64 characters (`IndexRunLimits.ClientRunIdMaxLength`).
+- `IndexAllEndpoint`: `200` `IndexAllResponse` whenever devices were available, one `IndexStorageResult` row per available storage in `GetAvailableDevices()` order, SD then USB. A device busy at the start (a transfer or another index) gets `Busy` rows and is not indexed; the others still are. A device reset mid-run stops that device only: the storage it was reading is `Interrupted` and the ones it had not reached are `NotStarted`. `400` when `clientRunId` is longer than 64 characters; `404` when no devices are available.
+
+### The Index Lease
+
+Every whole or partial index runs under the device lease, the same `IDeviceLease` a transfer holds, with holder kind `Index` (`DeviceLeaseKind.Index`). `IndexRunCoordinator` (`IIndexRunCoordinator`, `Indexing/`) is the index's counterpart of `TransferJobService`.
+
+- **Begin.** `Begin(deviceIds)` mints a run id (a Guid "N", also the lease holder id) and tries each device's lease; nothing waits. A device held elsewhere comes back in `IndexRunLease.Refused` with its holder: `IndexEndpoint` answers the busy `409` for it, `IndexAllEndpoint` gives its storages `Busy` rows and indexes the rest. The run's commands carry the run id as `LeaseHolderId`, so the lockout lets them through and refuses everything else with `deviceBusyWithIndex`.
+- **Engine-owned token.** A device's `CancellationToken` is linked only to the engine's shutdown (`ApplicationStopping`), never to the HTTP request. An index runs to its end whoever started it: a caller that goes away (Ctrl-C in Trom Terminal, a closed tab) does not stop it. Only a reset of that device or the engine shutting down does.
+- **Per-device release.** `IndexRunLease.Release(deviceId)` frees a device's lease as soon as that device's work ends, not when the whole Index All does (Index All reads every SD in parallel, then every USB). Disposing the `IndexRunLease` releases whatever is still held, so a run that throws frees its devices.
+- **Reset handoff.** When `ResetDeviceEndpoint` finds an index lease it calls `StopForResetAsync`: it marks the device's work `StoppedByReset`, cancels the token, and waits up to `IndexRunCoordinator.ResetStopWait` (30 s; the reader notices a stop within 5 ms mid-listing, but a blocking wait can last 20 s) for that work to end. It then hands the still-held lease to the reset as an `IndexResetHandoff`: its `LeaseHolderId` stamps the `ResetCommand`, and disposing it releases the lease, so nothing else can reach the device between the stop and the reset. The endpoint drains the port's idle text before resetting. If the work does not end in time, a stop is already waiting, or the caller went away, the reset answers `409` `deviceBusyWithIndex` with the detail "The index did not stop in time. Try the reset again." and the index keeps its lease until its work ends. Trom Terminal's `device reset`, the player's stop and a pause of something that cannot be paused (which Trom Terminal turns into a reset) all take this path.
+- **Interrupted and NotStarted.** The storage being read when the stop came ends `Interrupted`; storages of that device it never reached end `NotStarted`. A full index that ends `Stopped`, `Failed` or `Interrupted` has already deleted its cache, so its index record is cleared; `NotStarted` and `Busy` leave the cache and the record alone.
+- **Watch folders.** A watch-folder set for a device being indexed polls the lease every second and starts once it frees, for at most `WatchFolderDelivery.IndexWaitLimit` (15 minutes); a set still waiting then is skipped with the reason `busy indexing`.
+
+**Hub messages and active runs.** Only a whole-storage or Index All run is announced; a partial index (a path) is not. `Announce` adds the run to the coordinator's list and `IndexRunNotifier` pushes `IndexStarted` (`IndexRunDto`: `runId`, `clientRunId`, `scope` `Storage` or `All`, `startedUtc`, `targets` of `deviceId`, `deviceName`, `storageTypes`) to every `IndexHub` client; `Finish` removes it and pushes `IndexFinished` (`IndexFinishedDto`: the same ids and scope, `finishedUtc`, one `IndexStorageResult` per storage, `logFilePath`). Pushes go out in order, so a finish never overtakes its start, and a failed push is logged, never thrown into the run. A run announced and disposed without `Finish` is finished by its disposal with every storage `Failed` ("Indexing failed. See the log for details."). `IndexHub.GetActiveRuns()` and `GET /api/files/index/active` answer the announced runs that have not finished, in start order. `clientRunId` is echoed in both messages so a page can tell its own run from another client's. The web's `IndexStatusTracker` shows every announced run, whoever started it: it asks `GetActiveRuns` after each hub connect and reconnect and, while it is only watching a run, every 30 s (`OBSERVED_RUN_RECHECK_MS`) in case a finish was lost, and a lost connection drops the runs it was watching.
 
 ---
 
@@ -718,7 +746,7 @@ Skipped items are never saved: a listing line the reader could not read was neve
 - Progress reported via device logs (pushed to frontend via SignalR)
 - Cache persisted to disk after completion
 - An item the device refuses (Error 5 or 6 on a sub-folder) or lists unreadably is skipped and reported, and the rest is still indexed (`IndexedWithSkips`); ten skips (`IndexLimits.SkipLimit`) stop the run (`Stopped`)
-- Every storage run ends in one `IndexOutcome`: `Indexed`, `IndexedWithSkips`, `Stopped`, `Failed` or `Busy`
+- Every storage run ends in one `IndexOutcome`: `Indexed`, `IndexedWithSkips`, `Stopped`, `Failed`, `Busy`, `Interrupted` or `NotStarted`
 
 **Incremental Indexing** (`IndexEndpoint` with a path):
 - Index single directory path (non-recursive or recursive)
@@ -734,9 +762,9 @@ Skipped items are never saved: a listing line the reader could not read was neve
 
 The per-storage index record is `IndexingStatus.SdLastIndexed` / `UsbLastIndexed`:
 - **Set**: only by a whole-storage index that saved an index (`Indexed` or `IndexedWithSkips`; no path, or `/`), from `IndexEndpoint` and `IndexAllEndpoint`. A partial index never sets it.
-- **Cleared**: by `IndexRecordReconciler`, at device build when the storage's cache file is missing, and after a full re-index that is `Stopped` or `Failed` having started on a free device.
-  - The decision uses the lease state when that storage's index began, so a transfer that takes the device mid-run still clears it.
-  - A `Busy` outcome (the device was held by a transfer before the cache was cleared) clears nothing.
+- **Cleared**: by `IndexRecordReconciler`, at device build when the storage's cache file is missing, and after a full re-index that is `Stopped`, `Failed` or `Interrupted`.
+  - The run holds the device's lease from before it clears the cache, so a full re-index that began has always deleted its cache and no lease check decides this.
+  - A `Busy` outcome (the lease was held by a transfer or another index) and a `NotStarted` outcome clear nothing.
 - **Reported**: `indexExists` is reported from the record. An offline device reports `indexExists: false` when its cache file is missing, though the record is not cleared.
 - **Pushed**: every change is pushed on `/api/indexHub` (see *Index status streaming* under Observability).
 
@@ -872,8 +900,8 @@ TeensyRom.Api
 2. **ProblemDetails**: ASP.NET Core middleware maps unhandled exceptions to RFC 7807 responses
 3. **Endpoint Validation**: RadEndpoints validates request models, returns 400 on failures
 4. **Device Recovery**: The gate (`CommunicationPortBehavior`) hands any transport drop to `DeviceRecovery`, which reacquires the device in place and updates its `DeviceConnectionRecord` (see *Connectivity Ring*)
-5. **Transfer lockout**: a device busy with a transfer is refused by `DeviceLeaseLockoutBehavior` (an index holder gets `deviceBusyWithIndex`) and every device endpoint answers it with the one shared `409` (`code` `deviceBusyWithTransfer`); never a `502`/`500`, never a bare string body
-6. **Index outcomes**: `StorageService.Cache` turns every device failure into an `IndexRunResult` (see *Storage Indexing Flow*), so the index endpoints never see an exception for one. `IndexEndpoint` answers `Stopped` / `Failed` with a typed `502` body (`outcome`, `cause`, `skipped`, `logFilePath`); `IndexAllEndpoint` answers `200` with an outcome for each storage. A `500` there means an unexpected crash
+5. **Device lease lockout**: a device held by a transfer or an index is refused by `DeviceLeaseLockoutBehavior`, and every device endpoint answers it with the one shared `409` (`code` `deviceBusyWithTransfer` or `deviceBusyWithIndex`); never a `502`/`500`, never a bare string body
+6. **Index outcomes**: `StorageService.Cache` turns every device failure into an `IndexRunResult` (see *Storage Indexing Flow*), so the index endpoints never see an exception for one. `IndexEndpoint` answers `Stopped` / `Failed` / `Interrupted` with a typed `502` body (`outcome`, `cause`, `skipped`, `logFilePath`); `IndexAllEndpoint` answers `200` with an outcome for each storage. A `500` there means an unexpected crash
 
 **Error Logging**:
 - `ExceptionBehavior` writes every caught exception to `ILoggingService`, tagged with the request's device id (the generic catch includes the exception type and stack trace)
@@ -906,8 +934,10 @@ TeensyRom.Api
 
 **Index status streaming**:
 - **IndexStatusNotifier**: Diffs `IDeviceSettingsProvider.KnownDevices` and pushes each change as `IndexStatusChanged { deviceId, storageType, indexed }` to SignalR `IndexHub` (`/api/indexHub`)
-- Broadcast-only: the hub has no client methods; the UI's `IndexHubService` and `IndexStatusTracker` are the client side
+- **IndexRunNotifier**: pushes `IndexStarted` and `IndexFinished` for each announced run (see *The Index Lease*); `IndexHub.GetActiveRuns()` is the hub's one client-callable method
+- Everything is broadcast to all clients, with no groups; the UI's `IndexHubService` and `IndexStatusTracker` are the client side
 - Device state is not pushed
+- **Index run log lines** (`Internal` or warning, tagged with the device): `Index run {id} started and holds the device's lease.`, `Index run {id} was refused: the device's lease is held by {kind} '{holder}'.`, `Stopping index run {id} so the device can be reset.`, `Index run {id} released the device's lease.`, `Index run {id} did not stop within {n} s, or the reset gave up waiting; it keeps the lease until its work ends.`, `Index run {id} ended without reporting how; reporting it Failed.`
 
 **Performance Metrics**:
 - Command execution times logged by `LoggingBehavior`
@@ -943,7 +973,7 @@ TeensyRom.Api
 ### Frontend Γåö Backend
 
 **HTTP Endpoints**: RESTful API for CRUD operations, endpoint-to-store data flow  
-**SignalR Hubs**: Persistent WebSocket connections for real-time logs, transfer jobs, and index status  
+**SignalR Hubs**: Persistent WebSocket connections for real-time logs, transfer jobs, index status, and index runs  
 **OpenAPI Contract**: Generated TypeScript client ensures type safety across boundary  
 
 ### Backend Γåö Hardware
@@ -968,7 +998,7 @@ TeensyRom.Api
 - **CQRS with MediatR**: Commands/queries flow through pipelines with behaviors
 - **Connectivity Ring**: `DeviceConnectionRecord` + the gate (`CommunicationPortBehavior`) + `DeviceRecovery` track and reacquire devices without a state-machine object
 - **Multi-Device Support**: Connection manager orchestrates multiple TeensyROMs concurrently
-- **Real-Time Streaming**: SignalR hubs push logs, transfer jobs, and index status to frontend
+- **Real-Time Streaming**: SignalR hubs push logs, transfer jobs, index status, and index runs to frontend
 
 
 ### Future Enhancements

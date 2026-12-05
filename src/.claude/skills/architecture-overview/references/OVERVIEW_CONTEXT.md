@@ -170,7 +170,7 @@ All domain contracts are located in the shared `contracts/` folder for universal
 ### ✅ Completed Features
 
 - **Device Management**: Full discovery, connection, disconnection, and real-time status monitoring
-- **SignalR Integration**: Real-time device logs and index status with proper connection management
+- **SignalR Integration**: Real-time device logs, index status and index runs with proper connection management. The index hub pushes `IndexStatusChanged`, `IndexStarted` and `IndexFinished`; `IndexStatusTracker` applies the status to `DeviceStore` and shows every announced whole-storage or Index All run, whoever started it (the page's own runs are told apart by the `clientRunId` it sent). After each connect and reconnect it asks the hub's `GetActiveRuns`, and while it only watches a run it asks again every 30 s (`OBSERVED_RUN_RECHECK_MS`); a lost connection drops the watched runs. A busy-indexing `409` (`deviceBusyWithIndex`) is a `DeviceBusyError` with reason `index` and shows a warning, with no dialog.
 - **OpenAPI Client**: Complete TypeScript client generation with post-processing pipeline
 - **Application Shell**: Navigation, layout, header with integrated device state and busy dialogs
 - **Clean Architecture**: Proper separation of concerns with dependency inversion
@@ -233,8 +233,9 @@ libs/
 │       │       ├── connect-device.ts           # [file] Device connection use case
 │       │       ├── disconnect-device.ts        # [file] Device disconnection use case
 │       │       ├── find-devices.ts             # [file] Device discovery use case
-│       │       ├── index-all-storage.ts        # [file] Bulk storage indexing use case; holds the run (indexRun) until dismissed
-│       │       ├── index-storage.ts            # [file] Storage indexing use case; holds the run (indexRun) until dismissed
+│       │       ├── index-all-storage.ts        # [file] Bulk storage indexing use case; queues its run (indexRun) until dismissed
+│       │       ├── index-storage.ts            # [file] Storage indexing use case; queues its run (indexRun) until dismissed
+│       │       ├── observe-index-runs.ts       # [file] Queues runs the index hub announces from elsewhere and finishes them from IndexFinished
 │       │       ├── ping-devices.ts             # [file] Device connectivity checking
 │       │       ├── reset-all-devices.ts        # [file] Bulk device reset use case
 │       │       └── index.ts                    # [file] Use case method exports
@@ -265,7 +266,7 @@ libs/
 │       │   ├── device.service.ts               # [file] DeviceService implementing IDeviceService
 │       │   ├── device.mapper.ts                # [file] API DTO ↔ Domain model mapping
 │       │   ├── device-logs.service.ts          # [file] SignalR device logs service
-│       │   ├── index-hub.service.ts            # [file] SignalR index status service
+│       │   ├── index-hub.service.ts            # [file] SignalR index hub service: IndexStatusChanged, IndexStarted, IndexFinished and GetActiveRuns
 │       │   ├── providers.ts                    # [file] DI providers for device services
 │       │   └── *.spec.ts                       # [files] Infrastructure service tests
 │       └── storage/                            # [folder] Storage infrastructure services

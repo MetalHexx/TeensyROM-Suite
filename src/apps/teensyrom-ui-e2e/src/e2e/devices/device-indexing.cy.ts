@@ -40,6 +40,7 @@ import {
 } from '../../support/interceptors/indexStorage.interceptors';
 import {
   deviceBusyReply,
+  deviceBusyWithIndexReply,
   indexAllReply,
 } from '../../support/interceptors/indexAllStorage.interceptors';
 import {
@@ -218,6 +219,29 @@ describe('Device Storage Indexing - Single Device', () => {
       verifyAlertVisible();
       verifyAlertSeverity(ALERT_SEVERITY.WARNING);
       verifyAlertMessage('Device is busy with a transfer.');
+      verifyIndexingDialogClosed(1000);
+    });
+
+    it('Should warn and open no indexing dialog when the device is busy indexing', () => {
+      interceptFindDevices({ fixture: deviceWithAvailableStorage });
+      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
+      setupIndexingScenario(deviceWithAvailableStorage, {
+        delay: 200,
+        storageReply: deviceBusyWithIndexReply(deviceId, 'TR-LEFT'),
+      });
+      navigateToDeviceView();
+      waitForFindDevices();
+
+      clickStorageIndexButton('usb');
+      // Still inside the 200 ms the refusal takes: a dialog opened for the run would already show
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- proves no dialog opens inside the 200 ms the stubbed refusal takes
+      cy.wait(100);
+      verifyIndexingDialogClosed(100);
+      waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
+
+      verifyAlertVisible();
+      verifyAlertSeverity(ALERT_SEVERITY.WARNING);
+      verifyAlertMessage('TR-LEFT is busy indexing.');
       verifyIndexingDialogClosed(1000);
     });
 

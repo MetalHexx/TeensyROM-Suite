@@ -14,11 +14,12 @@ import type { EndpointDefinition } from './primitives/interceptor-primitives';
 /**
  * Host-agnostic and `/api`-prefixed: the generated client always calls `/api/files/index/all`, while
  * the host differs between dev mode (an absolute origin) and production (same origin). See
- * `getDirectory.interceptors.ts` for why a literal origin never matches.
+ * `getDirectory.interceptors.ts` for why a literal origin never matches. The trailing `*` matches the
+ * `?clientRunId=...` every index request carries.
  */
 export const INDEX_ALL_STORAGE_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,
-  pattern: '/api/files/index/all',
+  pattern: '/api/files/index/all*',
   alias: 'indexAllStorage',
 } as const;
 
@@ -41,6 +42,24 @@ export function deviceBusyReply(deviceId: string): IndexReply {
       status: 409,
       deviceId,
       activeJobId: 'transfer-job-1',
+    },
+  };
+}
+
+/** The engine's 409 refusal for a device that is busy indexing. */
+export function deviceBusyWithIndexReply(
+  deviceId: string,
+  deviceName = 'TR-LEFT',
+  indexRunId = 'index-run-1'
+): IndexReply {
+  return {
+    statusCode: 409,
+    body: {
+      code: 'deviceBusyWithIndex',
+      title: `${deviceName} is busy indexing.`,
+      status: 409,
+      deviceId,
+      indexRunId,
     },
   };
 }
