@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { DeviceStore, IndexRun, IndexRunTarget } from '@teensyrom-nx/application';
+import { DeviceStore, IndexRun, IndexRunPart, IndexRunTarget } from '@teensyrom-nx/application';
 import {
   IndexOutcome,
   IndexReport,
@@ -83,14 +83,36 @@ const row = (
   skipped,
 });
 
-const running = (scope: IndexRun['scope'], targets: IndexRunTarget[]): IndexRun => ({
+const part = (
+  scope: IndexRun['scope'],
+  targets: IndexRunTarget[],
+  startedAt: number,
+  report: IndexReport | null
+): IndexRunPart => ({
+  runId: null,
+  clientRunId: null,
+  local: false,
+  status: report ? 'done' : 'watched',
+  keptFinish: null,
   scope,
   targets,
-  startingPath: null,
-  startedAt: Date.now() - RUNNING_FOR_MS,
-  finishedAt: null,
-  report: null,
+  startedAt,
+  report,
+  finishedOrder: report ? 1 : null,
 });
+
+const running = (scope: IndexRun['scope'], targets: IndexRunTarget[]): IndexRun => {
+  const startedAt = Date.now() - RUNNING_FOR_MS;
+  return {
+    scope,
+    targets,
+    startingPath: null,
+    startedAt,
+    finishedAt: null,
+    report: null,
+    parts: [part(scope, targets, startedAt, null)],
+  };
+};
 
 const finished = (
   scope: IndexRun['scope'],
@@ -98,14 +120,52 @@ const finished = (
   storages: StorageIndexOutcome[]
 ): IndexRun => {
   const finishedAt = Date.now();
+  const startedAt = finishedAt - FINISHED_AFTER_MS;
   const report: IndexReport = { storages, logFilePath: LOG_FILE_PATH };
   return {
     scope,
     targets,
     startingPath: null,
-    startedAt: finishedAt - FINISHED_AFTER_MS,
+    startedAt,
     finishedAt,
     report,
+    parts: [part(scope, targets, startedAt, report)],
+  };
+};
+
+/** Whole-storage runs on two devices that share one dialog: one part per device. */
+const JOINED_TARGETS = [target(LEFT, SD), target(RIGHT, SD)];
+
+const joinedRunning = (): IndexRun => {
+  const startedAt = Date.now() - RUNNING_FOR_MS;
+  return {
+    scope: 'all',
+    targets: JOINED_TARGETS,
+    startingPath: null,
+    startedAt,
+    finishedAt: null,
+    report: null,
+    parts: JOINED_TARGETS.map((joined) => part('storage', [joined], startedAt, null)),
+  };
+};
+
+const joinedFinished = (storages: StorageIndexOutcome[]): IndexRun => {
+  const finishedAt = Date.now();
+  const startedAt = finishedAt - FINISHED_AFTER_MS;
+  const report: IndexReport = { storages, logFilePath: LOG_FILE_PATH };
+  return {
+    scope: 'all',
+    targets: JOINED_TARGETS,
+    startingPath: null,
+    startedAt,
+    finishedAt,
+    report,
+    parts: JOINED_TARGETS.map((joined) =>
+      part('storage', [joined], startedAt, {
+        storages: storages.filter((r) => r.deviceId === joined.deviceId),
+        logFilePath: LOG_FILE_PATH,
+      })
+    ),
   };
 };
 
@@ -119,6 +179,7 @@ interface IndexFixture {
 const FIXTURES: IndexFixture[] = [
   { label: 'running', build: () => running('storage', [target(LEFT, SD)]) },
   { label: 'running — Index All', build: () => running('all', ALL_TARGETS) },
+  { label: 'running — two devices joined', build: joinedRunning },
   {
     label: 'complete',
     build: () =>
@@ -208,6 +269,14 @@ const FIXTURES: IndexFixture[] = [
           row(RIGHT, SD, IndexOutcome.Busy),
         ]
       ),
+  },
+  {
+    label: 'result — two devices joined, one busy',
+    build: () =>
+      joinedFinished([
+        row(LEFT, SD, IndexOutcome.Indexed),
+        row(RIGHT, SD, IndexOutcome.Busy, [], 'Busy with another index.'),
+      ]),
   },
   {
     label: 'running — Index All, five devices wrapping',

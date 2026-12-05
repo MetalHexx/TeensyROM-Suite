@@ -345,6 +345,41 @@ describe('LayoutComponent', () => {
       expect(dialogRef.close).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the one dialog open while the next queued run takes over, and closes it after the last', async () => {
+      const dialogRef = { close: vi.fn() };
+      mockDialog.open.mockReturnValue(dialogRef);
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+      waitOutOpenDelay();
+      await finishRun();
+      deviceStore.observeIndexRunStarted({
+        runId: 'run-2',
+        clientRunId: null,
+        scope: 'Storage',
+        startedAt: Date.now(),
+        targets: [{ deviceId: 'device-2', deviceName: 'TR-2', storageTypes: [StorageType.Sd] }],
+      });
+
+      deviceStore.dismissIndexRun();
+      fixture.detectChanges();
+      waitOutOpenDelay();
+
+      expect(deviceStore.indexRun()).toMatchObject({ report: null });
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(indexingDialogCalls().length).toBe(1);
+
+      deviceStore.observeIndexRunFinished({
+        runId: 'run-2',
+        clientRunId: null,
+        scope: 'Storage',
+        report: { storages: [], logFilePath: null },
+      });
+      deviceStore.dismissIndexRun();
+      fixture.detectChanges();
+
+      expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
     it('opens a fresh dialog for the next run after one was dismissed', async () => {
       void deviceStore.indexStorage('device-1', StorageType.Sd);
       fixture.detectChanges();

@@ -65,7 +65,11 @@ describe('ColorThemeStore', () => {
     getDeviceColors: ReturnType<typeof vi.fn>;
     applyDeviceColors: ReturnType<typeof vi.fn>;
   };
-  let alerts: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let alerts: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+  };
   let store: InstanceType<typeof ColorThemeStore>;
 
   const records = (map: Record<string, DeviceColorRecord | Error>) =>
@@ -85,7 +89,7 @@ describe('ColorThemeStore', () => {
       getDeviceColors: vi.fn(),
       applyDeviceColors: vi.fn(),
     };
-    alerts = { success: vi.fn(), error: vi.fn() };
+    alerts = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -369,12 +373,12 @@ describe('ColorThemeStore', () => {
       await store.initialize();
     });
 
-    it('applies to each device in parallel, stores records for successes and alerts per device', async () => {
+    it('applies to each device in parallel, stores records for successes and warns with the engine title for a busy one', async () => {
       const applied = record('d1', 2, 'custom-1');
       service.applyDeviceColors.mockImplementation((id: string) =>
         id === 'd1'
           ? of(applied)
-          : throwError(() => new ColorThemeApplyError(id, 'busy', 'Device is busy.'))
+          : throwError(() => new ColorThemeApplyError(id, 'busy', 'd2 is busy indexing.'))
       );
       store.setApplyTarget(APPLY_TO_ALL_DEVICES);
       const before = store.records()['d2'];
@@ -388,10 +392,9 @@ describe('ColorThemeStore', () => {
       expect(store.records()['d2']).toBe(before);
       expect(alerts.success).toHaveBeenCalledTimes(1);
       expect(alerts.success).toHaveBeenCalledWith('“Mine” was applied to Alpha.');
-      expect(alerts.error).toHaveBeenCalledTimes(1);
-      expect(alerts.error).toHaveBeenCalledWith(
-        'Applying “Mine” to d2 failed because the device is busy with a transfer.'
-      );
+      expect(alerts.error).not.toHaveBeenCalled();
+      expect(alerts.warning).toHaveBeenCalledTimes(1);
+      expect(alerts.warning).toHaveBeenCalledWith('d2 is busy indexing.');
       expect(store.isApplying()).toBe(false);
     });
 

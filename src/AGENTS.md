@@ -52,7 +52,7 @@ Notes:
 - `/api/logHub` — `Subscribe`/`Unsubscribe`; lines arrive as `LogProduced`.
 - `/api/audioHub` — `StreamAudio` streams Opus frames; `StartCapture`/`StopCapture`/`GetDevices`/`IsStreaming` control capture.
 - `/api/transferHub` — `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`; snapshots arrive as `JobSnapshot`.
-- `/api/indexHub` — broadcast-only. `IndexStatusChanged { deviceId, storageType, indexed }` fires when a storage's last-fully-indexed time is set, changed or cleared. Client: `IndexHubService`, `IndexStatusTracker`.
+- `/api/indexHub` — broadcast-only. `IndexStatusChanged { deviceId, storageType, indexed }` fires when a storage's last-fully-indexed time is set, changed or cleared. `IndexStarted` / `IndexFinished` announce every whole-storage and Index All run; `GetActiveRuns` (and `GET /api/files/index/active`) lists the runs in flight. `IndexRequest` / `IndexAllRequest` take an optional `clientRunId` (up to 64 characters) that is echoed back so a page can tell its own run from another client's. Client: `IndexHubService`, `IndexStatusTracker`; `DeviceStore` keeps the queue of index dialog groups.
 - Infrastructure services own hub lifecycle and reconnection.
 
 ## Frontend (Angular/Nx)
@@ -122,7 +122,7 @@ Style:
 - CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
 - Toolchain: the .NET 10 SDK (root `global.json` pins 10.0.100; no previews) **and** the ASP.NET Core 9 runtime, which the `net9.0` projects need to run and test. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
 - OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
-- Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/dj-poc`.
+- Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/index-states` opens the real indexing dialog in every state (source `libs/app/shell/src/lib/dev-index-fixtures/`); `/dev/dj-poc`.
 - CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.
 
 ## Workflow

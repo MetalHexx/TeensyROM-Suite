@@ -234,7 +234,12 @@ describe('DeviceStore - index runs', () => {
 
       expect(await store.indexStorage('device-1', StorageType.Sd, '/games/')).toBe(true);
 
-      expect(mockStorageService.index).toHaveBeenCalledWith('device-1', StorageType.Sd, '/games/');
+      expect(mockStorageService.index).toHaveBeenCalledWith(
+        'device-1',
+        StorageType.Sd,
+        '/games/',
+        expect.any(String)
+      );
       expect(store.indexRun()?.startingPath).toBe('/games/');
       expect(sdIndexed('device-1')).toBe(false);
     });

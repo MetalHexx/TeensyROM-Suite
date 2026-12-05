@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { IndexRun } from '@teensyrom-nx/application';
+import { IndexRun, IndexRunPart, IndexRunTarget } from '@teensyrom-nx/application';
 import {
   IndexOutcome,
   IndexSkipKind,
@@ -43,6 +43,19 @@ const target = (deviceId: string, ...storageTypes: StorageType[]) => ({
   storageTypes,
 });
 
+const part = (scope: IndexRun['scope'], targets: IndexRunTarget[]): IndexRunPart => ({
+  runId: null,
+  clientRunId: null,
+  local: false,
+  status: 'watched',
+  keptFinish: null,
+  scope,
+  targets,
+  startedAt: STARTED,
+  report: null,
+  finishedOrder: null,
+});
+
 const single = (storages?: StorageIndexOutcome[]): IndexRun => ({
   scope: 'storage',
   targets: [target('left', SD)],
@@ -50,6 +63,7 @@ const single = (storages?: StorageIndexOutcome[]): IndexRun => ({
   startedAt: STARTED,
   finishedAt: storages ? STARTED + 267_000 : null,
   report: storages ? { storages, logFilePath: LOG } : null,
+  parts: [part('storage', [target('left', SD)])],
 });
 
 const all = (storages?: StorageIndexOutcome[]): IndexRun => ({
@@ -59,6 +73,14 @@ const all = (storages?: StorageIndexOutcome[]): IndexRun => ({
   startedAt: STARTED,
   finishedAt: storages ? STARTED + 267_000 : null,
   report: storages ? { storages, logFilePath: LOG } : null,
+  parts: [part('all', [target('left', SD, USB), target('right', SD)])],
+});
+
+/** Whole-storage runs on two devices that joined one dialog. */
+const joined = (storages?: StorageIndexOutcome[]): IndexRun => ({
+  ...all(storages),
+  targets: [target('left', SD), target('right', SD)],
+  parts: [part('storage', [target('left', SD)]), part('storage', [target('right', SD)])],
 });
 
 const NOW = STARTED + 42_000;
@@ -139,6 +161,18 @@ describe('buildIndexingDialogVm', () => {
       expect(vm.announcement).toBe('Indexing stopped. 10 items skipped.');
     });
 
+    it('interrupted: the Failed layout, with the cause as the banner', () => {
+      const vm = buildIndexingDialogVm(
+        single([row('left', SD, IndexOutcome.Interrupted, [], 'Stopped because the device was reset.')]),
+        NOW
+      );
+
+      expect(vm.title).toBe('Indexing Failed');
+      expect(vm.banner).toMatchObject({ tone: 'error', text: 'Stopped because the device was reset.' });
+      expect(vm).toMatchObject({ showHint: false, logFilePath: LOG, showClose: true, skipped: [] });
+      expect(vm.announcement).toBe('Indexing failed. Stopped because the device was reset.');
+    });
+
     it('failed: the cause as the banner, Logs, no skipped list or hint', () => {
       const vm = buildIndexingDialogVm(
         single([row('left', SD, IndexOutcome.Failed, [], 'Lost connection to the device.')]),
@@ -167,6 +201,10 @@ describe('buildIndexingDialogVm', () => {
         { deviceName: 'LEFT', storagesLabel: 'SD · USB' },
         { deviceName: 'RIGHT', storagesLabel: 'SD' },
       ]);
+    });
+
+    it('running: a lone Index All run is "All Storage"', () => {
+      expect(buildIndexingDialogVm(all(), NOW).title).toBe('Indexing All Storage');
     });
 
     it('clean: tiles, banner and complete bar, no Close, no Logs', () => {
@@ -248,6 +286,37 @@ describe('buildIndexingDialogVm', () => {
       expect(vm).toMatchObject({ showHint: false, logFilePath: LOG, showClose: true });
     });
 
+    it('a busy storage shows its own cause, and an interrupted or never-started one its cause too', () => {
+      const vm = buildIndexingDialogVm(
+        all([
+          row('left', SD, IndexOutcome.Busy, [], 'Busy with another index.'),
+          row('left', USB, IndexOutcome.Interrupted, [], 'Stopped because the device was reset.'),
+          row('right', SD, IndexOutcome.NotStarted, [], 'Device was lost.'),
+        ]),
+        NOW
+      );
+
+      expect(vm.groups.flatMap((g) => g.storages.map((s) => s.outcomeLabel))).toEqual([
+        'Not indexed · Busy with another index',
+        'Not indexed · Stopped because the device was reset',
+        'Not indexed · Device was lost',
+      ]);
+    });
+
+    it('counts interrupted and never-started storages as not indexed', () => {
+      const vm = buildIndexingDialogVm(
+        all([
+          row('left', SD, IndexOutcome.Indexed),
+          row('left', USB, IndexOutcome.Interrupted, [], 'Stopped because the device was reset.'),
+          row('right', SD, IndexOutcome.NotStarted, [], 'Device was lost.'),
+        ]),
+        NOW
+      );
+
+      expect(vm.title).toBe('Indexing Incomplete');
+      expect(vm.banner?.text).toBe('1 of 3 storage indexed');
+    });
+
     it('nothing indexed: failed title and announcement, error banner', () => {
       const vm = buildIndexingDialogVm(
         all([
@@ -268,6 +337,34 @@ describe('buildIndexingDialogVm', () => {
       run.targets = ['a', 'b', 'c', 'd', 'e'].map((id) => target(id, SD, USB));
 
       expect(buildIndexingDialogVm(run, NOW).tiles).toHaveLength(5);
+    });
+  });
+
+  describe('runs that joined one dialog', () => {
+    it('running: tiles for each device under "Indexing Storage", not "All Storage"', () => {
+      const vm = buildIndexingDialogVm(joined(), NOW);
+
+      expect(vm).toMatchObject({ title: 'Indexing Storage', subtitle: null, progress: 'indeterminate' });
+      expect(vm.tiles).toEqual([
+        { deviceName: 'LEFT', storagesLabel: 'SD' },
+        { deviceName: 'RIGHT', storagesLabel: 'SD' },
+      ]);
+    });
+
+    it('result: a busy row says why it was not indexed, and the others stand', () => {
+      const vm = buildIndexingDialogVm(
+        joined([
+          row('left', SD, IndexOutcome.Indexed),
+          row('right', SD, IndexOutcome.Busy, [], 'Busy with another index.'),
+        ]),
+        NOW
+      );
+
+      expect(vm.title).toBe('Indexing Incomplete');
+      expect(vm.groups.map((g) => [g.deviceName, g.storages[0].outcomeLabel])).toEqual([
+        ['LEFT', 'Indexed'],
+        ['RIGHT', 'Not indexed · Busy with another index'],
+      ]);
     });
   });
 

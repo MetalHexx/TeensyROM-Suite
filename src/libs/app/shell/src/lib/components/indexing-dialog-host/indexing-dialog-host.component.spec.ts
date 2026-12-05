@@ -12,18 +12,37 @@ import {
   INDEXING_DIALOG_AUTO_CLOSE_MS,
 } from './indexing-dialog-host.component';
 
-const running = (): IndexRun => ({
-  scope: 'storage',
-  targets: [{ deviceId: 'd', deviceName: 'TR', storageTypes: [StorageType.Sd] }],
-  startingPath: null,
-  startedAt: Date.now(),
-  finishedAt: null,
-  report: null,
-});
+const running = (): IndexRun => {
+  const targets = [{ deviceId: 'd', deviceName: 'TR', storageTypes: [StorageType.Sd] }];
+  const startedAt = Date.now();
+  return {
+    scope: 'storage',
+    targets,
+    startingPath: null,
+    startedAt,
+    finishedAt: null,
+    report: null,
+    parts: [
+      {
+        runId: null,
+        clientRunId: null,
+        local: false,
+        status: 'watched',
+        keptFinish: null,
+        scope: 'storage',
+        targets,
+        startedAt,
+        report: null,
+        finishedOrder: null,
+      },
+    ],
+  };
+};
 
 const finished = (outcome: IndexOutcome, skipped = 0): IndexRun => ({
   ...running(),
   finishedAt: Date.now(),
+  parts: [],
   report: {
     logFilePath: null,
     storages: [
@@ -108,6 +127,35 @@ describe('IndexingDialogHostComponent', () => {
 
     vi.advanceTimersByTime(1);
     expect(dismissIndexRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the auto-close timer when a clean result is followed by another', () => {
+    indexRun.set(finished(IndexOutcome.Indexed));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(INDEXING_DIALOG_AUTO_CLOSE_MS - 500);
+
+    indexRun.set(finished(IndexOutcome.Indexed));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(INDEXING_DIALOG_AUTO_CLOSE_MS - 1);
+    expect(dismissIndexRun).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(dismissIndexRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the next queued run in the same dialog and ticks its elapsed readout from its own start', () => {
+    indexRun.set(finished(IndexOutcome.Failed));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(10_000);
+
+    indexRun.set(running());
+    fixture.detectChanges();
+
+    expect(announcement()).toBe('Indexing started.');
+    expect(fixture.componentInstance.vm()?.elapsedLabel).toBe('0:00 elapsed');
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.vm()?.elapsedLabel).toBe('0:02 elapsed');
   });
 
   it.each([

@@ -25,16 +25,23 @@ export interface IStorageService {
    * @param deviceId - The unique identifier of the device
    * @param storageType - The type of storage (USB, SD, etc.)
    * @param startingPath - Optional starting path for indexing
+   * @param clientRunId - Optional id the caller gives the run, so the hub's announcement of it can be recognised
    * @returns Observable of a one-row report. A stopped or failed index is a report, not an error;
-   *   a device busy with a transfer fails with `DeviceBusyError`.
+   *   a device busy with a transfer or an index fails with `DeviceBusyError`.
    */
-  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<IndexReport>;
+  index(
+    deviceId: string,
+    storageType: StorageType,
+    startingPath?: string,
+    clientRunId?: string
+  ): Observable<IndexReport>;
 
   /**
    * Index all storage on all devices.
+   * @param clientRunId - Optional id the caller gives the run, so the hub's announcement of it can be recognised
    * @returns Observable of a report with a row per storage indexed
    */
-  indexAll(): Observable<IndexReport>;
+  indexAll(clientRunId?: string): Observable<IndexReport>;
 
   /**
    * Searches for files across ALL available storage devices (SD and USB) based on search text and filter criteria.

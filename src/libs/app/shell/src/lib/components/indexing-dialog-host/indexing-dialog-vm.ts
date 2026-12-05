@@ -21,6 +21,14 @@ const QUIET_TEXT = 'This can take a few minutes. Do not touch your commodore dev
 const BUSY_CAUSE = 'Busy with a transfer';
 const FALLBACK_CAUSE = 'Indexing failed';
 
+/** What a row says when the engine gave it no cause of its own. */
+const FALLBACK_CAUSES: Partial<Record<IndexOutcome, string>> = {
+  [IndexOutcome.Busy]: BUSY_CAUSE,
+  [IndexOutcome.Interrupted]: 'Indexing was interrupted',
+  [IndexOutcome.NotStarted]: 'Indexing did not start',
+};
+const fallbackCauseOf = (row: StorageIndexOutcome): string => FALLBACK_CAUSES[row.outcome] ?? FALLBACK_CAUSE;
+
 const SUCCESS_BANNER = (text: string): IndexingDialogBanner => ({
   tone: 'neutral',
   icon: 'check_circle',
@@ -75,11 +83,14 @@ export function buildIndexingDialogVm(run: IndexRun, now: number): IndexingDialo
   return run.scope === 'all' ? buildAllVm(run, now) : buildStorageVm(run, now);
 }
 
+/** Only a lone Index All run is "All Storage"; whole-storage runs that joined the dialog are just "Storage". */
+const isIndexAllRun = (run: IndexRun): boolean => run.parts.length === 1 && run.parts[0].scope === 'all';
+
 function runningVm(run: IndexRun, now: number): IndexingDialogVm {
   const all = run.scope === 'all';
   return {
     ...EMPTY_VM,
-    title: all ? 'Indexing All Storage' : 'Indexing Storage',
+    title: isIndexAllRun(run) ? 'Indexing All Storage' : 'Indexing Storage',
     subtitle: all ? null : storageSubtitle(run),
     tiles: all
       ? run.targets.map((target) => ({
@@ -150,7 +161,7 @@ function buildStorageVm(run: IndexRun, now: number): IndexingDialogVm {
         announcement: `Indexing stopped. ${count(skippedCount, 'item')} skipped.`,
       };
     default: {
-      const cause = row?.cause ?? (row?.outcome === IndexOutcome.Busy ? `${BUSY_CAUSE}.` : `${FALLBACK_CAUSE}.`);
+      const cause = row?.cause ?? `${row ? fallbackCauseOf(row) : FALLBACK_CAUSE}.`;
       return {
         ...result,
         title: 'Indexing Failed',
@@ -188,16 +199,17 @@ function storageRow(row: StorageIndexOutcome): IndexingDialogStorageRow {
         iconColor: 'error',
       };
     case IndexOutcome.Busy:
+    case IndexOutcome.NotStarted:
       return {
         ...base,
-        outcomeLabel: `Not indexed · ${BUSY_CAUSE}`,
+        outcomeLabel: `Not indexed · ${stripTrailingPeriod(row.cause ?? fallbackCauseOf(row))}`,
         icon: 'warning',
         iconColor: 'error',
       };
     default:
       return {
         ...base,
-        outcomeLabel: `Not indexed · ${stripTrailingPeriod(row.cause ?? FALLBACK_CAUSE)}`,
+        outcomeLabel: `Not indexed · ${stripTrailingPeriod(row.cause ?? fallbackCauseOf(row))}`,
         icon: 'cancel',
         iconColor: 'error',
       };
