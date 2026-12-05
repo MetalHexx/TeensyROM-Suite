@@ -96,6 +96,20 @@ export const STORAGE_INDEX_BUTTON_SELECTORS = {
       : '[data-testid="storage-index-button-sd"]',
 } as const;
 
+// Indexing dialog (a running state, then a result that closes itself only when clean)
+export const INDEXING_DIALOG_SELECTORS = {
+  container: '[data-testid="indexing-dialog"]',
+  title: '[data-testid="indexing-dialog-title"]',
+  subtitle: '[data-testid="indexing-dialog-subtitle"]',
+  tiles: '[data-testid="indexing-dialog-tiles"]',
+  banner: '[data-testid="indexing-dialog-banner"]',
+  skipped: '[data-testid="indexing-dialog-skipped"]',
+  groups: '[data-testid="indexing-dialog-groups"]',
+  logs: '[data-testid="indexing-dialog-logs"]',
+  closeContainer: '[data-testid="indexing-dialog-close"]',
+  close: '[data-testid="indexing-dialog-close"] button',
+} as const;
+
 // Busy dialog with generic selectors (reusable for multiple operations)
 export const BUSY_DIALOG_GENERIC_SELECTORS = {
   container: '[data-testid="busy-dialog-container"]',

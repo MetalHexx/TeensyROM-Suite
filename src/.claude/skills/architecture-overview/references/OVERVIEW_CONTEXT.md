@@ -233,8 +233,8 @@ libs/
 │       │       ├── connect-device.ts           # [file] Device connection use case
 │       │       ├── disconnect-device.ts        # [file] Device disconnection use case
 │       │       ├── find-devices.ts             # [file] Device discovery use case
-│       │       ├── index-all-storage.ts        # [file] Bulk storage indexing use case
-│       │       ├── index-storage.ts            # [file] Storage indexing use case
+│       │       ├── index-all-storage.ts        # [file] Bulk storage indexing use case; holds the run (indexRun) until dismissed
+│       │       ├── index-storage.ts            # [file] Storage indexing use case; holds the run (indexRun) until dismissed
 │       │       ├── ping-devices.ts             # [file] Device connectivity checking
 │       │       ├── reset-all-devices.ts        # [file] Bulk device reset use case
 │       │       └── index.ts                    # [file] Use case method exports
@@ -282,7 +282,8 @@ libs/
 │       ├── layout.component.ts                 # [file] Main layout with navigation
 │       ├── header/                             # [component] App header with device status
 │       ├── nav-menu/                           # [component] Side navigation menu
-│       └── busy-dialog/                        # [component] Loading dialogs for operations
+│       ├── busy-dialog/                        # [component] Loading dialogs for operations
+│       └── indexing-dialog-host/               # [component] Hosts lib-indexing-dialog for the device store's index run
 
 ├── features/                                   # 🎨 [PRESENTATION LAYER] - Feature UI components
 │   ├── devices/                                # [library] Device management UI

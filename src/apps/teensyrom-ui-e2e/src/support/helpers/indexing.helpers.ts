@@ -6,22 +6,68 @@
  * These helpers compose Cypress commands, interceptor setup, and test fixtures.
  *
  * Imported dependencies:
- * - Interceptors: `storage-indexing.interceptors.ts` (interceptIndexStorage, interceptIndexAllStorage)
- * - Selectors: `selector.constants.ts` (STORAGE_INDEX_BUTTON_SELECTORS, BUSY_DIALOG_GENERIC_SELECTORS)
- * - Timeouts: `api.constants.ts` (TIMEOUTS)
- * - Storage Type: `@teensyrom-nx/data-access/api-client` (TeensyStorageType)
+ * - Interceptors: `indexStorage.interceptors.ts` (interceptIndexStorage, interceptIndexAllStorage)
+ * - Selectors: `selector.constants.ts` (STORAGE_INDEX_BUTTON_SELECTORS, INDEXING_DIALOG_SELECTORS)
+ * - Storage Type / Outcome: `@teensyrom-nx/data-access/api-client`
  */
 
 import {
+  IndexOutcome,
+  TeensyStorageType,
+  type IndexStorageResult,
+} from '@teensyrom-nx/data-access/api-client';
+import {
   STORAGE_INDEX_BUTTON_SELECTORS,
-  BUSY_DIALOG_GENERIC_SELECTORS,
+  INDEXING_DIALOG_SELECTORS,
 } from '../constants/selector.constants';
-// import { TeensyStorageType } from '@teensyrom-nx/data-access/api-client'; // Unused import removed
 import {
   interceptIndexStorage,
   interceptIndexAllStorage,
   INDEXING_INTERCEPT_ALIASES,
 } from '../interceptors/indexStorage.interceptors';
+import { indexAllReply, type IndexReply } from '../interceptors/indexAllStorage.interceptors';
+
+/** Options for {@link setupIndexingScenario}. */
+export interface IndexingScenarioOptions {
+  /** Simulated network delay in milliseconds for every index reply */
+  delay?: number;
+  /** What the single-storage endpoint replies with (default: a clean 200 `Indexed`) */
+  storageReply?: IndexReply;
+  /** What the Index All endpoint replies with (default: every available storage `Indexed`) */
+  indexAllReply?: IndexReply;
+}
+
+/**
+ * One clean `Indexed` row per available storage in the fixture, in device order (SD, then USB).
+ * `overrides[i]` replaces fields of row `i`, to make some rows skipped, failed or busy.
+ */
+export function buildIndexAllRows(
+  fixture: { devices: readonly any[] },
+  overrides: Partial<IndexStorageResult>[] = []
+): IndexStorageResult[] {
+  const rows: IndexStorageResult[] = [];
+  fixture.devices.forEach((device: any) => {
+    (
+      [
+        [device.sdStorage, TeensyStorageType.Sd],
+        [device.usbStorage, TeensyStorageType.Usb],
+      ] as const
+    ).forEach(([storage, storageType]) => {
+      if (storage?.available) {
+        rows.push({
+          deviceId: device.deviceId,
+          deviceName: device.name,
+          storageType,
+          outcome: IndexOutcome.Indexed,
+          cause: null,
+          skipped: [],
+          ...overrides[rows.length],
+        });
+      }
+    });
+  });
+  return rows;
+}
 
 /**
  * Setup complete indexing scenario with devices and interceptors
@@ -30,122 +76,71 @@ import {
  * Call this to setup interceptors before navigating or during test setup.
  *
  * @param fixture Device fixture data - should have shape { devices: [...] }
- * @param interceptorOptions Optional configuration passed to all interceptors
- * @returns Cypress chainable for command chaining
+ * @param options Delay and typed replies for the single-storage and Index All endpoints
  *
  * @example
- * // Setup with single device
- * setupIndexingScenario(deviceWithAvailableStorage(), { delay: 500 });
+ * // Clean results after a 500 ms delay
+ * setupIndexingScenario(deviceWithAvailableStorage, { delay: 500 });
  *
- * // Setup with multiple devices and custom options
- * setupIndexingScenario(multipleDevicesForIndexing(), { delay: 1000 });
+ * // A storage that fails
+ * setupIndexingScenario(deviceWithAvailableStorage, { storageReply: failedReply() });
  */
 export function setupIndexingScenario(
   fixture: { devices: readonly any[] },
-  interceptorOptions?: {
-    delay?: number;
-    statusCode?: number;
-    errorMode?: boolean;
-    errorMessage?: string;
-  }
+  options: IndexingScenarioOptions = {}
 ) {
-  // Collect all device IDs and storage types
-  const deviceIds: string[] = [];
-  const storageTypes: ('USB' | 'SD')[] = [];
-
   fixture.devices.forEach((device: any) => {
     const deviceId = device.deviceId as string;
-    const sdStorage = device.sdStorage as any;
-    const usbStorage = device.usbStorage as any;
 
-    if (sdStorage?.available) {
-      deviceIds.push(deviceId);
-      storageTypes.push('SD');
-    }
-
-    if (usbStorage?.available) {
-      deviceIds.push(deviceId);
-      storageTypes.push('USB');
-    }
+    (
+      [
+        [device.sdStorage, 'SD'],
+        [device.usbStorage, 'USB'],
+      ] as const
+    ).forEach(([storage, storageType]) => {
+      if (storage?.available) {
+        interceptIndexStorage({
+          deviceId,
+          storageType,
+          reply: options.storageReply,
+          responseDelayMs: options.delay,
+          customAlias: INDEXING_INTERCEPT_ALIASES.byDeviceAndType(deviceId, storageType),
+        });
+      }
+    });
   });
 
-  // Setup indexing interceptors for each device and storage type combination
-  fixture.devices.forEach((device: any) => {
-    const deviceId = device.deviceId as string;
-    const sdStorage = device.sdStorage as any;
-    const usbStorage = device.usbStorage as any;
-
-    if (sdStorage?.available) {
-      interceptIndexStorage({
-        deviceId,
-        storageType: 'SD',
-        responseDelayMs: interceptorOptions?.delay,
-        errorMode: interceptorOptions?.errorMode,
-        statusCode: interceptorOptions?.statusCode,
-        errorMessage: interceptorOptions?.errorMessage,
-        customAlias: `indexStorage_${deviceId}_SD`,
-      });
-    }
-
-    if (usbStorage?.available) {
-      interceptIndexStorage({
-        deviceId,
-        storageType: 'USB',
-        responseDelayMs: interceptorOptions?.delay,
-        errorMode: interceptorOptions?.errorMode,
-        statusCode: interceptorOptions?.statusCode,
-        errorMessage: interceptorOptions?.errorMessage,
-        customAlias: `indexStorage_${deviceId}_USB`,
-      });
-    }
-  });
-
-  // Setup Index All interceptor
   interceptIndexAllStorage({
-    responseDelayMs: interceptorOptions?.delay,
-    errorMode: interceptorOptions?.errorMode,
-    statusCode: interceptorOptions?.statusCode,
-    errorMessage: interceptorOptions?.errorMessage,
+    reply: options.indexAllReply ?? indexAllReply(buildIndexAllRows(fixture)),
+    responseDelayMs: options.delay,
   });
 }
 
 /**
- * Verify busy dialog is displayed
+ * Verify the indexing dialog is open with the given title
  *
- * Waits for indexing dialog to appear by checking for its specific title "Indexing Storage".
- * The indexing dialog is identified by its title, not message content.
- *
- * @param timeout Optional timeout for dialog appearance (default: 1000ms)
- * @returns Cypress chainable for command chaining
- *
- * @example
- * verifyBusyDialogDisplayed();
- * verifyBusyDialogDisplayed(2000); // Wait up to 2s for dialog to appear
+ * @param title Expected dialog title, e.g. "Indexing Storage" while running or "Indexing Complete"
+ * @param timeout Optional timeout for the dialog to show that title (default: 4000ms)
  */
-export function verifyBusyDialogDisplayed(timeout = 1000): Cypress.Chainable<JQuery<HTMLElement>> {
-  // Wait for the indexing dialog by checking for its specific title text
-  cy.get('h2', { timeout }).contains('Indexing Storage').should('exist');
-
-  return cy.get(BUSY_DIALOG_GENERIC_SELECTORS.container, { timeout });
+export function verifyIndexingDialogTitle(
+  title: string,
+  timeout = 4000
+): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.get(INDEXING_DIALOG_SELECTORS.title, { timeout }).should('have.text', title);
 }
 
 /**
- * Verify busy dialog is hidden
+ * Verify the indexing dialog is gone
  *
- * Asserts that the indexing dialog (identified by "Indexing Storage" title) is no longer displayed.
- *
- * @param timeout Optional timeout for dialog to disappear (default: 2000ms)
- * @returns Cypress chainable for command chaining
- *
- * @example
- * verifyBusyDialogHidden();
- * verifyBusyDialogHidden(5000); // Wait up to 5s for dialog to hide
+ * @param timeout Optional timeout for the dialog to close (default: 3000ms)
  */
-export function verifyBusyDialogHidden(timeout = 2000): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy
-    .get('h2', { timeout })
-    .contains('Indexing Storage')
-    .should('not.exist') as unknown as Cypress.Chainable<JQuery<HTMLElement>>;
+export function verifyIndexingDialogClosed(timeout = 3000): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.get(INDEXING_DIALOG_SELECTORS.container, { timeout }).should('not.exist');
+}
+
+/** Click the indexing dialog's Close button. */
+export function clickIndexingDialogClose(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.get(INDEXING_DIALOG_SELECTORS.close).click();
 }
 
 /**
