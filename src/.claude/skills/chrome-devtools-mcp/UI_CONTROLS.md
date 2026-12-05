@@ -23,11 +23,20 @@ The app shows **modal busy dialogs** that block ALL interaction. You **must** wa
 | Dialog Title | Trigger | Wait Strategy |
 |---|---|---|
 | `"Finding Devices"` | App startup, Discover Devices button | Wait 15-20s, re-snapshot after |
-| `"Indexing Storage"` | Index storage button | Wait 30-60s+ |
 | `"Slow Launch Detected"` | File launch with firmware swap | Wait 10-15s |
 | `"Updating Favorites"` | Toggle favorite | Wait 5-10s |
 
 **Detection**: Snapshot shows `dialog` role with the title text. Wait for it to disappear, then re-snapshot.
+
+**Indexing is different.** The Index storage and Index All buttons open an indexing dialog (`data-testid="indexing-dialog"`) that ends in a result, so do not wait for it to vanish by itself:
+
+| State | Title | What to do |
+|---|---|---|
+| Running | `"Indexing Storage"` or `"Indexing All Storage"` | No buttons; wait 30-60s+ |
+| Clean result | `"Indexing Complete"` | Closes itself after about 2s; re-snapshot |
+| Any other result (skips, stopped, failed, incomplete) | `"Indexing Complete"`, `"Indexing Stopped"`, `"Indexing Failed"` or `"Indexing Incomplete"` | Stays open: click Close (`data-testid="indexing-dialog-close"`) or press Escape |
+
+To see every state without hardware, open `/dev/index-states`.
 
 ---
 

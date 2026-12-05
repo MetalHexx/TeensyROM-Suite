@@ -4,7 +4,7 @@
  * Device Storage Indexing E2E Tests
  *
  * Test suite for storage indexing operations including single device USB/SD indexing,
- * Index All batch operations, button state management, busy dialog behavior, error handling,
+ * Index All batch operations, the indexing dialog (running, clean, skipped, failed and busy results), error handling,
  * and multi-device integration scenarios.
  *
  * @see INDEXING_E2E_PLAN.md for detailed test specifications
@@ -25,19 +25,40 @@ import {
 } from '../../support/test-data/fixtures/indexing.fixture';
 import {
   setupIndexingScenario,
-  verifyBusyDialogDisplayed,
-  verifyBusyDialogHidden,
+  buildIndexAllRows,
+  verifyIndexingDialogTitle,
+  verifyIndexingDialogClosed,
+  clickIndexingDialogClose,
   clickStorageIndexButton,
   clickIndexAllButton,
   waitForIndexingComplete,
 } from '../../support/helpers/indexing.helpers';
-import { INDEXING_INTERCEPT_ALIASES } from '../../support/interceptors/indexStorage.interceptors';
-import { TeensyStorageType } from '@teensyrom-nx/data-access/api-client';
+import {
+  INDEXING_INTERCEPT_ALIASES,
+  failedReply,
+  indexedWithSkipsReply,
+} from '../../support/interceptors/indexStorage.interceptors';
+import {
+  deviceBusyReply,
+  indexAllReply,
+} from '../../support/interceptors/indexAllStorage.interceptors';
+import {
+  IndexOutcome,
+  IndexSkipKind,
+  TeensyStorageType,
+} from '@teensyrom-nx/data-access/api-client';
 import {
   STORAGE_INDEX_BUTTON_SELECTORS,
   DEVICE_TOOLBAR_SELECTORS,
-  BUSY_DIALOG_GENERIC_SELECTORS,
+  INDEXING_DIALOG_SELECTORS,
 } from '../../support/constants/selector.constants';
+import {
+  ALERT_SEVERITY,
+  clearAllAlerts,
+  verifyAlertMessage,
+  verifyAlertSeverity,
+  verifyAlertVisible,
+} from '../../support/helpers/alert.helpers';
 import { navigateToDeviceView } from './test-helpers';
 
 // =============================================================================
@@ -76,70 +97,145 @@ describe('Device Storage Indexing - Single Device', () => {
     });
   });
 
-  describe('Busy Dialog During Indexing', () => {
-    it('Should show busy dialog when indexing USB storage', () => {
+  describe('Indexing Dialog', () => {
+    it('Should show a running dialog with no buttons while indexing USB storage', () => {
       interceptFindDevices({ fixture: deviceWithAvailableStorage });
       setupIndexingScenario(deviceWithAvailableStorage, { delay: 2000 });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickStorageIndexButton('usb');
-      verifyBusyDialogDisplayed();
-      cy.get(BUSY_DIALOG_GENERIC_SELECTORS.container, { timeout: 2000 }).should('exist');
+      verifyIndexingDialogTitle('Indexing Storage');
+      cy.get(INDEXING_DIALOG_SELECTORS.close).should('not.exist');
 
       const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
       waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
-      verifyBusyDialogHidden();
     });
 
-    it('Should show busy dialog when indexing SD storage', () => {
+    it('Should show a running dialog with no buttons while indexing SD storage', () => {
       interceptFindDevices({ fixture: deviceWithAvailableStorage });
       setupIndexingScenario(deviceWithAvailableStorage, { delay: 2000 });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickStorageIndexButton('sd');
-      verifyBusyDialogDisplayed();
-      cy.get(BUSY_DIALOG_GENERIC_SELECTORS.container, { timeout: 2000 }).should('exist');
+      verifyIndexingDialogTitle('Indexing Storage');
+      cy.get(INDEXING_DIALOG_SELECTORS.close).should('not.exist');
 
       const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
       waitForIndexingComplete(deviceId, TeensyStorageType.Sd);
-      verifyBusyDialogHidden();
     });
-  });
 
-  describe('Button State Management During Indexing', () => {
-    it('Should display index button during indexing operation', () => {
+    it('Should close a clean result by itself without a click', () => {
       interceptFindDevices({ fixture: deviceWithAvailableStorage });
-      setupIndexingScenario(deviceWithAvailableStorage, { delay: 3000 });
+      setupIndexingScenario(deviceWithAvailableStorage, { delay: 500 });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickStorageIndexButton('usb');
-      cy.get(STORAGE_INDEX_BUTTON_SELECTORS.usb).should('be.visible');
-
-      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
-      waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
+      verifyIndexingDialogTitle('Indexing Complete');
+      cy.get(INDEXING_DIALOG_SELECTORS.close).should('not.exist');
+      verifyIndexingDialogClosed(3000);
     });
-  });
 
-  describe('Error Handling', () => {
-    it('Should handle indexing error with error alert', () => {
+    it('Should keep a result with skips open until Close is clicked', () => {
       interceptFindDevices({ fixture: deviceWithAvailableStorage });
       setupIndexingScenario(deviceWithAvailableStorage, {
-        delay: 1000,
-        errorMode: true,
-        errorMessage: 'Failed to index USB storage',
+        delay: 500,
+        storageReply: indexedWithSkipsReply(),
       });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickStorageIndexButton('usb');
-      verifyBusyDialogDisplayed();
+      verifyIndexingDialogTitle('Indexing Complete');
+      cy.get(INDEXING_DIALOG_SELECTORS.skipped).should('contain.text', 'Broken Folder');
+      cy.get(INDEXING_DIALOG_SELECTORS.logs).should('contain.text', 'Logs-2026-12-04_01-30-16.txt');
 
+      // Well past the 2 s a clean result takes to close itself
+      cy.wait(3000);
+      cy.get(INDEXING_DIALOG_SELECTORS.container).should('exist');
+
+      clickIndexingDialogClose();
+      verifyIndexingDialogClosed();
+    });
+
+    it('Should close a result with skips on Escape', () => {
+      interceptFindDevices({ fixture: deviceWithAvailableStorage });
+      setupIndexingScenario(deviceWithAvailableStorage, {
+        delay: 500,
+        storageReply: indexedWithSkipsReply(),
+      });
+      navigateToDeviceView();
+      waitForFindDevices();
+
+      clickStorageIndexButton('sd');
+      verifyIndexingDialogTitle('Indexing Complete');
+
+      cy.get('body').type('{esc}');
+      verifyIndexingDialogClosed();
+    });
+
+    it('Should show the cause and the Logs row when indexing fails', () => {
+      interceptFindDevices({ fixture: deviceWithAvailableStorage });
+      setupIndexingScenario(deviceWithAvailableStorage, {
+        delay: 500,
+        storageReply: failedReply('Lost connection to the device.'),
+      });
+      navigateToDeviceView();
+      waitForFindDevices();
+
+      clickStorageIndexButton('usb');
+      verifyIndexingDialogTitle('Indexing Failed');
+      cy.get(INDEXING_DIALOG_SELECTORS.banner).should(
+        'contain.text',
+        'Lost connection to the device.'
+      );
+      cy.get(INDEXING_DIALOG_SELECTORS.logs).should('contain.text', 'Logs-2026-12-04_01-30-16.txt');
+
+      clickIndexingDialogClose();
+      verifyIndexingDialogClosed();
+    });
+
+    it('Should warn and open no indexing dialog when the device is busy with a transfer', () => {
+      interceptFindDevices({ fixture: deviceWithAvailableStorage });
       const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
+      setupIndexingScenario(deviceWithAvailableStorage, {
+        delay: 200,
+        storageReply: deviceBusyReply(deviceId),
+      });
+      navigateToDeviceView();
+      waitForFindDevices();
+
+      clickStorageIndexButton('usb');
       waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
-      verifyBusyDialogHidden();
+
+      verifyAlertVisible();
+      verifyAlertSeverity(ALERT_SEVERITY.WARNING);
+      verifyAlertMessage('Device is busy with a transfer.');
+      verifyIndexingDialogClosed(1000);
+    });
+
+    it('Should allow a new index after a failed one', () => {
+      interceptFindDevices({ fixture: deviceWithAvailableStorage });
+      setupIndexingScenario(deviceWithAvailableStorage, {
+        delay: 300,
+        storageReply: failedReply(),
+      });
+      navigateToDeviceView();
+      waitForFindDevices();
+
+      clickStorageIndexButton('sd');
+      verifyIndexingDialogTitle('Indexing Failed');
+      clickIndexingDialogClose();
+      verifyIndexingDialogClosed();
+
+      setupIndexingScenario(deviceWithAvailableStorage, { delay: 300 });
+      // Startup toasts can still be covering the storage buttons
+      clearAllAlerts();
+      clickStorageIndexButton('sd');
+      verifyIndexingDialogTitle('Indexing Complete');
+      verifyIndexingDialogClosed(3000);
     });
   });
 });
@@ -170,146 +266,79 @@ describe('Device Storage Indexing - Index All', () => {
   });
 
   describe('Index All Operation', () => {
-    it('Should index all connected devices and storage when Index All clicked', () => {
+    it('Should show a running dialog, then close a clean result by itself', () => {
       interceptFindDevices({ fixture: threeDevicesFullIndexing });
       setupIndexingScenario(threeDevicesFullIndexing, { delay: 2000 });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickIndexAllButton();
-      verifyBusyDialogDisplayed();
+      verifyIndexingDialogTitle('Indexing All Storage');
+      cy.get(INDEXING_DIALOG_SELECTORS.close).should('not.exist');
+
       waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
+      verifyIndexingDialogTitle('Indexing Complete');
+      verifyIndexingDialogClosed(3000);
     });
 
-    it('Should handle partial storage availability in Index All', () => {
+    it('Should show the tally and device groups for a mixed result until Close is clicked', () => {
       interceptFindDevices({ fixture: multipleDevicesForIndexing });
-      setupIndexingScenario(multipleDevicesForIndexing, { delay: 1500 });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickIndexAllButton();
-      verifyBusyDialogDisplayed();
-      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
-    });
-
-    it('Should show busy dialog during Index All operation', () => {
-      interceptFindDevices({ fixture: multipleDevicesForIndexing });
-      setupIndexingScenario(multipleDevicesForIndexing, { delay: 3000 });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickIndexAllButton();
-      verifyBusyDialogDisplayed();
-      cy.get(BUSY_DIALOG_GENERIC_SELECTORS.container, { timeout: 3000 }).should('exist');
-      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
-    });
-  });
-
-  describe('Index All Error Handling', () => {
-    it('Should handle Index All with API failure', () => {
-      interceptFindDevices({ fixture: multipleDevicesForIndexing });
-      setupIndexingScenario(multipleDevicesForIndexing, {
-        delay: 1000,
-        errorMode: true,
-        errorMessage: 'Failed to index all storage',
-      });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickIndexAllButton();
-      verifyBusyDialogDisplayed();
-      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
-    });
-  });
-});
-
-// =============================================================================
-// ERROR HANDLING & EDGE CASES
-// =============================================================================
-
-describe('Device Storage Indexing - Error Handling & Edge Cases', () => {
-  describe('Network Errors', () => {
-    it('Should handle 400 Bad Request error during indexing', () => {
-      interceptFindDevices({ fixture: deviceWithAvailableStorage });
-      setupIndexingScenario(deviceWithAvailableStorage, {
-        delay: 500,
-        statusCode: 400,
-        errorMode: true,
-        errorMessage: 'Bad request - invalid storage',
-      });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickStorageIndexButton('usb');
-      verifyBusyDialogDisplayed();
-
-      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
-      waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
-      verifyBusyDialogHidden();
-    });
-
-    it('Should handle 404 Not Found error during Index All', () => {
-      interceptFindDevices({ fixture: multipleDevicesForIndexing });
+      // Rows in device order: device 1 SD, device 1 USB, device 2 SD
+      const rows = buildIndexAllRows(multipleDevicesForIndexing, [
+        {
+          outcome: IndexOutcome.IndexedWithSkips,
+          skipped: [
+            {
+              path: '/GAMES/Broken Folder',
+              kind: IndexSkipKind.Folder,
+              reason: 'Could not be read',
+            },
+          ],
+        },
+        {},
+        { outcome: IndexOutcome.Failed, cause: 'Lost connection to the device.' },
+      ]);
       setupIndexingScenario(multipleDevicesForIndexing, {
         delay: 500,
-        statusCode: 404,
-        errorMode: true,
-        errorMessage: 'No devices found',
+        indexAllReply: indexAllReply(rows),
       });
       navigateToDeviceView();
       waitForFindDevices();
 
       clickIndexAllButton();
-      verifyBusyDialogDisplayed();
-      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
-    });
-  });
+      verifyIndexingDialogTitle('Indexing Incomplete');
+      cy.get(INDEXING_DIALOG_SELECTORS.banner).should('contain.text', '2 of 3 storage indexed');
+      cy.get(INDEXING_DIALOG_SELECTORS.groups).within(() => {
+        multipleDevicesForIndexing.devices.forEach((device) => {
+          cy.contains('h3', device.name).should('exist');
+        });
+        cy.contains('Not indexed · Lost connection to the device').should('exist');
+      });
+      cy.get(INDEXING_DIALOG_SELECTORS.logs).should('contain.text', 'Logs-2026-12-04_01-30-16.txt');
 
-  describe('Error Recovery', () => {
-    it('Should recover and allow retry after indexing error', () => {
-      interceptFindDevices({ fixture: deviceWithAvailableStorage });
-      setupIndexingScenario(deviceWithAvailableStorage, {
-        delay: 500,
-        errorMode: true,
-        errorMessage: 'First attempt failed',
+      cy.wait(3000);
+      cy.get(INDEXING_DIALOG_SELECTORS.container).should('exist');
+
+      clickIndexingDialogClose();
+      verifyIndexingDialogClosed();
+    });
+
+    it('Should warn and open no indexing dialog when a device is busy with a transfer', () => {
+      interceptFindDevices({ fixture: multipleDevicesForIndexing });
+      setupIndexingScenario(multipleDevicesForIndexing, {
+        delay: 200,
+        indexAllReply: deviceBusyReply(multipleDevicesForIndexing.devices[0].deviceId),
       });
       navigateToDeviceView();
       waitForFindDevices();
 
-      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
+      clickIndexAllButton();
+      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
 
-      clickStorageIndexButton('sd');
-      waitForIndexingComplete(deviceId, TeensyStorageType.Sd);
-      verifyBusyDialogHidden();
-      cy.get(STORAGE_INDEX_BUTTON_SELECTORS.sd).should('be.visible');
-
-      setupIndexingScenario(deviceWithAvailableStorage, { delay: 500 });
-      clickStorageIndexButton('sd');
-      verifyBusyDialogDisplayed();
-      waitForIndexingComplete(deviceId, TeensyStorageType.Sd);
-      verifyBusyDialogHidden();
-    });
-  });
-
-  describe('Rapid Clicks Prevention', () => {
-    it('Should prevent rapid successive index clicks via busy dialog overlay', () => {
-      interceptFindDevices({ fixture: deviceWithAvailableStorage });
-      setupIndexingScenario(deviceWithAvailableStorage, { delay: 3000 });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickStorageIndexButton('usb');
-      verifyBusyDialogDisplayed();
-      cy.get(STORAGE_INDEX_BUTTON_SELECTORS.usb).should('be.visible');
-
-      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
-      waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
-      verifyBusyDialogHidden();
+      verifyAlertVisible();
+      verifyAlertSeverity(ALERT_SEVERITY.WARNING);
+      verifyAlertMessage('Device is busy with a transfer.');
+      verifyIndexingDialogClosed(1000);
     });
   });
 });
@@ -328,40 +357,6 @@ describe('Device Storage Indexing - Multi-Device Integration', () => {
 
       cy.get(STORAGE_INDEX_BUTTON_SELECTORS.usb).should('have.length', 2);
       cy.get(STORAGE_INDEX_BUTTON_SELECTORS.sd).should('have.length', 2);
-    });
-  });
-});
-
-// =============================================================================
-// BUSY DIALOG CONTENT VERIFICATION
-// =============================================================================
-
-describe('Busy Dialog - Indexing Content', () => {
-  describe('Dialog Content', () => {
-    it('Should display correct dialog title and message during indexing', () => {
-      interceptFindDevices({ fixture: deviceWithAvailableStorage });
-      setupIndexingScenario(deviceWithAvailableStorage, { delay: 2000 });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickStorageIndexButton('usb');
-      verifyBusyDialogDisplayed();
-
-      const deviceId = deviceWithAvailableStorage.devices[0].deviceId;
-      waitForIndexingComplete(deviceId, TeensyStorageType.Usb);
-      verifyBusyDialogHidden();
-    });
-
-    it('Should display same dialog content for Index All operation', () => {
-      interceptFindDevices({ fixture: multipleDevicesForIndexing });
-      setupIndexingScenario(multipleDevicesForIndexing, { delay: 2000 });
-      navigateToDeviceView();
-      waitForFindDevices();
-
-      clickIndexAllButton();
-      verifyBusyDialogDisplayed();
-      waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
-      verifyBusyDialogHidden();
     });
   });
 });
