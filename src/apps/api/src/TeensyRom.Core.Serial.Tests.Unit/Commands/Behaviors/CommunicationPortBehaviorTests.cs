@@ -931,6 +931,30 @@ public class CommunicationPortBehaviorTests
         await gate.Recovery.Received(1).RecoverAsync(gate.Device, RecoveryReason.Drop, Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(true, CommandFailureKind.Timeout)]
+    [InlineData(false, CommandFailureKind.Link)]
+    public async Task Handle_LinkFailureOnACommandWhoseTokenIsCancelled_EndsAsAFailedResultWithoutRecovery(bool timesOut, CommandFailureKind expectedKind)
+    {
+        var deviceId = Guid.NewGuid().ToString("N");
+        var port = new StubCommunicationPort { BytesWritten = 10 };
+        var gate = BuildGate<FakeReadCommand>(port, deviceId);
+        using var cancelled = new CancellationTokenSource();
+        var invocations = 0;
+
+        var response = await gate.Behavior.Handle(new FakeReadCommand { DeviceId = deviceId, CommunicationPort = port }, () =>
+        {
+            invocations++;
+            cancelled.Cancel();
+            throw timesOut ? new TimeoutException() : DropMidExchange(port, 10);
+        }, cancelled.Token);
+
+        response.IsSuccess.Should().BeFalse();
+        response.FailureKind.Should().Be(expectedKind);
+        invocations.Should().Be(1, "a cancelled command is not re-sent");
+        await gate.Recovery.DidNotReceive().RecoverAsync(Arg.Any<TeensyRomDevice>(), Arg.Any<RecoveryReason>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Handle_PortReportingClosed_ReopensWithTheBoundedConnect()
     {

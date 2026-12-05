@@ -94,6 +94,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<TransferProgressNotifier>();
             services.AddSingleton<ITransferProgressNotifier>(sp => sp.GetRequiredService<TransferProgressNotifier>());
             services.AddSingleton<IndexStatusNotifier>();
+            services.AddSingleton<IIndexRunCoordinator, IndexRunCoordinator>();
             services.AddSingleton<IFileLaunchService, FileLaunchService>();
             services.AddSingleton<ITransferAutoLauncher, TransferAutoLauncher>();
             services.AddSingleton<TransferPump>();

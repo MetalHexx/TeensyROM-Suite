@@ -11,7 +11,9 @@ namespace TeensyRom.Core.Storage
     public static class IndexRunOutcomes
     {
         public const string BusyWithTransfer = "Busy with a transfer";
-        public const string BusyIndexing = "Busy indexing";
+        public const string BusyIndexing = "Busy with another index";
+        public const string StoppedByReset = "Stopped because the device was reset.";
+        public const string Cancelled = "Indexing was cancelled.";
         public const string LostConnection = "Lost connection to the device.";
         public const string NoAnswer = "The TeensyROM did not answer in time.";
         public const string BusyRunningProgram = "The TeensyROM is busy running a program.";
@@ -37,8 +39,15 @@ namespace TeensyRom.Core.Storage
             return Failed(CauseOf(result));
         }
 
-        public static IndexRunResult Busy(DeviceLeaseKind holder = DeviceLeaseKind.Transfer) =>
-            new() { Outcome = IndexOutcome.Busy, Cause = holder is DeviceLeaseKind.Index ? BusyIndexing : BusyWithTransfer };
+        /// <summary>The run was refused because <paramref name="holder"/> holds the device; the cause names what kind of holder it is.</summary>
+        public static IndexRunResult Busy(DeviceLease holder) =>
+            new() { Outcome = IndexOutcome.Busy, Cause = holder.Kind is DeviceLeaseKind.Index ? BusyIndexing : BusyWithTransfer };
+
+        /// <summary>The run was stopped while it read this storage; nothing was saved.</summary>
+        public static IndexRunResult Interrupted(string cause) => new() { Outcome = IndexOutcome.Interrupted, Cause = cause };
+
+        /// <summary>The run never reached this storage; its cache and index record are untouched.</summary>
+        public static IndexRunResult NotStarted(string cause) => new() { Outcome = IndexOutcome.NotStarted, Cause = cause };
 
         public static IndexRunResult Failed(string cause) => new() { Outcome = IndexOutcome.Failed, Cause = cause };
 
