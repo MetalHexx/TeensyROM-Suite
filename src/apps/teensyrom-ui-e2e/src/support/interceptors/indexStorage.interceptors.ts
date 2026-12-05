@@ -26,7 +26,8 @@ export {
  * Handles POST /api/devices/{deviceId}/storage/{storageType}/index and replies with the engine's typed
  * `IndexResponse`, or with any other status and body, such as the 502 failure report or the 409
  * device-busy problem. Host-agnostic and `/api`-prefixed because the generated client always calls
- * `/api/...`; see `getDirectory.interceptors.ts` for why a literal origin never matches.
+ * `/api/...`; see `getDirectory.interceptors.ts` for why a literal origin never matches. The trailing `*`
+ * matches the `?clientRunId=...` every index request carries.
  */
 export const INDEX_STORAGE_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,

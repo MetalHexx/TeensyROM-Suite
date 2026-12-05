@@ -36,6 +36,8 @@ The app shows **modal busy dialogs** that block ALL interaction. You **must** wa
 | Clean result | `"Indexing Complete"` | Closes itself after about 2s; re-snapshot |
 | Any other result (skips, stopped, failed, incomplete) | `"Indexing Complete"`, `"Indexing Stopped"`, `"Indexing Failed"` or `"Indexing Incomplete"` | Stays open: click Close (`data-testid="indexing-dialog-close"`) or press Escape |
 
+The dialog also opens on its own for a run started anywhere else, such as Trom Terminal or another tab, because the page shows every whole-storage and Index All run the engine announces. It blocks the page the same way until that run ends, and runs that overlap queue behind one another in the same dialog. A busy-indexing refusal (`deviceBusyWithIndex`, for example `TR-LEFT is busy indexing.`) opens no dialog: it shows a warning alert with the engine's title.
+
 To see every state without hardware, open `/dev/index-states`.
 
 ---
