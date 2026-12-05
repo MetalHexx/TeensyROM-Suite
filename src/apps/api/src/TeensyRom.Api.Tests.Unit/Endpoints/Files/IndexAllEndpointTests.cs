@@ -3,6 +3,7 @@ using RadEndpoints.Testing;
 using System.Net;
 using TeensyRom.Api.Endpoints.Files.IndexAll;
 using TeensyRom.Api.Indexing;
+using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Device;
@@ -26,6 +27,7 @@ public class IndexAllEndpointTests : IDisposable
     private readonly DeviceLeaseCoordinator _leases = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IndexRunCoordinator _indexRuns;
+    private readonly IIndexRunNotifier _notifier = Substitute.For<IIndexRunNotifier>();
     private readonly IIndexRecordReconciler _reconciler = Substitute.For<IIndexRecordReconciler>();
     private readonly ILogFileLocator _logFiles = Substitute.For<ILogFileLocator>();
     private readonly IStorageService _busySd = Substitute.For<IStorageService>();
@@ -35,7 +37,7 @@ public class IndexAllEndpointTests : IDisposable
     {
         var lifetime = Substitute.For<IHostApplicationLifetime>();
         lifetime.ApplicationStopping.Returns(_shutdown.Token);
-        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>());
+        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>(), _notifier, _logFiles);
         _leases.TryAcquire(BusyDeviceId, LeaseDoubles.TransferHolder);
         _logFiles.CurrentLogFilePath.Returns(LogFilePath);
         _settingsProvider.GetOrCreateDeviceSettings(Arg.Any<string>()).Returns(call => new DeviceSettings { DeviceId = call.Arg<string>() });
@@ -103,7 +105,7 @@ public class IndexAllEndpointTests : IDisposable
     {
         var endpoint = NewEndpoint();
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.NotFound);
     }
@@ -123,7 +125,7 @@ public class IndexAllEndpointTests : IDisposable
             Device(BusyDeviceId, _busySd, Substitute.For<IStorageService>(), "Right"),
             Device("THIRD001", failedSd, name: "Third"));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.OK);
         endpoint.Response.LogFilePath.Should().Be(LogFilePath);
@@ -152,7 +154,7 @@ public class IndexAllEndpointTests : IDisposable
         _leases.TryAcquire(BusyDeviceId, LeaseDoubles.IndexHolder);
         var endpoint = NewEndpoint(Device(BusyDeviceId, _busySd, Substitute.For<IStorageService>()), Device(FreeDeviceId, _freeSd));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         Rows(endpoint).Should().Equal(
             (BusyDeviceId, TeensyStorageType.SD, IndexOutcome.Busy, "Busy with another index"),
@@ -167,7 +169,7 @@ public class IndexAllEndpointTests : IDisposable
     {
         var endpoint = NewEndpoint(Device(BusyDeviceId, _busySd));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.OK);
         endpoint.Response.Storages.Should().ContainSingle().Which.Outcome.Should().Be(IndexOutcome.Busy);
@@ -180,7 +182,7 @@ public class IndexAllEndpointTests : IDisposable
     {
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         endpoint.Response.Storages.Select(s => s.StorageType).Should().Equal(TeensyStorageType.SD);
     }
@@ -203,7 +205,7 @@ public class IndexAllEndpointTests : IDisposable
         });
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, usb));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         stamps["sd"].Stamped.Should().Be(stamps["usb"].Stamped, "one run, one holder id");
         stamps["sd"].Held.Should().Be(new DeviceLease(stamps["sd"].Stamped!, DeviceLeaseKind.Index));
@@ -217,7 +219,7 @@ public class IndexAllEndpointTests : IDisposable
         GivenSd(_freeSd, IndexOutcome.Busy, "Busy with a transfer");
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         endpoint.GetStatusCode().Should().Be(HttpStatusCode.OK);
         endpoint.Response.Storages.Should().ContainSingle().Which.Should().Match<IndexStorageResult>(s => s.Outcome == IndexOutcome.Busy && s.Cause == "Busy with a transfer");
@@ -237,7 +239,7 @@ public class IndexAllEndpointTests : IDisposable
         });
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, usb));
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         clearedBeforeUsb.Should().BeTrue();
         _reconciler.Received(1).ClearRecord(FreeDeviceId, TeensyStorageType.SD);
@@ -252,7 +254,7 @@ public class IndexAllEndpointTests : IDisposable
         GivenSd(fastUsb, IndexOutcome.Indexed);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, fastUsb), Device(SecondDeviceId, slowSd));
 
-        var handling = endpoint.Handle(CancellationToken.None);
+        var handling = endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
         await Task.Delay(100);
 
         await fastUsb.DidNotReceive().CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -272,7 +274,7 @@ public class IndexAllEndpointTests : IDisposable
         GivenSd(other, IndexOutcome.Indexed);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd), Device(SecondDeviceId, other, otherUsb));
 
-        var run = () => endpoint.Handle(CancellationToken.None);
+        var run = () => endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         await run.Should().ThrowAsync<InvalidOperationException>();
         await otherUsb.Received(1).CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -290,7 +292,7 @@ public class IndexAllEndpointTests : IDisposable
         GivenSd(otherUsb, IndexOutcome.Indexed);
         var endpoint = NewEndpoint(Device(FreeDeviceId, resetSd, resetUsb, "Reset me"), Device(SecondDeviceId, _freeSd, otherUsb, "Leave me"));
 
-        var handling = endpoint.Handle(CancellationToken.None);
+        var handling = endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
         await started.Task.WaitAsync(Patience);
         using var handoff = await _indexRuns.StopForResetAsync(FreeDeviceId, CancellationToken.None).WaitAsync(Patience);
         await handling.WaitAsync(Patience);
@@ -321,7 +323,7 @@ public class IndexAllEndpointTests : IDisposable
         GivenSd(otherUsb, IndexOutcome.Indexed);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, resetUsb), Device(SecondDeviceId, slowSd, otherUsb));
 
-        var handling = endpoint.Handle(CancellationToken.None);
+        var handling = endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
         await Task.Delay(100);
         using var handoff = await _indexRuns.StopForResetAsync(FreeDeviceId, CancellationToken.None).WaitAsync(Patience);
         handoff.Should().NotBeNull("the device's wait for the gate ends on its own token, so the reset does not wait for the other device");
@@ -345,7 +347,7 @@ public class IndexAllEndpointTests : IDisposable
         var usb = Substitute.For<IStorageService>();
         var endpoint = NewEndpoint(Device(FreeDeviceId, sd, usb));
 
-        var handling = endpoint.Handle(CancellationToken.None);
+        var handling = endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
         await started.Task.WaitAsync(Patience);
         await _shutdown.CancelAsync();
         await handling.WaitAsync(Patience);
@@ -369,7 +371,7 @@ public class IndexAllEndpointTests : IDisposable
         var endpoint = NewEndpoint(original);
         _deviceManager.GetAvailableDevice(FreeDeviceId).Returns(original, replacement);
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         await newUsb.Received(1).CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>());
         await oldUsb.DidNotReceive().CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -384,7 +386,7 @@ public class IndexAllEndpointTests : IDisposable
         var endpoint = NewEndpoint(original);
         _deviceManager.GetAvailableDevice(FreeDeviceId).Returns(original, (TeensyRomDevice?)null);
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         Rows(endpoint).Should().Equal(
             (FreeDeviceId, TeensyStorageType.SD, IndexOutcome.Indexed, null),
@@ -401,12 +403,74 @@ public class IndexAllEndpointTests : IDisposable
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, usb));
         _deviceManager.GetAvailableDevice(FreeDeviceId).Returns((TeensyRomDevice?)null);
 
-        await endpoint.Handle(CancellationToken.None);
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
 
         Rows(endpoint).Should().Equal(
             (FreeDeviceId, TeensyStorageType.SD, IndexOutcome.NotStarted, "Lost connection to the device."),
             (FreeDeviceId, TeensyStorageType.USB, IndexOutcome.NotStarted, "Lost connection to the device."));
         await _freeSd.DidNotReceive().CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>());
         _reconciler.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_AnnouncesAllTargetsWhileRunningAndFinishesWithEveryRowBusyOnesIncluded()
+    {
+        var withUsb = Substitute.For<IStorageService>();
+        GivenSd(withUsb, IndexOutcome.Indexed);
+        var endpoint = NewEndpoint(
+            Device(FreeDeviceId, _freeSd, withUsb, "Free"),
+            Device(BusyDeviceId, _busySd, name: "Busy"));
+        IReadOnlyList<IndexRunDto>? activeWhileReading = null;
+        _freeSd.CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            activeWhileReading = _indexRuns.ActiveRuns();
+            return Task.FromResult(new IndexRunResult { Outcome = IndexOutcome.Indexed });
+        });
+
+        await endpoint.Handle(new IndexAllRequest { ClientRunId = "mine" }, CancellationToken.None);
+
+        var started = activeWhileReading.Should().ContainSingle().Subject;
+        started.ClientRunId.Should().Be("mine");
+        started.Scope.Should().Be(IndexRunScope.All);
+        started.Targets.Should().ContainSingle("a device the run did not acquire is not a target")
+            .Which.Should().BeEquivalentTo(new IndexRunTargetDto { DeviceId = FreeDeviceId, DeviceName = "Free", StorageTypes = [TeensyStorageType.SD, TeensyStorageType.USB] });
+        _indexRuns.ActiveRuns().Should().BeEmpty();
+        _notifier.Received(1).Finished(Arg.Is<IndexFinishedDto>(f =>
+            f.RunId == started.RunId && f.ClientRunId == "mine" && f.Scope == IndexRunScope.All && f.LogFilePath == LogFilePath &&
+            f.Storages.Count == 3 && f.Storages.Count(r => r.Outcome == IndexOutcome.Busy) == 1));
+    }
+
+    [Fact]
+    public async Task Handle_EveryDeviceBusy_AnnouncesNothing()
+    {
+        var endpoint = NewEndpoint(Device(BusyDeviceId, _busySd, name: "Busy"));
+
+        await endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
+
+        endpoint.GetStatusCode().Should().Be(HttpStatusCode.OK);
+        _notifier.DidNotReceiveWithAnyArgs().Started(default!);
+        _notifier.DidNotReceiveWithAnyArgs().Finished(default!);
+    }
+
+    [Fact]
+    public async Task Handle_NoDevices_AnnouncesNothing()
+    {
+        await NewEndpoint().Handle(new IndexAllRequest(), CancellationToken.None);
+
+        _notifier.DidNotReceiveWithAnyArgs().Started(default!);
+    }
+
+    [Fact]
+    public async Task Handle_ARunThatThrows_StillFinishesWithFailedRows()
+    {
+        _freeSd.CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns<Task<IndexRunResult>>(_ => throw new InvalidOperationException("boom"));
+        var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd, name: "Free"));
+
+        var handling = () => endpoint.Handle(new IndexAllRequest(), CancellationToken.None);
+
+        await handling.Should().ThrowAsync<InvalidOperationException>();
+        _indexRuns.ActiveRuns().Should().BeEmpty();
+        _notifier.Received(1).Finished(Arg.Is<IndexFinishedDto>(f =>
+            f.Storages.Count == 1 && f.Storages[0].Outcome == IndexOutcome.Failed && f.Storages[0].Cause == IndexRunOutcomes.SeeTheLog));
     }
 }

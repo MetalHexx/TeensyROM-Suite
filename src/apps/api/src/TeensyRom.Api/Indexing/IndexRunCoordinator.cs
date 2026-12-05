@@ -1,8 +1,12 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Hosting;
+using TeensyRom.Api.Endpoints.Files.IndexAll;
+using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Core.Abstractions;
+using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Logging;
+using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Indexing;
 
@@ -10,10 +14,11 @@ namespace TeensyRom.Api.Indexing;
 /// Takes each index run's device leases and owns the run's cancellation. A device's token is linked only to the
 /// engine's shutdown, so the run goes on whether or not the HTTP caller that started it is still there. A reset
 /// stops one device's work through <see cref="StopForResetAsync"/> and, once that work has ended, takes over the
-/// device's lease so nothing else can talk to the device before the reset has.
+/// device's lease so nothing else can talk to the device before the reset has. It also keeps the announced runs that
+/// have not finished and, through <paramref name="notifier"/>, tells the clients when each starts and ends.
 /// </summary>
 /// <param name="resetStopWait">Overrides <see cref="ResetStopWait"/>; only a test has a reason to.</param>
-public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApplicationLifetime lifetime, ILoggingService log, TimeSpan? resetStopWait = null) : IIndexRunCoordinator
+public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApplicationLifetime lifetime, ILoggingService log, IIndexRunNotifier notifier, ILogFileLocator logFiles, TimeSpan? resetStopWait = null) : IIndexRunCoordinator
 {
     /// <summary>
     /// How long a reset waits for an index's work on the device to end. The reader notices a stop within 5 ms
@@ -24,6 +29,8 @@ public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApp
 
     private readonly TimeSpan _resetStopWait = resetStopWait ?? ResetStopWait;
     private readonly ConcurrentDictionary<string, DeviceRun> _active = new();
+    private readonly object _announcedGate = new();
+    private readonly List<(IndexRunLease Run, IndexRunDto Started)> _announced = [];
 
     public IndexRunLease Begin(IReadOnlyList<string> deviceIds)
     {
@@ -55,6 +62,79 @@ public sealed class IndexRunCoordinator(IDeviceLeaseCoordinator leases, IHostApp
         }
 
         return new IndexRunLease(this, runId, acquired, refused, lifetime.ApplicationStopping);
+    }
+
+    public IReadOnlyList<IndexRunDto> ActiveRuns()
+    {
+        lock (_announcedGate)
+        {
+            return [.. _announced.Select(a => a.Started)];
+        }
+    }
+
+    public void Announce(IndexRunLease run, IndexRunDto started)
+    {
+        lock (_announcedGate)
+        {
+            if (_announced.Any(a => ReferenceEquals(a.Run, run))) return;
+
+            _announced.Add((run, started));
+        }
+
+        _ = notifier.Started(started);
+    }
+
+    public void Finish(IndexRunLease run, IndexFinishedDto finished)
+    {
+        if (!TryRemoveAnnounced(run, out _)) return;
+
+        _ = notifier.Finished(finished);
+    }
+
+    /// <summary>Finishes an announced run its owner never finished: every storage it announced is Failed, with the log to look in.</summary>
+    internal void FinishAbandoned(IndexRunLease run)
+    {
+        if (!TryRemoveAnnounced(run, out var started)) return;
+
+        log.InternalWarning($"Index run {run.RunId} ended without reporting how; reporting it Failed.");
+
+        _ = notifier.Finished(new IndexFinishedDto
+        {
+            RunId = started.RunId,
+            ClientRunId = started.ClientRunId,
+            Scope = started.Scope,
+            FinishedUtc = DateTime.UtcNow,
+            Storages =
+            [
+                .. started.Targets.SelectMany(t => t.StorageTypes.Select(s => new IndexStorageResult
+                {
+                    DeviceId = t.DeviceId,
+                    DeviceName = t.DeviceName,
+                    StorageType = s,
+                    Outcome = IndexOutcome.Failed,
+                    Cause = IndexRunOutcomes.SeeTheLog
+                }))
+            ],
+            LogFilePath = logFiles.CurrentLogFilePath
+        });
+    }
+
+    private bool TryRemoveAnnounced(IndexRunLease run, out IndexRunDto started)
+    {
+        lock (_announcedGate)
+        {
+            var index = _announced.FindIndex(a => ReferenceEquals(a.Run, run));
+
+            if (index < 0)
+            {
+                started = null!;
+                return false;
+            }
+
+            started = _announced[index].Started;
+            _announced.RemoveAt(index);
+            return true;
+        }
     }
 
     public async Task<IndexResetHandoff?> StopForResetAsync(string deviceId, CancellationToken ct)
@@ -191,7 +271,8 @@ public sealed class IndexResetHandoff : IDisposable
 
 /// <summary>
 /// One index run's hold on its devices. Disposing releases every device the run still holds, so a run that ends in an
-/// exception frees its devices too; a device a reset has taken over is released only by that reset's handoff.
+/// exception frees its devices too, and finishes the run's announcement if its owner never did. A device a reset has
+/// taken over is released only by that reset's handoff.
 /// </summary>
 public sealed class IndexRunLease : IDisposable
 {
@@ -258,6 +339,8 @@ public sealed class IndexRunLease : IDisposable
         {
             run.Cts.Dispose();
         }
+
+        _owner.FinishAbandoned(this);
     }
 }
 

@@ -1,5 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './ActiveIndexRunsResponse';
 export * from './AddWatchFolderBody';
 export * from './AddWatchFolderResponse';
 export * from './AppSettingsDto';
@@ -71,6 +72,9 @@ export * from './HttpsCertificateChange';
 export * from './IndexAllResponse';
 export * from './IndexOutcome';
 export * from './IndexResponse';
+export * from './IndexRunDto';
+export * from './IndexRunScope';
+export * from './IndexRunTargetDto';
 export * from './IndexSkipKind';
 export * from './IndexSkippedItem';
 export * from './IndexStorageResult';

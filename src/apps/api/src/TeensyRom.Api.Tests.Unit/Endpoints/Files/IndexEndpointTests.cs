@@ -4,6 +4,7 @@ using RadEndpoints.Testing;
 using System.Net;
 using TeensyRom.Api.Endpoints.Files.Index;
 using TeensyRom.Api.Indexing;
+using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Device;
@@ -27,23 +28,25 @@ public class IndexEndpointTests : IDisposable
     private readonly DeviceLeaseCoordinator _leases = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IndexRunCoordinator _indexRuns;
+    private readonly IIndexRunNotifier _notifier = Substitute.For<IIndexRunNotifier>();
 
     public IndexEndpointTests()
     {
         var lifetime = Substitute.For<IHostApplicationLifetime>();
         lifetime.ApplicationStopping.Returns(_shutdown.Token);
-        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>());
+        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>(), _notifier, _logFiles);
         _logFiles.CurrentLogFilePath.Returns(LogFilePath);
         _settingsProvider.GetOrCreateDeviceSettings(DeviceId).Returns(new DeviceSettings { DeviceId = DeviceId });
     }
 
     public void Dispose() => _shutdown.Dispose();
 
-    private IndexEndpoint GivenDevice()
+    private IndexEndpoint GivenDevice(string deviceName = "Unnamed")
     {
         var cart = new Cart
         {
             DeviceId = DeviceId,
+            Name = deviceName,
             SdStorage = new CartStorage(TeensyStorageType.SD, true),
             UsbStorage = new CartStorage(TeensyStorageType.USB, false)
         };
@@ -360,5 +363,85 @@ public class IndexEndpointTests : IDisposable
 
         await run.Should().ThrowAsync<InvalidOperationException>();
         _leases.GetHolder(DeviceId).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_FullIndex_AnnouncesTheRunWhileItReadsAndFinishesItWithTheResponsesRow()
+    {
+        var endpoint = GivenDevice(deviceName: "Left");
+        IReadOnlyList<IndexRunDto>? activeWhileReading = null;
+        _sdStorage.CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            activeWhileReading = _indexRuns.ActiveRuns();
+            return Run(IndexOutcome.IndexedWithSkips, null, Skip());
+        });
+
+        await endpoint.Handle(new IndexRequest { DeviceId = DeviceId, StorageType = TeensyStorageType.SD, ClientRunId = "mine" }, CancellationToken.None);
+
+        var started = activeWhileReading.Should().ContainSingle().Subject;
+        started.ClientRunId.Should().Be("mine");
+        started.Scope.Should().Be(IndexRunScope.Storage);
+        started.Targets.Should().ContainSingle().Which.Should().BeEquivalentTo(new IndexRunTargetDto { DeviceId = DeviceId, DeviceName = "Left", StorageTypes = [TeensyStorageType.SD] });
+        _indexRuns.ActiveRuns().Should().BeEmpty();
+        Received.InOrder(() =>
+        {
+            _notifier.Started(Arg.Is<IndexRunDto>(d => d.RunId == started.RunId));
+            _notifier.Finished(Arg.Any<IndexFinishedDto>());
+        });
+        _notifier.Received(1).Finished(Arg.Is<IndexFinishedDto>(f =>
+            f.RunId == started.RunId && f.ClientRunId == "mine" && f.Scope == IndexRunScope.Storage && f.LogFilePath == LogFilePath &&
+            f.Storages.Count == 1 && f.Storages[0].DeviceName == "Left" && f.Storages[0].Outcome == IndexOutcome.IndexedWithSkips && f.Storages[0].Skipped.Count == 1));
+    }
+
+    [Fact]
+    public async Task Handle_FullIndexThatDoesNotIndex_FinishesWithTheSameRowAsTheBadGatewayBody()
+    {
+        var endpoint = GivenDevice();
+        GivenFullIndexAnswers(Run(IndexOutcome.Failed, "Lost connection to the device."));
+
+        await endpoint.Handle(FullIndex, CancellationToken.None);
+
+        _notifier.Received(1).Finished(Arg.Is<IndexFinishedDto>(f =>
+            f.Storages.Count == 1 && f.Storages[0].Outcome == IndexOutcome.Failed && f.Storages[0].Cause == "Lost connection to the device."));
+        BadGatewayBody(endpoint).Outcome.Should().Be(IndexOutcome.Failed);
+    }
+
+    [Fact]
+    public async Task Handle_FolderIndex_AnnouncesNothing()
+    {
+        var endpoint = GivenDevice();
+        GivenFolderIndexAnswers(Run(IndexOutcome.Indexed));
+
+        await endpoint.Handle(FolderIndex, CancellationToken.None);
+
+        _notifier.DidNotReceiveWithAnyArgs().Started(default!);
+        _notifier.DidNotReceiveWithAnyArgs().Finished(default!);
+        _indexRuns.ActiveRuns().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_Refused_AnnouncesNothing()
+    {
+        var endpoint = GivenDevice();
+        _leases.TryAcquire(DeviceId, LeaseDoubles.TransferHolder);
+
+        await endpoint.Handle(FullIndex, CancellationToken.None);
+
+        _notifier.DidNotReceiveWithAnyArgs().Started(default!);
+        _notifier.DidNotReceiveWithAnyArgs().Finished(default!);
+    }
+
+    [Fact]
+    public async Task Handle_FullIndexThatThrows_StillFinishesWithAFailedRow()
+    {
+        var endpoint = GivenDevice();
+        _sdStorage.CacheAll(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns<Task<IndexRunResult>>(_ => throw new InvalidOperationException("boom"));
+
+        var handling = () => endpoint.Handle(FullIndex, CancellationToken.None);
+
+        await handling.Should().ThrowAsync<InvalidOperationException>();
+        _indexRuns.ActiveRuns().Should().BeEmpty();
+        _notifier.Received(1).Finished(Arg.Is<IndexFinishedDto>(f =>
+            f.Storages.Count == 1 && f.Storages[0].Outcome == IndexOutcome.Failed && f.Storages[0].Cause == IndexRunOutcomes.SeeTheLog && f.LogFilePath == LogFilePath));
     }
 }

@@ -119,7 +119,7 @@ internal sealed class StorageService(ITeensyRomApiClient api, IDeviceService dev
         {
             try
             {
-                return IndexRunReport.From(await api.IndexAsync(deviceId, storage, startingPath, ct), device?.Id ?? deviceId, device?.Name, storageType);
+                return IndexRunReport.From(await api.IndexAsync(deviceId, storage, startingPath, cancellationToken: ct), device?.Id ?? deviceId, device?.Name, storageType);
             }
             catch (ApiException<IndexResponse> ex) when (ex.StatusCode == 502 && ex.Result is not null)
             {
@@ -129,7 +129,7 @@ internal sealed class StorageService(ITeensyRomApiClient api, IDeviceService dev
     }
 
     public async Task<IndexRunReport> IndexAllAsync(CancellationToken ct = default) =>
-        IndexRunReport.From(await ApiErrors.Call(() => api.IndexAllAsync(ct)));
+        IndexRunReport.From(await ApiErrors.Call(() => api.IndexAllAsync(cancellationToken: ct)));
 
     public async Task SaveFavorite(ILaunchableItem item)
     {

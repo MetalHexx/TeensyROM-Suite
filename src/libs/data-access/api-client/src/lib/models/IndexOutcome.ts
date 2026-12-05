@@ -22,7 +22,9 @@ export const IndexOutcome = {
     IndexedWithSkips: 'IndexedWithSkips',
     Stopped: 'Stopped',
     Failed: 'Failed',
-    Busy: 'Busy'
+    Busy: 'Busy',
+    Interrupted: 'Interrupted',
+    NotStarted: 'NotStarted'
 } as const;
 export type IndexOutcome = typeof IndexOutcome[keyof typeof IndexOutcome];
 

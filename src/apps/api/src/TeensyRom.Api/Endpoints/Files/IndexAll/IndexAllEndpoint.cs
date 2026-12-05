@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using RadEndpoints;
 using TeensyRom.Api.Endpoints.Files.Index;
 using TeensyRom.Api.Indexing;
+using TeensyRom.Api.Models;
 using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Device;
 using TeensyRom.Core.Entities.Storage;
@@ -11,7 +12,7 @@ using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Endpoints.Files.IndexAll
 {
-    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IIndexRunCoordinator indexRuns, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpointWithoutRequest<IndexAllResponse>
+    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IIndexRunCoordinator indexRuns, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpoint<IndexAllRequest, IndexAllResponse>
     {
         private static readonly TeensyStorageType[] StorageOrder = [TeensyStorageType.SD, TeensyStorageType.USB];
 
@@ -21,6 +22,7 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
         {
             Post("/api/files/index/all")
                 .Produces<IndexAllResponse>(StatusCodes.Status200OK)
+                .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status404NotFound)
                 .ProducesProblem(StatusCodes.Status500InternalServerError)
                 .WithName("IndexAll")
@@ -39,11 +41,12 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                     "- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, " +
                     "with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.\n" +
                     "- The body carries the absolute path of the engine log file.\n" +
+                    "- Answers 400 when clientRunId is longer than 64 characters.\n" +
                     "- Answers 404 when no devices are available."
                 );
         }
 
-        public override async Task Handle(CancellationToken ct)
+        public override async Task Handle(IndexAllRequest r, CancellationToken ct)
         {
             var available = deviceManager.GetAvailableDevices();
 
@@ -55,12 +58,33 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
 
             // Indexing clears a device's cache before it reads, so a device that is leased elsewhere is not indexed at all.
             using var run = indexRuns.Begin([.. available.Where(d => StorageOrder.Any(s => IsAvailable(d, s))).Select(d => d.DeviceId)]);
+            var runDevices = available.Where(d => run.Acquired.Contains(d.DeviceId)).ToList();
+
+            if (runDevices.Count > 0)
+            {
+                indexRuns.Announce(run, new IndexRunDto
+                {
+                    RunId = run.RunId,
+                    ClientRunId = r.ClientRunId,
+                    Scope = IndexRunScope.All,
+                    StartedUtc = DateTime.UtcNow,
+                    Targets =
+                    [
+                        .. runDevices.Select(d => new IndexRunTargetDto
+                        {
+                            DeviceId = d.DeviceId,
+                            DeviceName = d.Cart.Name,
+                            StorageTypes = [.. StorageOrder.Where(s => IsAvailable(d, s))]
+                        })
+                    ]
+                });
+            }
+
             var results = new ConcurrentDictionary<(string DeviceId, TeensyStorageType Storage), IndexRunResult>();
             var gate = new UsbGate(run.Acquired.Count);
 
             // Every SD in parallel, then every USB in parallel: a device's USB waits at the gate for the other devices' SD.
-            await Task.WhenAll(available
-                .Where(d => run.Acquired.Contains(d.DeviceId))
+            await Task.WhenAll(runDevices
                 .Select(d => IndexDevice(d.DeviceId, [.. StorageOrder.Where(s => IsAvailable(d, s))], run, gate, results)));
 
             var storages = new List<IndexStorageResult>();
@@ -73,19 +97,25 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
 
                     var result = run.Refused.TryGetValue(device.DeviceId, out var holder) ? IndexRunOutcomes.Busy(holder) : results[(device.DeviceId, storageType)];
 
-                    storages.Add(new IndexStorageResult
-                    {
-                        DeviceId = device.DeviceId,
-                        DeviceName = device.Cart.Name,
-                        StorageType = storageType,
-                        Outcome = result.Outcome,
-                        Cause = result.Cause,
-                        Skipped = [.. result.Skipped.Select(IndexSkippedItem.From)]
-                    });
+                    storages.Add(IndexStorageResult.From(device.DeviceId, device.Cart.Name, storageType, result));
                 }
             }
 
             Response = new IndexAllResponse { Storages = storages, LogFilePath = logFiles.CurrentLogFilePath };
+
+            if (runDevices.Count > 0)
+            {
+                indexRuns.Finish(run, new IndexFinishedDto
+                {
+                    RunId = run.RunId,
+                    ClientRunId = r.ClientRunId,
+                    Scope = IndexRunScope.All,
+                    FinishedUtc = DateTime.UtcNow,
+                    Storages = [.. storages],
+                    LogFilePath = Response.LogFilePath
+                });
+            }
+
             Send();
         }
 

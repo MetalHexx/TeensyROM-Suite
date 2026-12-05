@@ -30,7 +30,7 @@ public class ResetDeviceEndpointTests : IDisposable
 
     public void Dispose() => _shutdown.Dispose();
 
-    private IndexRunCoordinator IndexRuns(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, Substitute.For<ILoggingService>(), resetStopWait);
+    private IndexRunCoordinator IndexRuns(TimeSpan? resetStopWait = null) => new(_leases, _lifetime, Substitute.For<ILoggingService>(), Substitute.For<IIndexRunNotifier>(), Substitute.For<ILogFileLocator>(), resetStopWait);
 
     private ResetDeviceEndpoint NewEndpoint(IIndexRunCoordinator? indexRuns = null) =>
         EndpointFactory.CreateEndpoint<ResetDeviceEndpoint>(_deviceManager, _mediator, _leases, indexRuns ?? IndexRuns());
