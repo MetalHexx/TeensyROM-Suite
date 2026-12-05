@@ -79,26 +79,35 @@ internal sealed class IndexBuildCommand(
         var rows = new List<StorageIndexReport>();
         string? logFile = null;
 
-        await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
+        try
         {
-            foreach (var storageType in storages)
+            await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
             {
-                storage.UseStorage(storageType);
-
-                try
+                foreach (var storageType in storages)
                 {
-                    var run = await storage.Index(path, ct);
+                    storage.UseStorage(storageType);
 
-                    rows.AddRange(run.Storages);
-                    logFile = run.LogFile ?? logFile;
-                }
-                catch (TeensyApiException ex) when (ex.IsDeviceBusy || ex.StatusCode >= 500)
-                {
-                    var outcome = ex.IsDeviceBusy ? IndexOutcome.Busy : IndexOutcome.Failed;
+                    try
+                    {
+                        var run = await storage.Index(path, ct);
 
-                    rows.Add(IndexRunReport.Unindexed(device?.Id, device?.Name, storageType, outcome, ex.Message));
+                        rows.AddRange(run.Storages);
+                        logFile = run.LogFile ?? logFile;
+                    }
+                    catch (TeensyApiException ex) when (ex.IsDeviceBusy || ex.StatusCode >= 500)
+                    {
+                        var outcome = ex.IsDeviceBusy ? IndexOutcome.Busy : IndexOutcome.Failed;
+
+                        rows.Add(IndexRunReport.Unindexed(device?.Id, device?.Name, storageType, outcome, ex.Message));
+                    }
                 }
             }
+        }
+        catch (TeensyApiException) when (rows.Count > 0)
+        {
+            // The run is aborted (the device went away), but the storages already indexed are still reported.
+            Report(new IndexRunReport(rows, logFile), path, allDevices: false);
+            throw;
         }
 
         var report = new IndexRunReport(rows, logFile);
@@ -139,7 +148,7 @@ internal sealed class IndexBuildCommand(
     {
         if (Output.Mode != OutputMode.Json)
         {
-            Output.Lines(IndexSummary.Lines(report, path));
+            Output.Lines(IndexSummary.Lines(report, path, allDevices));
             return;
         }
 

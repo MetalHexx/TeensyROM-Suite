@@ -69,7 +69,7 @@ internal sealed class CliOutput(CliConsoles consoles) : ICliOutput
     {
         var (console, isTerminal) = Messages;
 
-        if (isTerminal) console.MarkupLine(message.EscapeBrackets().AddHighlights());
+        if (isTerminal) console.MarkupLine(Markup.Escape(message).AddHighlights());
         else WriteRaw(console, message);
     }
 
@@ -91,7 +91,7 @@ internal sealed class CliOutput(CliConsoles consoles) : ICliOutput
     {
         var (console, isTerminal) = Messages;
 
-        if (isTerminal) console.MarkupLine($"[{ErrorStyle}]{error.Message.EscapeBrackets()}[/]");
+        if (isTerminal) console.MarkupLine($"[{ErrorStyle}]{Markup.Escape(error.Message)}[/]");
         else WriteRaw(console, error.Message);
 
         if (_json) WriteRaw(consoles.Err, JsonSerializer.Serialize(new CliErrorDocument(error), CliJson.Compact));

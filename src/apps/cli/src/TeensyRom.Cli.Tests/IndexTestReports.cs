@@ -1,5 +1,6 @@
 using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Commands.Index;
+using TeensyRom.Cli.Output;
 using CliStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Tests;

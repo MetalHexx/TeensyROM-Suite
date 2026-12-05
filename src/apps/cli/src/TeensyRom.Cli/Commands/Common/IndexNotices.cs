@@ -39,7 +39,7 @@ internal static class IndexNotices
 
         return new CliNotice(
             "indexPartial",
-            $"{path} was refreshed, but {device.Name}'s {storageName.ToUpperInvariant()} storage isn't fully indexed — run `{fix}` for a full index.",
+            $"{TerminalText.ShowUntrusted(path)} was refreshed, but {TerminalText.ShowUntrusted(device.Name)}'s {storageName.ToUpperInvariant()} storage isn't fully indexed — run `{TerminalText.ShowUntrusted(fix)}` for a full index.",
             device.Name,
             device.Id,
             storageName,
