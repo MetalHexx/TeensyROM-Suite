@@ -368,7 +368,7 @@ public sealed class FileCommandTests : IDisposable
     public async Task Ls_Refresh_OfABusyDevice_IsExitSix_AndListsNothing()
     {
         var host = RefreshHost();
-        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IndexRunReport>(new TeensyApiException("Alpha is busy with a transfer.", 409, problemCode: TeensyApiException.DeviceBusyProblemCode)));
+        _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IndexRunReport>(new TeensyApiException("Alpha is busy indexing — try again when it finishes.", 409, problemCode: TeensyApiException.DeviceBusyWithIndexProblemCode)));
 
         var exitCode = await host.RunAsync("file", "ls", "/", "--refresh", "--json");
 
@@ -402,8 +402,8 @@ public sealed class FileCommandTests : IDisposable
         exitCode.Should().Be((int)CliExitCode.Failed);
         host.Consoles.StdOut.Should().BeEmpty();
         var lines = host.Consoles.StdErr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        lines.Should().Contain("Stopped indexing sd storage after 1 skipped item. Storage is not indexed:").And.Contain("Folder  /games/bad — could not be read · contents not indexed");
-        lines[^1].Should().Be($"SD storage was not indexed: Too many items could not be read. Logs: {LogFile}");
+        lines.Should().Contain("Stopped indexing sd storage on Alpha after 1 skipped item. Storage is not indexed:").And.Contain("Folder  /games/bad — could not be read · contents not indexed");
+        lines[^1].Should().Be($"SD storage on Alpha was not indexed: Too many items could not be read. Logs: {LogFile}");
         await _storage.DidNotReceiveWithAnyArgs().GetDirectory(default!);
     }
 
@@ -417,7 +417,7 @@ public sealed class FileCommandTests : IDisposable
         var exitCode = await host.RunAsync("file", "ls", "/games", "--refresh");
 
         exitCode.Should().Be(0, host.Consoles.StdErr);
-        host.Consoles.StdErr.Should().Contain("Indexed sd storage from /games. 1 item was skipped:").And.Contain(@"File    /games/\x1B[31mbad.prg — could not be read")
+        host.Consoles.StdErr.Should().Contain("Indexed sd storage on Alpha from /games. 1 item was skipped:").And.Contain(@"File    /games/\x1B[31mbad.prg — could not be read")
             .And.Contain(IndexSummary.SkippedHint).And.NotContain("\u001b");
         host.Consoles.StdOut.Should().Contain("a.sid").And.NotContain("skipped");
     }
@@ -896,13 +896,13 @@ public sealed class FileCommandTests : IDisposable
     {
         Launchable();
         _player.LaunchItem(Arg.Any<ILaunchableItem>()).Returns(false);
-        _player.LastBusyRefusal.Returns(new TeensyApiException("Alpha is busy with a transfer — try again when it finishes.", 409, problemCode: "deviceBusyWithTransfer"));
+        _player.LastBusyRefusal.Returns(new TeensyApiException("Alpha is busy indexing — try again when it finishes.", 409, problemCode: "deviceBusyWithIndex"));
         var host = NewHost(terminal: true);
 
         var exitCode = await host.RunAsync("file", "launch", "/music/1.sid", "--player");
 
         exitCode.Should().Be((int)CliExitCode.DeviceBusy);
-        host.Consoles.StdErr.Should().Contain("Alpha is busy with a transfer — try again when it finishes.");
+        host.Consoles.StdErr.Should().Contain("Alpha is busy indexing — try again when it finishes.");
         host.Consoles.StdErr.Should().NotContain("Couldn't play");
         PlayerOpened(host).Should().BeFalse();
     }

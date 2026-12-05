@@ -14,7 +14,7 @@ internal static class IndexTestReports
         CliStorageType storage = CliStorageType.SD,
         IndexOutcome outcome = IndexOutcome.Indexed,
         string? cause = null,
-        string device = "Alpha",
+        string? device = "Alpha",
         params IndexSkippedEntry[] skipped) =>
         new("a-1", device, storage, outcome, cause, skipped);
 

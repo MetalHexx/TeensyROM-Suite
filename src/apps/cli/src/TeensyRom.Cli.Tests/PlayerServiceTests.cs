@@ -1722,7 +1722,7 @@ namespace TeensyRom.Cli.Tests
         }
 
         private static TeensyApiException BusyRefusal() =>
-            new("Alpha is busy with a transfer — try again when it finishes.", 409, problemCode: "deviceBusyWithTransfer");
+            new("Alpha is busy indexing — try again when it finishes.", 409, problemCode: "deviceBusyWithIndex");
 
         [Fact]
         public async Task When_AutoAdvanceIsRefusedAsBusy_Then_TheLineIsPublishedOnce_TheStreamStops_AndNothingElseLaunches()
@@ -1743,7 +1743,7 @@ namespace TeensyRom.Cli.Tests
             timer.OnNext(Unit.Default);
 
             //Assert
-            _alert.Received(1).PublishError("Alpha is busy with a transfer — try again when it finishes.");
+            _alert.Received(1).PublishError("Alpha is busy indexing — try again when it finishes.");
             playerService.GetState().PlayState.Should().Be(PlayState.Stopped);
             playerService.LastBusyRefusal.Should().NotBeNull();
             await _launchService.Received(1).LaunchFile(Any<TeensyStorageType>(), Any<ILaunchableItem>());

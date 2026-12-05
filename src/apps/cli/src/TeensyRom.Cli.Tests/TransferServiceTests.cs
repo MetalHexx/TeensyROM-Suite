@@ -82,6 +82,19 @@ public sealed class TransferServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_OnADeviceBusyWithAnIndex_IsDeviceBusy_WithTheEnginesSentence()
+    {
+        _api.CreateTransferJobAsync(default!, default, default!, default)
+            .ThrowsAsyncForAnyArgs(ApiTestSupport.ApiFailure(409, """{"title":"Alpha is busy indexing.","status":409,"code":"deviceBusyWithIndex"}"""));
+
+        var act = () => _sut.CreateAsync(TeensyStorageType.SD, "/x", 0, false, false, CancellationToken.None);
+
+        var error = (await act.Should().ThrowAsync<CliException>()).Which;
+        error.Code.Should().Be(CliExitCode.DeviceBusy);
+        error.Message.Should().Be("Alpha is busy indexing — try again when it finishes.");
+    }
+
+    [Fact]
     public async Task Create_On409WithoutTheBusyCode_IsAFailureThatNamesTheDevice()
     {
         _api.CreateTransferJobAsync(default!, default, default!, default)

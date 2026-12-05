@@ -53,8 +53,9 @@ internal sealed record IndexBuildResult(IReadOnlyList<string> Storages, string P
 /// <c>--storage</c> that storage is indexed; without it every storage the device reports as available is, one after the
 /// other. With <c>--all</c> no device is chosen: tr-web indexes every storage on every connected device. tr-web's
 /// indexing progress goes to stderr as it is logged. The run ends with one summary of every storage's outcome and each
-/// skipped item; a storage that failed or was busy doesn't stop the others, and any unindexed storage ends the run with
-/// an error (6 when every one was busy, otherwise 1).
+/// skipped item; a storage that failed or was busy doesn't stop the others, but one that was interrupted (the device was
+/// reset) does: the storages not yet run are reported as not started. Any unindexed storage ends the run with an error
+/// (6 when every one was busy, otherwise 1).
 /// Only the root is a full index: a folder path leaves a storage without one, and a notice says so after the results.
 /// </summary>
 internal sealed class IndexBuildCommand(
@@ -83,8 +84,10 @@ internal sealed class IndexBuildCommand(
         {
             await using (await IndexProgress.FollowAsync(Output, token => deviceLog.FollowAsync(line => IndexProgress.ShowLine(Output, line), token), ct))
             {
-                foreach (var storageType in storages)
+                for (var position = 0; position < storages.Count; position++)
                 {
+                    var storageType = storages[position];
+
                     storage.UseStorage(storageType);
 
                     try
@@ -93,6 +96,13 @@ internal sealed class IndexBuildCommand(
 
                         rows.AddRange(run.Storages);
                         logFile = run.LogFile ?? logFile;
+
+                        if (run.Storages.FirstOrDefault(row => row.Outcome == IndexOutcome.Interrupted) is { } interrupted)
+                        {
+                            rows.AddRange(storages.Skip(position + 1).Select(skipped =>
+                                IndexRunReport.Unindexed(device?.Id, device?.Name, skipped, IndexOutcome.NotStarted, interrupted.Cause ?? "Indexing was interrupted.")));
+                            break;
+                        }
                     }
                     catch (TeensyApiException ex) when (ex.IsDeviceBusy || ex.StatusCode >= 500)
                     {

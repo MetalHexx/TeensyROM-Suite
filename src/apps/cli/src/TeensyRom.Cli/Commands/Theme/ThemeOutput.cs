@@ -129,7 +129,7 @@ internal static class ThemeOutput
         output.Lines(result.Devices.Select(device => device.Status switch
         {
             "applied" => $"{device.DeviceName}: applied{(result.Theme is null ? string.Empty : " " + result.Theme.Name)}; the C64 was reset.",
-            "busy" => $"{device.DeviceName}: busy with a transfer — try again when it finishes.",
+            "busy" => string.IsNullOrWhiteSpace(device.Message) ? $"{device.DeviceName} is busy — try again when it finishes." : device.Message,
             _ => $"{device.DeviceName}: failed — {device.Message}"
         }));
     }

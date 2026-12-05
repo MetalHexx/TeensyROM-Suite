@@ -280,13 +280,13 @@ public sealed class ThemeScreenCommandTests : IDisposable
     {
         HasDevices(Alpha, Beta);
         ReturnsOutcomes(
-            new ThemeApplyOutcome(Alpha, ThemeApplyStatus.Busy, Blues, false, "The device is receiving a transfer."),
+            new ThemeApplyOutcome(Alpha, ThemeApplyStatus.Busy, Blues, false, "Alpha is busy indexing — try again when it finishes."),
             new ThemeApplyOutcome(Beta, ThemeApplyStatus.Failed, null, false, "The device went away."));
         _keys.Pick(Apply).Pick(0).Pick(LeaveShipped);
 
         await Run();
 
-        Screen.Should().Contain("Alpha: busy with a transfer").And.Contain("Beta: failed. The device went away.");
+        Screen.Should().Contain("Alpha is busy indexing").And.Contain("Nothing was applied").And.Contain("Beta: failed. The device went away.");
     }
 
     [Fact]

@@ -151,6 +151,18 @@ public class LaunchServiceTests
     }
 
     [Fact]
+    public async Task LaunchFile_WhenTheDeviceIsBusyWithAnIndex_Throws_WithTheEnginesSentence()
+    {
+        var sut = Sut(HttpStatusCode.Conflict, """{"title":"Alpha is busy indexing.","status":409,"code":"deviceBusyWithIndex"}""");
+
+        var act = () => sut.LaunchFile(TeensyStorageType.SD, Requested());
+
+        var failure = (await act.Should().ThrowAsync<TeensyApiException>()).Which;
+        failure.IsDeviceBusy.Should().BeTrue();
+        failure.Message.Should().Be("Alpha is busy indexing — try again when it finishes.");
+    }
+
+    [Fact]
     public async Task LaunchFile_On409WithoutTheBusyCode_Fails_WithItsMessage()
     {
         var sut = Sut(HttpStatusCode.Conflict, """{"title":"Something else is in the way.","status":409}""");
