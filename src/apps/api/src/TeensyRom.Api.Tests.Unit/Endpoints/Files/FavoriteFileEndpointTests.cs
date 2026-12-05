@@ -15,7 +15,7 @@ public class FavoriteFileEndpointTests
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
 
-    private FavoriteFileEndpoint GivenDevice(IDeviceTransferLease? lease = null)
+    private FavoriteFileEndpoint GivenDevice(IDeviceLease? lease = null)
     {
         var cart = new Cart
         {

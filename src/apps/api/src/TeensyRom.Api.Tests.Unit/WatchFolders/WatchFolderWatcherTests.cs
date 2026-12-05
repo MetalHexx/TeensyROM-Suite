@@ -49,7 +49,7 @@ public class WatchFolderWatcherTests : IAsyncLifetime
         {
             var request = call.Arg<TransferJobStart>();
             return new TransferStartResult(
-                new TransferJob(request.DeviceId, request.StorageType, new DirectoryPath(request.DestinationDirectory), new TransferOptions()), null, null, null);
+                new TransferJob(request.DeviceId, request.StorageType, new DirectoryPath(request.DestinationDirectory), new TransferOptions()), null, null, null, null);
         });
         _jobs.AddFileAsync(Arg.Any<TransferJob>(), Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -59,7 +59,7 @@ public class WatchFolderWatcherTests : IAsyncLifetime
             });
         _jobs.Seal(Arg.Any<TransferJob>()).Returns(new TransferSealResult(true, null));
 
-        var delivery = new WatchFolderDelivery(_jobs, _store, _fs, devices, _log);
+        var delivery = new WatchFolderDelivery(_jobs, _store, _fs, devices, Substitute.For<IDeviceLease>(), _time, _log);
         _watcher = new WatchFolderWatcher(_store, _factory, _fs, Substitute.For<IArchiveReader>(), delivery, _options, _time, _log);
 
         _fs.AddDirectory(_root);

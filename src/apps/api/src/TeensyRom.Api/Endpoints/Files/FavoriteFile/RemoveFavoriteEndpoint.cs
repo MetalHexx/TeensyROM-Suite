@@ -7,7 +7,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.FavoriteFile
 {
-    public class RemoveFavoriteEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease) : RadEndpoint<RemoveFavoriteRequest, RemoveFavoriteResponse>
+    public class RemoveFavoriteEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease) : RadEndpoint<RemoveFavoriteRequest, RemoveFavoriteResponse>
     {
         public override void Configure()
         {
@@ -21,7 +21,7 @@ namespace TeensyRom.Api.Endpoints.Files.FavoriteFile
                 .WithSummary("Remove Favorite")
                 .WithDescription(
                     "Removes a file from favorites, deleting the favorite copy and updating the original file's favorite status.\n\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Files");
         }

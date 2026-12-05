@@ -16,7 +16,7 @@ public class IndexAllEndpointTests
     private const string FreeDeviceId = "FREE0001";
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IDeviceSettingsProvider _settingsProvider = Substitute.For<IDeviceSettingsProvider>();
-    private readonly IDeviceTransferLease _lease = Substitute.For<IDeviceTransferLease>();
+    private readonly IDeviceLease _lease = Substitute.For<IDeviceLease>();
     private readonly IIndexRecordReconciler _reconciler = Substitute.For<IIndexRecordReconciler>();
     private readonly ILogFileLocator _logFiles = Substitute.For<ILogFileLocator>();
     private readonly IStorageService _busySd = Substitute.For<IStorageService>();
@@ -24,8 +24,8 @@ public class IndexAllEndpointTests
 
     public IndexAllEndpointTests()
     {
-        _lease.GetActiveJobId(Arg.Any<string>()).Returns((string?)null);
-        _lease.GetActiveJobId(BusyDeviceId).Returns(LeaseDoubles.JobId);
+        _lease.GetLease(Arg.Any<string>()).Returns((DeviceLease?)null);
+        _lease.GetLease(BusyDeviceId).Returns(LeaseDoubles.TransferHolder);
         _logFiles.CurrentLogFilePath.Returns(LogFilePath);
         _settingsProvider.GetOrCreateDeviceSettings(Arg.Any<string>()).Returns(call => new DeviceSettings { DeviceId = call.Arg<string>() });
         GivenSd(_freeSd, IndexOutcome.Indexed);
@@ -102,6 +102,21 @@ public class IndexAllEndpointTests
     }
 
     [Fact]
+    public async Task Handle_DeviceHeldByAnIndex_IsNotIndexedAndAnswersBusyIndexingRowsWhileTheOtherDeviceIsIndexed()
+    {
+        _lease.GetLease(BusyDeviceId).Returns(LeaseDoubles.IndexHolder);
+        var endpoint = NewEndpoint(Device(BusyDeviceId, _busySd, Substitute.For<IStorageService>()), Device(FreeDeviceId, _freeSd));
+
+        await endpoint.Handle(CancellationToken.None);
+
+        endpoint.Response.Storages.Select(s => (s.DeviceId, s.StorageType, s.Outcome, s.Cause)).Should().Equal(
+            (BusyDeviceId, TeensyStorageType.SD, IndexOutcome.Busy, "Busy indexing"),
+            (BusyDeviceId, TeensyStorageType.USB, IndexOutcome.Busy, "Busy indexing"),
+            (FreeDeviceId, TeensyStorageType.SD, IndexOutcome.Indexed, (string?)null));
+        await _busySd.DidNotReceive().CacheAll(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_OnlyBusyDevices_StillAnswersOkWithBusyRows()
     {
         var endpoint = NewEndpoint(Device(BusyDeviceId, _busySd));
@@ -146,7 +161,7 @@ public class IndexAllEndpointTests
             leased = true;
             return Task.FromResult(new IndexRunResult { Outcome = IndexOutcome.Failed, Cause = "TR-LEFT is busy with a transfer." });
         });
-        _lease.GetActiveJobId(FreeDeviceId).Returns(_ => leased ? LeaseDoubles.JobId : null);
+        _lease.GetLease(FreeDeviceId).Returns(_ => leased ? LeaseDoubles.TransferHolder : null);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
 
         await endpoint.Handle(CancellationToken.None);
@@ -159,7 +174,7 @@ public class IndexAllEndpointTests
     public async Task Handle_DeviceBusyWhenItsRunStarted_KeepsItsRecordEvenIfTheRunFailed()
     {
         GivenSd(_freeSd, IndexOutcome.Failed, "The TeensyROM did not answer in time.");
-        _lease.GetActiveJobId(FreeDeviceId).Returns((string?)null, LeaseDoubles.JobId, (string?)null);
+        _lease.GetLease(FreeDeviceId).Returns((DeviceLease?)null, LeaseDoubles.TransferHolder, (DeviceLease?)null);
         var endpoint = NewEndpoint(Device(FreeDeviceId, _freeSd));
 
         await endpoint.Handle(CancellationToken.None);

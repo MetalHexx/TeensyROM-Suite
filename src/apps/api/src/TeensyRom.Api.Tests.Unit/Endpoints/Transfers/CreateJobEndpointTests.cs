@@ -30,7 +30,7 @@ public class CreateJobEndpointTests
     public async Task Handle_DeviceHeldByAnotherJob_SendsTheSharedConflictWithDetailAndDeviceName()
     {
         _jobs.Start(Arg.Any<TransferJobStart>()).Returns(
-            new TransferStartResult(null, TransferStartError.DeviceBusy, "Already transferring.", LeaseDoubles.JobId));
+            new TransferStartResult(null, TransferStartError.DeviceBusy, "Already transferring.", LeaseDoubles.JobId, LeaseDoubles.TransferHolder));
         var device = new TeensyRomDevice(
             new Cart { DeviceId = DeviceId, Name = "Bench C64" },
             Substitute.For<ICommunicationPort>(),
@@ -48,6 +48,28 @@ public class CreateJobEndpointTests
         problem.ProblemDetails.Detail.Should().Be("Already transferring.");
     }
 
+    [Fact]
+    public async Task Handle_DeviceHeldByAnIndex_SendsTheIndexConflictWithDetailAndDeviceName()
+    {
+        _jobs.Start(Arg.Any<TransferJobStart>()).Returns(
+            new TransferStartResult(null, TransferStartError.DeviceBusy, "Being indexed.", null, LeaseDoubles.IndexHolder));
+        var device = new TeensyRomDevice(
+            new Cart { DeviceId = DeviceId, Name = "Bench C64" },
+            Substitute.For<ICommunicationPort>(),
+            Substitute.For<IStorageService>(),
+            Substitute.For<IStorageService>());
+        _deviceManager.GetAvailableDevice(DeviceId).Returns(device);
+        var endpoint = EndpointFactory.CreateEndpoint<CreateJobEndpoint>(_jobs, _deviceManager, _settings);
+
+        await endpoint.Handle(Request(), CancellationToken.None);
+
+        endpoint.GetStatusCode().Should().Be(HttpStatusCode.Conflict);
+        var problem = endpoint.GetProblem<ProblemHttpResult>();
+        problem.ShouldBeDeviceBusyIndexing(DeviceId);
+        problem.ProblemDetails.Title.Should().Be("Bench C64 is busy indexing.");
+        problem.ProblemDetails.Detail.Should().Be("Being indexed.");
+    }
+
     [Theory]
     [InlineData(true, null, true)]
     [InlineData(false, null, false)]
@@ -60,7 +82,7 @@ public class CreateJobEndpointTests
             FileTransferSettings = new FileTransferSettings { AllFileTypesInArchives = uploadsSwitch }
         });
         _jobs.Start(Arg.Any<TransferJobStart>()).Returns(
-            new TransferStartResult(null, TransferStartError.DeviceNotFound, "No device.", null));
+            new TransferStartResult(null, TransferStartError.DeviceNotFound, "No device.", null, null));
         var endpoint = EndpointFactory.CreateEndpoint<CreateJobEndpoint>(_jobs, _deviceManager, _settings);
         var request = Request();
         request.Body.AllFileTypesInArchives = requested;

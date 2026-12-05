@@ -125,12 +125,13 @@ public sealed class HardwareFixture : IAsyncLifetime
         return BuildManager();
     }
 
-    /// <summary>No transfer ever holds a bench device. Explicit because NSubstitute answers an unconfigured string member with "", which would read as a holder.</summary>
-    private static IDeviceTransferLease NoTransfers
+    /// <summary>No transfer or index ever holds a bench device. Explicit because NSubstitute answers an unconfigured string member with "", which would read as a holder.</summary>
+    private static IDeviceLease NoTransfers
     {
         get
         {
-            var lease = Substitute.For<IDeviceTransferLease>();
+            var lease = Substitute.For<IDeviceLease>();
+            lease.GetLease(Arg.Any<string>()).Returns((DeviceLease?)null);
             lease.GetActiveJobId(Arg.Any<string>()).Returns((string?)null);
             return lease;
         }

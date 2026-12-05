@@ -9,7 +9,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.Index
 {
-    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpoint<IndexRequest, IndexResponse>
+    public class IndexEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpoint<IndexRequest, IndexResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
         public override void Configure()
@@ -33,7 +33,7 @@ namespace TeensyRom.Api.Endpoints.Files.Index
                     "- Answers 502 with the same body, outcome Stopped or Failed and a plain cause, when no index was saved. " +
                     "Stopped means too many items were skipped. A whole-storage run that does not index clears the storage's index record.\n" +
                     "- The body carries the absolute path of the engine log file.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
 
@@ -47,7 +47,7 @@ namespace TeensyRom.Api.Endpoints.Files.Index
                 return;
             }
 
-            // Indexing clears the cache before it reads, so a transferring device must be refused up front.
+            // Indexing clears the cache before it reads, so a leased device must be refused up front.
             if (DeviceBusyProblem.For(lease, r.DeviceId, device.Cart.Name) is { } busy)
             {
                 SendProblem(busy);

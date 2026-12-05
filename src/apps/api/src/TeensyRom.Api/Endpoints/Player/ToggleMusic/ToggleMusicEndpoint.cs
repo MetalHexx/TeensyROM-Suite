@@ -20,7 +20,7 @@ namespace TeensyRom.Api.Endpoints.Player.ToggleMusic
                 .WithSummary("Toggle Music Playback")
                 .WithDescription(
                     "Toggles the play/pause state of the currently playing music on the TeensyRom device.\n\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Player");
         }
@@ -44,9 +44,9 @@ namespace TeensyRom.Api.Endpoints.Player.ToggleMusic
 
             if (!result.IsSuccess)
             {
-                if (result.ActiveTransferJobId is { } jobId)
+                if (result.ActiveLease is { } lease)
                 {
-                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, jobId));
+                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, lease));
                     return;
                 }
                 SendExternalError(result.Error);

@@ -9,7 +9,7 @@ using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Endpoints.Files.IndexAll
 {
-    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpointWithoutRequest<IndexAllResponse>
+    public class IndexAllEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease, IDeviceSettingsProvider settingsProvider, IIndexRecordReconciler reconciler, ILogFileLocator logFiles) : RadEndpointWithoutRequest<IndexAllResponse>
     {
         private readonly IDeviceSettingsProvider _settingsProvider = settingsProvider;
 
@@ -30,7 +30,7 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                     "- Don't touch your commodores while indexing is in progress.\n" +
                     "- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. " +
                     "Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.\n" +
-                    "- A device busy with a transfer is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n" +
+                    "- A device busy with a transfer or an index is not indexed and its storages answer outcome Busy; the other devices are still indexed.\n" +
                     "- The body carries the absolute path of the engine log file.\n" +
                     "- Answers 404 when no devices are available."
                 );
@@ -46,12 +46,12 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 return;
             }
 
-            // Indexing clears a device's cache before it reads, so a transferring device is not indexed at all.
-            var busyDeviceIds = available
-                .Where(d => lease.GetActiveJobId(d.DeviceId) is not null)
-                .Select(d => d.DeviceId)
-                .ToHashSet();
-            var devices = available.Where(d => !busyDeviceIds.Contains(d.DeviceId)).ToList();
+            // Indexing clears a device's cache before it reads, so a leased device is not indexed at all.
+            var busyDevices = available
+                .Select(d => (d.DeviceId, Lease: lease.GetLease(d.DeviceId)))
+                .Where(d => d.Lease is not null)
+                .ToDictionary(d => d.DeviceId, d => d.Lease!.Kind);
+            var devices = available.Where(d => !busyDevices.ContainsKey(d.DeviceId)).ToList();
             var results = new Dictionary<(string DeviceId, TeensyStorageType Storage), IndexRunResult>();
 
             foreach (var storageType in new[] { TeensyStorageType.SD, TeensyStorageType.USB })
@@ -61,7 +61,7 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                     .Select(d =>
                     {
                         // Must be read before the index starts: CacheAll's synchronous prefix clears the cache inside the call.
-                        var freeAtStart = lease.GetActiveJobId(d.DeviceId) is null;
+                        var freeAtStart = lease.GetLease(d.DeviceId) is null;
                         return (Device: d, Task: IndexStorage(d.GetStorage(storageType)!, d.DeviceId, storageType, freeAtStart, ct));
                     })
                     .ToList();
@@ -84,7 +84,7 @@ namespace TeensyRom.Api.Endpoints.Files.IndexAll
                 {
                     if (!IsAvailable(device, storageType)) continue;
 
-                    var run = busyDeviceIds.Contains(device.DeviceId) ? IndexRunOutcomes.Busy() : results[(device.DeviceId, storageType)];
+                    var run = busyDevices.TryGetValue(device.DeviceId, out var holder) ? IndexRunOutcomes.Busy(holder) : results[(device.DeviceId, storageType)];
 
                     storages.Add(new IndexStorageResult
                     {

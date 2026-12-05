@@ -82,7 +82,7 @@ namespace TeensyRom.Api.Startup
             services.AddSingleton<ITransferJobRegistry, TransferJobRegistry>();
             services.AddSingleton<DeviceLeaseCoordinator>();
             services.AddSingleton<IDeviceLeaseCoordinator>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
-            services.AddSingleton<IDeviceTransferLease>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
+            services.AddSingleton<IDeviceLease>(sp => sp.GetRequiredService<DeviceLeaseCoordinator>());
             services.AddSingleton(sp => TransferOptionsBinder.BindFrom(sp.GetRequiredService<IConfiguration>()));
             services.AddSingleton<ITransferStagingStore, TransferStagingStore>();
             services.AddSingleton<ITransferScratchStore, TransferScratchStore>();

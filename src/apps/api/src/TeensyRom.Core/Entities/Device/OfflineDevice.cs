@@ -1,3 +1,4 @@
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Serial;
 
 namespace TeensyRom.Core.Entities.Device;
@@ -34,12 +35,13 @@ public enum SerialMoveResult
     Moved,
     AlreadyOnSerial,
     UnknownDevice,
+    /// <summary>The device's lease is held, by a transfer or an index; the move did nothing.</summary>
     TransferActive,
     SerialUnreachable
 }
 
-/// <summary><see cref="Device"/> is set only when <see cref="Result"/> is <see cref="SerialMoveResult.Moved"/> or <see cref="SerialMoveResult.AlreadyOnSerial"/>; <see cref="ActiveJobId"/> only for <see cref="SerialMoveResult.TransferActive"/>.</summary>
-public sealed record SerialMoveOutcome(SerialMoveResult Result, TeensyRomDevice? Device, string? ActiveJobId = null);
+/// <summary><see cref="Device"/> is set only when <see cref="Result"/> is <see cref="SerialMoveResult.Moved"/> or <see cref="SerialMoveResult.AlreadyOnSerial"/>; <see cref="ActiveLease"/> only for <see cref="SerialMoveResult.TransferActive"/>.</summary>
+public sealed record SerialMoveOutcome(SerialMoveResult Result, TeensyRomDevice? Device, DeviceLease? ActiveLease = null);
 
 /// <summary>The outcome of a <see cref="TeensyRom.Core.Abstractions.IDeviceConnectionManager.ForgetAsync"/> attempt.</summary>
 public enum ForgetResult

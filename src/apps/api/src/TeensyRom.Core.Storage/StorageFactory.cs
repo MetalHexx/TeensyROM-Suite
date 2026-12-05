@@ -7,7 +7,7 @@ using TeensyRom.Core.Music;
 
 namespace TeensyRom.Core.Storage
 {
-    public class StorageFactory(IMediator mediator, IGameMetadataService gameMetadata, ISidMetadataService sidMetadata, ILoggingService log, ISearchSettingsProvider searchSettings, IDeviceTransferLease transferLease) : IStorageFactory
+    public class StorageFactory(IMediator mediator, IGameMetadataService gameMetadata, ISidMetadataService sidMetadata, ILoggingService log, ISearchSettingsProvider searchSettings, IDeviceLease transferLease) : IStorageFactory
     {
         public IStorageService Create(CartStorage cartStorage, ICommunicationPort communicationPort)
         {

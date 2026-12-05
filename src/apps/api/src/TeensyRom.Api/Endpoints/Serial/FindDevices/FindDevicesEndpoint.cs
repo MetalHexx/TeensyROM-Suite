@@ -5,7 +5,7 @@ namespace TeensyRom.Api.Endpoints.FindCarts
 {
     public class FindDevicesEndpoint(
         IDeviceConnectionManager deviceManager,
-        IDeviceTransferLease lease,
+        IDeviceLease lease,
         IDeviceSettingsProvider deviceSettingsProvider) : RadEndpoint<FindDevicesRequest, FindDevicesResponse>
     {
         public override void Configure()
@@ -25,7 +25,7 @@ namespace TeensyRom.Api.Endpoints.FindCarts
                     "and every currently connected device is momentarily disconnected while the sweep runs.\n" +
                     "- Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited.\n" +
                     "- Offline units are listed after the online ones, with deviceState ConnectionLost.\n" +
-                    "- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips it."
+                    "- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index."
                 );
         }
 

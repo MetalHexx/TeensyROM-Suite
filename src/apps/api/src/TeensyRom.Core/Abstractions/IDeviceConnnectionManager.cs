@@ -75,8 +75,8 @@ namespace TeensyRom.Core.Abstractions
         /// confirm-and-adopt path <see cref="FallBackToSerialAsync"/> uses (the port on record, else a descriptor match for its
         /// chip), adopts the serial device under the same id and closes the TCP device's port. The record keeps its TCP
         /// endpoint and the preferred transport is untouched. Already on serial -&gt; <see cref="SerialMoveResult.AlreadyOnSerial"/>
-        /// with the device, no contact. A unit a transfer holds is left exactly as it is
-        /// (<see cref="SerialMoveResult.TransferActive"/>, with the job id). Unknown or unreachable -&gt;
+        /// with the device, no contact. A unit whose lease a transfer or an index holds is left exactly as it is
+        /// (<see cref="SerialMoveResult.TransferActive"/>, with the lease). Unknown or unreachable -&gt;
         /// <see cref="SerialMoveResult.UnknownDevice"/>. Serial unknown or not answering -&gt;
         /// <see cref="SerialMoveResult.SerialUnreachable"/>, nothing changed.
         /// </summary>

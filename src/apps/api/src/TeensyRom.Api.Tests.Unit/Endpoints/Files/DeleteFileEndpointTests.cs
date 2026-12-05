@@ -16,7 +16,7 @@ public class DeleteFileEndpointTests
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
     private readonly IStorageService _usbStorage = Substitute.For<IStorageService>();
 
-    private DeleteFileEndpoint GivenDevice(IDeviceTransferLease? lease = null, bool sdAvailable = true, bool usbAvailable = false)
+    private DeleteFileEndpoint GivenDevice(IDeviceLease? lease = null, bool sdAvailable = true, bool usbAvailable = false)
     {
         var cart = new Cart
         {

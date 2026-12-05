@@ -9,7 +9,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Core.Serial.Tests.Unit.Commands.Behaviors;
 
-public class TransferLockoutBehaviorTests
+public class DeviceLeaseLockoutBehaviorTests
 {
     private const string DeviceId = "device-1";
     private const string HolderJobId = "job-1";
@@ -20,22 +20,16 @@ public class TransferLockoutBehaviorTests
         public required ICommunicationPort CommunicationPort { get; init; }
     }
 
-    private readonly IDeviceTransferLease _lease = Substitute.For<IDeviceTransferLease>();
+    private readonly IDeviceLease _lease = Substitute.For<IDeviceLease>();
     private readonly IDeviceConnectionManager _devices = Substitute.For<IDeviceConnectionManager>();
     private readonly ILoggingService _log = Substitute.For<ILoggingService>();
     private readonly ICommunicationPort _port = Substitute.For<ICommunicationPort>();
     private int _nextInvocations;
 
-    public TransferLockoutBehaviorTests()
-    {
-        // NSubstitute answers an unconfigured string member with "", which would read as a holder.
-        _lease.GetActiveJobId(Arg.Any<string>()).Returns((string?)null);
-    }
-
     private Task<TResponse> Send<TRequest, TResponse>(TRequest request)
         where TRequest : ITeensyCommand<TResponse>
         where TResponse : TeensyCommandResult, new() =>
-        new TransferLockoutBehavior<TRequest, TResponse>(_lease, _devices, _log)
+        new DeviceLeaseLockoutBehavior<TRequest, TResponse>(_lease, _devices, _log)
             .Handle(request, () =>
             {
                 _nextInvocations++;
@@ -46,10 +40,10 @@ public class TransferLockoutBehaviorTests
         Send<FakeCommand, TeensyCommandResult>(new FakeCommand { DeviceId = deviceId, CommunicationPort = _port });
 
     private Task<ResetResult> SendReset(string? transferJobId) =>
-        Send<ResetCommand, ResetResult>(new ResetCommand { DeviceId = DeviceId, CommunicationPort = _port, TransferJobId = transferJobId });
+        Send<ResetCommand, ResetResult>(new ResetCommand { DeviceId = DeviceId, CommunicationPort = _port, LeaseHolderId = transferJobId });
 
-    private void LeaseDevice(string deviceId = DeviceId, string jobId = HolderJobId) =>
-        _lease.GetActiveJobId(deviceId).Returns(jobId);
+    private void LeaseDevice(string deviceId = DeviceId, string jobId = HolderJobId, DeviceLeaseKind kind = DeviceLeaseKind.Transfer) =>
+        _lease.GetLease(deviceId).Returns(new DeviceLease(jobId, kind));
 
     private void KnowDeviceAs(string name)
     {
@@ -68,9 +62,49 @@ public class TransferLockoutBehaviorTests
 
         response.IsSuccess.Should().BeFalse();
         response.ActiveTransferJobId.Should().Be(HolderJobId);
-        response.Error.Should().Contain("Kitchen");
+        response.ActiveLease.Should().Be(new DeviceLease(HolderJobId, DeviceLeaseKind.Transfer));
+        response.Error.Should().Be("Kitchen is busy with a transfer.");
         response.IsBusy.Should().BeFalse();
         _nextInvocations.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Handle_UnstampedCommandToIndexedDevice_IsRefusedAsBusyIndexingWithoutATransferJobId()
+    {
+        LeaseDevice(kind: DeviceLeaseKind.Index);
+        KnowDeviceAs("Kitchen");
+
+        var response = await SendFake(DeviceId);
+
+        response.IsSuccess.Should().BeFalse();
+        response.ActiveLease.Should().Be(new DeviceLease(HolderJobId, DeviceLeaseKind.Index));
+        response.ActiveTransferJobId.Should().BeNull();
+        response.Error.Should().Be("Kitchen is busy indexing.");
+        _nextInvocations.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Handle_ResetStampedWithAnotherHolderId_IsRefusedByAnIndex()
+    {
+        LeaseDevice(kind: DeviceLeaseKind.Index);
+
+        var response = await SendReset("job-2");
+
+        response.IsSuccess.Should().BeFalse();
+        response.ActiveLease!.Kind.Should().Be(DeviceLeaseKind.Index);
+        _nextInvocations.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Handle_ReadStampedWithTheIndexHolderId_PassesToNext()
+    {
+        LeaseDevice(kind: DeviceLeaseKind.Index);
+
+        var response = await SendDirectoryRead(HolderJobId);
+
+        response.IsSuccess.Should().BeTrue();
+        response.ActiveLease.Should().BeNull();
+        _nextInvocations.Should().Be(1);
     }
 
     [Fact]
@@ -91,7 +125,17 @@ public class TransferLockoutBehaviorTests
 
         await SendFake(DeviceId);
 
-        _log.Received(1).InternalWarning(Arg.Is<string>(m => m.Contains(HolderJobId)), DeviceId);
+        _log.Received(1).InternalWarning(Arg.Is<string>(m => m.Contains(nameof(FakeCommand)) && m.Contains(nameof(DeviceLeaseKind.Transfer))), DeviceId);
+    }
+
+    [Fact]
+    public async Task Handle_RefusalByAnIndex_LogsOneWarningNamingTheCommandAndTheHolderKind()
+    {
+        LeaseDevice(kind: DeviceLeaseKind.Index);
+
+        await SendReset(null);
+
+        _log.Received(1).InternalWarning(Arg.Is<string>(m => m.Contains(nameof(ResetCommand)) && m.Contains(nameof(DeviceLeaseKind.Index))), DeviceId);
     }
 
     [Fact]
@@ -140,7 +184,7 @@ public class TransferLockoutBehaviorTests
             CommunicationPort = _port,
             Files = [],
             OnFileCompleted = (_, _) => Task.CompletedTask,
-            TransferJobId = HolderJobId
+            LeaseHolderId = HolderJobId
         };
 
         var response = await Send<TransferFilesCommand, TransferFilesResult>(command);
@@ -157,7 +201,7 @@ public class TransferLockoutBehaviorTests
             Recursive = false,
             DeviceId = DeviceId,
             CommunicationPort = _port,
-            TransferJobId = transferJobId
+            LeaseHolderId = transferJobId
         });
 
     private Task<GetFileResult> SendFileRead(string? transferJobId) =>
@@ -167,7 +211,7 @@ public class TransferLockoutBehaviorTests
             FilePath = new FilePath("/music/playlist.json"),
             DeviceId = DeviceId,
             CommunicationPort = _port,
-            TransferJobId = transferJobId
+            LeaseHolderId = transferJobId
         });
 
     [Fact]
@@ -245,6 +289,6 @@ public class TransferLockoutBehaviorTests
 
         response.IsSuccess.Should().BeTrue();
         _nextInvocations.Should().Be(1);
-        _lease.DidNotReceiveWithAnyArgs().GetActiveJobId(default!);
+        _lease.DidNotReceiveWithAnyArgs().GetLease(default!);
     }
 }

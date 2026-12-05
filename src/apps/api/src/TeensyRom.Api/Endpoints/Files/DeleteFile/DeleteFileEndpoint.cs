@@ -5,7 +5,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.DeleteFile
 {
-    public class DeleteFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease) : RadEndpoint<DeleteFileRequest, DeleteFileResponse>
+    public class DeleteFileEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease) : RadEndpoint<DeleteFileRequest, DeleteFileResponse>
     {
         public override void Configure()
         {
@@ -22,7 +22,7 @@ namespace TeensyRom.Api.Endpoints.Files.DeleteFile
                     "- Folders can't be deleted, because the firmware removes files only. A folder is refused (400) when the engine's cached listing of its parent knows it. " +
                     "A folder made on the cart outside the engine since that listing was cached isn't known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device's message.\n" +
                     "- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Files");
         }

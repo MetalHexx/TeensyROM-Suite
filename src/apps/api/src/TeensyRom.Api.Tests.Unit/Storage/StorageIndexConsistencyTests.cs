@@ -180,7 +180,7 @@ public sealed class StorageIndexConsistencyTests : IDisposable
         var read = CommandsSent().Should().ContainSingle().Which.Should().BeOfType<GetDirectoryRecursiveCommand>().Subject;
         read.Recursive.Should().BeFalse();
         read.Path.Value.Should().Be("/a/b/");
-        read.TransferJobId.Should().Be(JobId);
+        read.LeaseHolderId.Should().Be(JobId);
         read.DeviceId.Should().Be("device-1");
         _cache.GetByDirPath(new DirectoryPath("/a/b/")).Should().NotBeNull();
         _cache.GetByDirPath(new DirectoryPath("/a/")).Should().BeNull("a re-read never creates the parent's entry");
@@ -198,7 +198,7 @@ public sealed class StorageIndexConsistencyTests : IDisposable
         var sent = CommandsSent().ToList();
         sent.OfType<GetFileCommand>().Should().ContainSingle();
         sent.Should().HaveCount(2).And.AllSatisfy(command =>
-            command.Should().BeAssignableTo<ITransferCommand>().Which.TransferJobId.Should().Be(JobId));
+            command.Should().BeAssignableTo<ILeasedCommand>().Which.LeaseHolderId.Should().Be(JobId));
     }
 
     [Fact]

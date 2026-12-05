@@ -27,7 +27,7 @@ public class IndexEndpointTests
         _settingsProvider.GetOrCreateDeviceSettings(DeviceId).Returns(new DeviceSettings { DeviceId = DeviceId });
     }
 
-    private IndexEndpoint GivenDevice(IDeviceTransferLease lease)
+    private IndexEndpoint GivenDevice(IDeviceLease lease)
     {
         var cart = new Cart
         {
@@ -182,8 +182,8 @@ public class IndexEndpointTests
     [Fact]
     public async Task Handle_TransferTakesTheDeviceBeforeTheRunStarts_AnswersConflictAndLeavesTheRecordAlone()
     {
-        var lease = Substitute.For<IDeviceTransferLease>();
-        lease.GetActiveJobId(DeviceId).Returns((string?)null, LeaseDoubles.JobId);
+        var lease = Substitute.For<IDeviceLease>();
+        lease.GetLease(DeviceId).Returns((DeviceLease?)null, LeaseDoubles.TransferHolder);
         var endpoint = GivenDevice(lease);
         _sdStorage.CacheAll(Arg.Any<CancellationToken>()).Returns(Run(IndexOutcome.Busy, "Busy with a transfer"));
 

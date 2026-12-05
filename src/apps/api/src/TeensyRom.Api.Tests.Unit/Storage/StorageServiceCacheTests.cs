@@ -21,7 +21,7 @@ public class StorageServiceCacheTests
     private readonly IMediator _mediator = Substitute.For<IMediator>();
     private readonly ILoggingService _log = Substitute.For<ILoggingService>();
 
-    private StorageService NewService(IDeviceTransferLease lease) => new(
+    private StorageService NewService(IDeviceLease lease) => new(
         _cache,
         new StorageSettings { CartStorage = new CartStorage(TeensyStorageType.SD, available: true) { DeviceId = "device-1" } },
         _mediator,
@@ -154,16 +154,17 @@ public class StorageServiceCacheTests
 
     public static IEnumerable<object[]> FailedReads()
     {
-        static GetDirectoryRecursiveResult Failure(CommandFailureKind kind, string error = "", GetDirectoryErrorCode code = default, string? jobId = null) => new()
+        static GetDirectoryRecursiveResult Failure(CommandFailureKind kind, string error = "", GetDirectoryErrorCode code = default, DeviceLease? lease = null) => new()
         {
             IsSuccess = false,
             FailureKind = kind,
             Error = error,
             ErrorCode = code,
-            ActiveTransferJobId = jobId
+            ActiveLease = lease
         };
 
-        yield return ["lockout after the clear", Failure(CommandFailureKind.Unexpected, "TR-LEFT is busy with a transfer.", jobId: "job-1"), "TR-LEFT is busy with a transfer."];
+        yield return ["lockout after the clear", Failure(CommandFailureKind.Unexpected, "TR-LEFT is busy with a transfer.", lease: LeaseDoubles.TransferHolder), "TR-LEFT is busy with a transfer."];
+        yield return ["index lockout after the clear", Failure(CommandFailureKind.Unexpected, "TR-LEFT is busy indexing.", lease: LeaseDoubles.IndexHolder), "TR-LEFT is busy indexing."];
         yield return ["link lost over USB", Failure(CommandFailureKind.Link, LinkMessages.LinkLost(ConnectionType.Serial)), "Lost connection to the device."];
         yield return ["link lost over the network", Failure(CommandFailureKind.Link, LinkMessages.LinkLost(ConnectionType.Tcp)), "Lost connection to the device."];
         yield return ["other link message", Failure(CommandFailureKind.Link, LinkMessages.StuckSession), LinkMessages.StuckSession];

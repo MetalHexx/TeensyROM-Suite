@@ -44,7 +44,7 @@ namespace TeensyRom.Core.Device
         private readonly ITeensyPortLocator _locator;
         private readonly ConnectionOptions _options;
         private readonly ILoggingService _log;
-        private readonly IDeviceTransferLease _lease;
+        private readonly IDeviceLease _lease;
 
         private readonly ConcurrentDictionary<string, TeensyRomDevice> _byChip = new();
 
@@ -79,7 +79,7 @@ namespace TeensyRom.Core.Device
             ITeensyPortLocator locator,
             ConnectionOptions options,
             ILoggingService log,
-            IDeviceTransferLease lease)
+            IDeviceLease lease)
         {
             _finder = finder;
             _cache = cache;
@@ -236,9 +236,9 @@ namespace TeensyRom.Core.Device
                 return new SerialMoveOutcome(SerialMoveResult.AlreadyOnSerial, existing);
             }
 
-            if (_lease.GetActiveJobId(deviceId) is { } activeJobId)
+            if (_lease.GetLease(deviceId) is { } held)
             {
-                return new SerialMoveOutcome(SerialMoveResult.TransferActive, null, activeJobId);
+                return new SerialMoveOutcome(SerialMoveResult.TransferActive, null, held);
             }
 
             var device = await ConfirmOnSerial(existing, "serial move", ct);
@@ -248,7 +248,7 @@ namespace TeensyRom.Core.Device
                 return new SerialMoveOutcome(SerialMoveResult.SerialUnreachable, null);
             }
 
-            if (_lease.GetActiveJobId(deviceId) is { } leasedDuringConfirm)
+            if (_lease.GetLease(deviceId) is { } leasedDuringConfirm)
             {
                 device.CommunicationPort.Dispose();
                 return new SerialMoveOutcome(SerialMoveResult.TransferActive, null, leasedDuringConfirm);
@@ -506,21 +506,24 @@ namespace TeensyRom.Core.Device
         {
             var stopwatch = Stopwatch.StartNew();
 
-            // A device a transfer holds is left exactly as it is: its port stays open, its endpoints are
-            // kept out of the sweep, and it stays listed. Disposing or probing it would cut the transfer's
-            // writes mid-file.
-            var transferring = _byChip.Values.Where(d => _lease.GetActiveJobId(d.DeviceId) is not null).ToList();
-            var transferringChips = transferring.Select(d => d.DeviceId).ToHashSet();
+            // A device a transfer or an index holds is left exactly as it is: its port stays open, its
+            // endpoints are kept out of the sweep, and it stays listed. Disposing or probing it would cut
+            // the holder's reads or writes mid-stream.
+            var leased = _byChip.Values
+                .Select(d => (Device: d, Lease: _lease.GetLease(d.DeviceId)))
+                .Where(d => d.Lease is not null)
+                .ToList();
+            var leasedChips = leased.Select(d => d.Device.DeviceId).ToHashSet();
             var skip = _noSkips;
 
-            if (transferring.Count > 0)
+            if (leased.Count > 0)
             {
                 var skipSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var device in transferring)
+                foreach (var (device, lease) in leased)
                 {
                     AddEndpointsToSkipSet(skipSet, device);
-                    _log.Internal($"DeviceConnectionManager.FindDevices: Discovery ({occasion}): not scanning the device, a transfer holds it", device.DeviceId);
+                    _log.Internal($"DeviceConnectionManager.FindDevices: Discovery ({occasion}): not scanning the device, a {lease!.Kind} holds it", device.DeviceId);
                 }
 
                 skip = skipSet;
@@ -528,7 +531,7 @@ namespace TeensyRom.Core.Device
 
             foreach (var device in _byChip.Values)
             {
-                if (!transferringChips.Contains(device.DeviceId))
+                if (!leasedChips.Contains(device.DeviceId))
                 {
                     device.CommunicationPort.Dispose();
                 }
@@ -541,7 +544,7 @@ namespace TeensyRom.Core.Device
 
             foreach (var (chipId, device) in _byChip)
             {
-                if (!discoveredChips.Contains(chipId) && !transferringChips.Contains(chipId))
+                if (!discoveredChips.Contains(chipId) && !leasedChips.Contains(chipId))
                 {
                     device.MarkUnreachable();
                 }

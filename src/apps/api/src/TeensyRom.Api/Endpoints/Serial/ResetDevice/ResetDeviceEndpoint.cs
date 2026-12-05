@@ -22,7 +22,7 @@ namespace TeensyRom.Api.Endpoints.ResetDevice
                 .WithDescription(
                     "Resets a TeensyROM device.\n\n" +
                     "- Works the same as clicking the cartridge reset button.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
 
@@ -43,9 +43,9 @@ namespace TeensyRom.Api.Endpoints.ResetDevice
 
             if (!result.IsSuccess)
             {
-                if (result.ActiveTransferJobId is { } jobId)
+                if (result.ActiveLease is { } lease)
                 {
-                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, jobId));
+                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, lease));
                     return;
                 }
                 SendExternalError(result.Error);

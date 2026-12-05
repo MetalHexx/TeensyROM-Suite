@@ -312,8 +312,8 @@ public class TransferPumpTests : IDisposable
             await pump.StopAsync(CancellationToken.None);
         }
 
-        await mediator.Received(1).Send(Arg.Is<ResetCommand>(c => c.TransferJobId == job.JobId && c.DeviceId == job.DeviceId), Arg.Any<CancellationToken>());
-        await mediator.Received(1).Send(Arg.Is<TransferFilesCommand>(c => c.TransferJobId == job.JobId && c.DeviceId == job.DeviceId), Arg.Any<CancellationToken>());
+        await mediator.Received(1).Send(Arg.Is<ResetCommand>(c => c.LeaseHolderId == job.JobId && c.DeviceId == job.DeviceId), Arg.Any<CancellationToken>());
+        await mediator.Received(1).Send(Arg.Is<TransferFilesCommand>(c => c.LeaseHolderId == job.JobId && c.DeviceId == job.DeviceId), Arg.Any<CancellationToken>());
     }
 
     private static readonly DirectoryPath NewFolder = new("/transfers/");
