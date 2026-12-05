@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Time.Testing;
 using TeensyRom.Api.Transfers;
 using TeensyRom.Api.WatchFolders;
 using TeensyRom.Core.Abstractions;
@@ -19,6 +20,8 @@ public class WatchFolderDeliveryTests
     private readonly IDeviceConnectionManager _devices = Substitute.For<IDeviceConnectionManager>();
     private readonly ILoggingService _log = Substitute.For<ILoggingService>();
     private readonly FakeWatchedFileSystem _fs = new();
+    private readonly DeviceLeaseCoordinator _leases = new();
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly ConcurrentQueue<TransferJobStart> _starts = new();
     private readonly ConcurrentDictionary<string, List<string>> _added = new();
     private readonly ConcurrentQueue<string> _sealed = new();
@@ -41,13 +44,52 @@ public class WatchFolderDeliveryTests
             return new TransferSealResult(true, null);
         });
 
-        _delivery = new WatchFolderDelivery(_jobs, _store, _fs, _devices, _log);
+        _delivery = new WatchFolderDelivery(_jobs, _store, _fs, _devices, _leases, _time, _log);
     }
 
     private static TransferStartResult Started(TransferJobStart request) =>
-        new(new TransferJob(request.DeviceId, request.StorageType, new DirectoryPath(request.DestinationDirectory), new TransferOptions()), null, null, null);
+        new(new TransferJob(request.DeviceId, request.StorageType, new DirectoryPath(request.DestinationDirectory), new TransferOptions()), null, null, null, null);
 
-    private static TransferStartResult Refused(TransferStartError error) => new(null, error, "refused", null);
+    private static TransferStartResult Refused(TransferStartError error, DeviceLease? holder = null) =>
+        new(null, error, "refused", holder?.Kind is DeviceLeaseKind.Transfer ? holder.HolderId : null, holder);
+
+    private static DeviceLease Transfer(string id) => new(id, DeviceLeaseKind.Transfer);
+
+    private static DeviceLease Index(string id) => new(id, DeviceLeaseKind.Index);
+
+    /// <summary>Makes <see cref="ITransferJobService.Start"/> take the real lease the way the job service does: refused with the holder when the device is leased.</summary>
+    private void StartThroughTheLeaseCoordinator() =>
+        _jobs.Start(Arg.Any<TransferJobStart>()).Returns(call =>
+        {
+            var request = call.Arg<TransferJobStart>();
+            var started = Started(request);
+            var lease = Transfer(started.Job!.JobId);
+
+            return _leases.TryAcquire(request.DeviceId, lease) ? started : Refused(TransferStartError.DeviceBusy, _leases.GetHolder(request.DeviceId));
+        });
+
+    private async Task PassTimeUntilDone(Task delivering, TimeSpan step)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+
+        while (!delivering.IsCompleted)
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("The delivery never finished.");
+            _time.Advance(step);
+            await Task.Delay(5);
+        }
+
+        await delivering;
+    }
+
+    private async Task PassTime(TimeSpan span, TimeSpan step)
+    {
+        for (var passed = TimeSpan.Zero; passed < span; passed += step)
+        {
+            _time.Advance(step);
+            await Task.Delay(5);
+        }
+    }
 
     private static WatchFolderDestination Destination(string deviceId, TeensyStorageType storage = TeensyStorageType.SD, string path = "/auto/", bool launch = false) =>
         new() { Id = $"d-{deviceId}", DeviceId = deviceId, StorageType = storage, Path = path, Launch = launch };
@@ -122,6 +164,114 @@ public class WatchFolderDeliveryTests
         _log.Received(1).InternalWarning(Arg.Any<string>(), "dev-a");
         await _jobs.DidNotReceiveWithAnyArgs().AddFileAsync(default!, default!, default!, default, default);
         _jobs.DidNotReceiveWithAnyArgs().Seal(default!);
+    }
+
+    [Fact]
+    public async Task TransferHoldingTheDevice_IsSkippedAtOnceWithoutWaiting()
+    {
+        var folder = Folder(Destination("dev-a"));
+        _jobs.Start(Arg.Any<TransferJobStart>()).Returns(Refused(TransferStartError.DeviceBusy, Transfer("job-1")));
+
+        await Deliver(folder, File("tune.sid"));
+
+        _log.Received(1).InternalWarning(Arg.Any<string>(), "dev-a");
+        _jobs.ReceivedWithAnyArgs(1).Start(default!);
+        _jobs.DidNotReceiveWithAnyArgs().Seal(default!);
+    }
+
+    [Fact]
+    public async Task IndexHoldingTheDevice_DeliversTheSetOnceTheLeaseFrees()
+    {
+        var folder = Folder(Destination("dev-a"));
+        StartThroughTheLeaseCoordinator();
+        _leases.TryAcquire("dev-a", Index("index-1")).Should().BeTrue();
+
+        var delivering = Deliver(folder, File("tune.sid"));
+        await PassTime(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1));
+
+        delivering.IsCompleted.Should().BeFalse();
+        _added.Should().BeEmpty();
+        _log.DidNotReceiveWithAnyArgs().InternalWarning(default!, default);
+
+        _leases.Release("dev-a", "index-1");
+        await PassTimeUntilDone(delivering, TimeSpan.FromSeconds(1));
+
+        _added["dev-a"].Should().Equal("tune.sid");
+        _sealed.Should().Equal("dev-a");
+        _log.DidNotReceiveWithAnyArgs().InternalWarning(default!, default);
+    }
+
+    [Fact]
+    public async Task TwoSetsWaitingOnAnIndex_FirstTakesTheLeaseAsATransfer_SecondKeepsWaitingAndIsDeliveredAfterIt()
+    {
+        var folder = Folder(Destination("dev-a"));
+        StartThroughTheLeaseCoordinator();
+        _leases.TryAcquire("dev-a", Index("index-1")).Should().BeTrue();
+
+        var first = Deliver(folder, File("first.sid"));
+        var second = Deliver(folder, File("second.sid"));
+        _leases.Release("dev-a", "index-1");
+
+        while (_sealed.Count < 1)
+        {
+            _time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(5);
+        }
+
+        var holder = _leases.GetHolder("dev-a")!;
+        holder.Kind.Should().Be(DeviceLeaseKind.Transfer);
+        var (winner, loser) = first.IsCompleted ? (first, second) : (second, first);
+        await PassTime(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(1));
+
+        winner.IsCompleted.Should().BeTrue();
+        loser.IsCompleted.Should().BeFalse();
+        _sealed.Should().HaveCount(1);
+        _log.DidNotReceiveWithAnyArgs().InternalWarning(default!, default);
+
+        _leases.Release("dev-a", holder.HolderId);
+        await PassTimeUntilDone(loser, TimeSpan.FromSeconds(1));
+
+        _sealed.Should().HaveCount(2);
+        _added["dev-a"].Should().BeEquivalentTo("first.sid", "second.sid");
+        _log.DidNotReceiveWithAnyArgs().InternalWarning(default!, default);
+    }
+
+    [Fact]
+    public async Task IndexThatNeverFrees_SkipsTheSetOnceTheWaitLimitRunsOut()
+    {
+        var folder = Folder(Destination("dev-a"));
+        StartThroughTheLeaseCoordinator();
+        _leases.TryAcquire("dev-a", Index("index-1")).Should().BeTrue();
+
+        var delivering = Deliver(folder, File("tune.sid"));
+        await PassTime(WatchFolderDelivery.IndexWaitLimit - TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+
+        delivering.IsCompleted.Should().BeFalse();
+
+        await PassTimeUntilDone(delivering, TimeSpan.FromMinutes(1));
+
+        _log.Received(1).InternalWarning(Arg.Any<string>(), "dev-a");
+        _jobs.ReceivedWithAnyArgs(1).Start(default!);
+        _added.Should().BeEmpty();
+        _sealed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DeliveryCancelledWhileWaitingOnAnIndex_StopsQuietlyWithoutStartingAJob()
+    {
+        var folder = Folder(Destination("dev-a"));
+        StartThroughTheLeaseCoordinator();
+        _leases.TryAcquire("dev-a", Index("index-1")).Should().BeTrue();
+        using var cts = new CancellationTokenSource();
+
+        var delivering = _delivery.DeliverAsync(folder, new ArrivalSet(folder.Id, [File("tune.sid")]), cts.Token);
+        await PassTime(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1));
+        cts.Cancel();
+        await delivering;
+
+        _log.DidNotReceiveWithAnyArgs().InternalError(default!, default);
+        _jobs.ReceivedWithAnyArgs(1).Start(default!);
+        _sealed.Should().BeEmpty();
     }
 
     [Fact]

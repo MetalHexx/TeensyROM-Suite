@@ -37,7 +37,7 @@ namespace TeensyRom.Core.Storage
             return new BanLists(search.BannedDirectories, search.BannedFiles);
         }
     }
-    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceTransferLease transferLease) : IStorageService
+    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceLease transferLease) : IStorageService
     {
         private readonly ICommunicationPort _communicationPort = communicationPort;
         public async Task<FileItem?> GetFile(FilePath path) => (await LookupFile(path)).File;
@@ -266,7 +266,7 @@ namespace TeensyRom.Core.Storage
                     FilePath = playlistFile.Path,
                     DeviceId = settings.CartStorage.DeviceId,
                     CommunicationPort = _communicationPort,
-                    TransferJobId = transferJobId
+                    LeaseHolderId = transferJobId
                 }, ct);
 
                 var playlist = LaunchableItemSerializer.Deserialize<Playlist>(customResult.FileData);
@@ -362,7 +362,7 @@ namespace TeensyRom.Core.Storage
                         Recursive = false,
                         DeviceId = settings.CartStorage.DeviceId,
                         CommunicationPort = _communicationPort,
-                        TransferJobId = transferJobId
+                        LeaseHolderId = transferJobId
                     }, ct);
 
                     if (response.IsSuccess)

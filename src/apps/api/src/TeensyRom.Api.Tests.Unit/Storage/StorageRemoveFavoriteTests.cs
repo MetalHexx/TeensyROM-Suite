@@ -42,7 +42,7 @@ public class StorageRemoveFavoriteTests
         var file = Tune("/music/tune.sid");
         _cache.GetFavoriteFiles().Returns([Tune("/favorites/tune.sid")]);
         _mediator.Send(Arg.Any<DeleteFileCommand>(), Arg.Any<CancellationToken>())
-            .Returns(new DeleteFileResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = "job-1" });
+            .Returns(new DeleteFileResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
 
         var removed = await NewService().RemoveFavorite(file, TeensyStorageType.SD, CancellationToken.None);
 

@@ -31,7 +31,7 @@ public class ToggleMusicEndpointTests
     {
         var endpoint = GivenDevice();
         _mediator.Send(Arg.Any<ToggleMusicCommand>(), Arg.Any<CancellationToken>())
-            .Returns(new ToggleMusicResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = LeaseDoubles.JobId });
+            .Returns(new ToggleMusicResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
 
         await endpoint.Handle(new ToggleMusicRequest { DeviceId = DeviceId }, CancellationToken.None);
 

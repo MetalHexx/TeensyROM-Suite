@@ -23,7 +23,7 @@ namespace TeensyRom.Api.Tests.Integration.Common
 
         public Task<FileLaunchOutcome> LaunchAsync(string deviceId, TeensyStorageType storageType, FilePath path, CancellationToken ct)
         {
-            _calls.Enqueue(new RecordedLaunch(deviceId, storageType, path.Value, leases.GetHolder(deviceId)));
+            _calls.Enqueue(new RecordedLaunch(deviceId, storageType, path.Value, leases.GetHolder(deviceId)?.HolderId));
 
             return Task.FromResult(new FileLaunchOutcome(Status, null, Status.ToString()));
         }

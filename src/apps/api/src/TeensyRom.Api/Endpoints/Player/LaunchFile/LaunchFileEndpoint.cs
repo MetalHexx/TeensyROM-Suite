@@ -19,7 +19,7 @@ namespace TeensyRom.Api.Endpoints.Player.LaunchFile
                 .WithSummary("Launch File")
                 .WithDescription(
                     "Launches a file given a valid path to a file stored on the TeensyRom.\n\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 )
                 .WithTags("Player");
         }
@@ -41,7 +41,7 @@ namespace TeensyRom.Api.Endpoints.Player.LaunchFile
                     SendValidationError($"The file {r.FilePath} is not launchable.");
                     break;
                 case FileLaunchStatus.DeviceBusy:
-                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, outcome.DeviceName, outcome.ActiveJobId!));
+                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, outcome.DeviceName, outcome.ActiveLease!));
                     break;
                 case FileLaunchStatus.LookupFailed:
                 case FileLaunchStatus.LaunchFailed:

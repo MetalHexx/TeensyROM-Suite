@@ -8,6 +8,7 @@ using TeensyRom.Api.Endpoints.Transfers.GetJob;
 using TeensyRom.Api.Endpoints.Transfers.SealJob;
 using TeensyRom.Api.Models;
 using TeensyRom.Api.Transfers;
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Entities.Transfers;
 
@@ -285,7 +286,7 @@ namespace TeensyRom.Api.Tests.Integration.Transfers
                 var snapshot = await GetJobAsync(jobId);
                 snapshot.State.Should().Be(TransferJobState.Created);
 
-                leaseCoordinator.GetHolder(device.DeviceId).Should().Be(jobId);
+                leaseCoordinator.GetHolder(device.DeviceId).Should().Be(new DeviceLease(jobId, DeviceLeaseKind.Transfer));
             }
             finally
             {

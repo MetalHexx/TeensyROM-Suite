@@ -9,18 +9,28 @@ namespace TeensyRom.Api.WatchFolders
     /// <summary>
     /// Sends one arrival set to each destination its watch folder has right now, one transfer job per destination.
     /// Reads watched files only: they are copied to staging through <see cref="ITransferJobService.AddFileAsync"/>, and
-    /// never handed to anything that deletes its input.
+    /// never handed to anything that deletes its input. A device that is being indexed cannot take a transfer, so a
+    /// set arriving for it waits for the device's lease to free instead of being dropped (see <see cref="IndexWaitLimit"/>).
     /// </summary>
     public sealed class WatchFolderDelivery(
         ITransferJobService jobs,
         IWatchFolderStore store,
         IWatchedFileSystem fileSystem,
         IDeviceConnectionManager devices,
+        IDeviceLease leases,
+        TimeProvider time,
         ILoggingService log)
     {
+        /// <summary>The longest a set waits on an index before it is skipped; a full SD index takes about 4.5 minutes.</summary>
+        public static readonly TimeSpan IndexWaitLimit = TimeSpan.FromMinutes(15);
+
+        private static readonly TimeSpan LeasePollInterval = TimeSpan.FromSeconds(1);
+
         /// <summary>
         /// Destinations run concurrently and independently: one that cannot start is logged and skipped, and never
-        /// holds up or fails another. Nothing is retried or kept for later.
+        /// holds up or fails another. Nothing is retried or kept for later, except a set whose device is being indexed:
+        /// it waits, polling the device's lease, and once it is waiting it keeps waiting through any holder until it
+        /// starts or <see cref="IndexWaitLimit"/> runs out. A set that loses the freed lease to another set is not dropped.
         /// </summary>
         public async Task DeliverAsync(WatchFolder folder, ArrivalSet set, CancellationToken ct)
         {
@@ -39,18 +49,18 @@ namespace TeensyRom.Api.WatchFolders
         {
             try
             {
-                var started = jobs.Start(new TransferJobStart(
+                var started = await StartAsync(folder, destination, new TransferJobStart(
                     destination.DeviceId,
                     destination.StorageType,
                     destination.Path,
                     archiveCount,
                     TransferOrigin.FromWatchFolder(folder.Id, folder.Path),
                     destination.Launch,
-                    folder.AllFileTypesInArchives));
+                    folder.AllFileTypesInArchives), ct);
 
                 if (!started.Started)
                 {
-                    LogSkip(folder, destination, files, started.Error);
+                    LogSkip(folder, destination, files, started);
                     return;
                 }
 
@@ -81,6 +91,41 @@ namespace TeensyRom.Api.WatchFolders
             }
         }
 
+        /// <summary>
+        /// Starts the job, and when an index holds the device waits for its lease to free and starts again. Each poll
+        /// a free lease is a start attempt; a refusal there - another set took the lease first - keeps the wait going.
+        /// A transfer holder met on the first attempt is returned at once. Returns the last refusal when the cap runs out.
+        /// </summary>
+        private async Task<TransferStartResult> StartAsync(WatchFolder folder, WatchFolderDestination destination, TransferJobStart request, CancellationToken ct)
+        {
+            var started = jobs.Start(request);
+
+            if (started.Holder is not { Kind: DeviceLeaseKind.Index })
+            {
+                return started;
+            }
+
+            log.Internal($"Watch folder {folder.Path}: waiting for the index on {DeviceLabel(destination.DeviceId)} to finish before sending.", destination.DeviceId);
+            var waitingSince = time.GetTimestamp();
+
+            while (started.Error is TransferStartError.DeviceBusy)
+            {
+                if (time.GetElapsedTime(waitingSince) >= IndexWaitLimit)
+                {
+                    break;
+                }
+
+                await Task.Delay(LeasePollInterval, time, ct);
+
+                if (leases.GetLease(destination.DeviceId) is null)
+                {
+                    started = jobs.Start(request);
+                }
+            }
+
+            return started;
+        }
+
         private async Task AddFileAsync(
             TransferJob job, WatchFolder folder, WatchFolderDestination destination, ArrivedFile file, CancellationToken ct)
         {
@@ -100,13 +145,13 @@ namespace TeensyRom.Api.WatchFolders
             }
         }
 
-        private void LogSkip(WatchFolder folder, WatchFolderDestination destination, List<ArrivedFile> files, TransferStartError? error)
+        private void LogSkip(WatchFolder folder, WatchFolderDestination destination, List<ArrivedFile> files, TransferStartResult refused)
         {
-            var reason = error switch
+            var reason = refused.Error switch
             {
                 TransferStartError.DeviceNotFound => "not connected",
                 TransferStartError.StorageUnavailable => "storage missing",
-                TransferStartError.DeviceBusy => "already transferring",
+                TransferStartError.DeviceBusy => refused.Holder is { Kind: DeviceLeaseKind.Index } ? "busy indexing" : "already transferring",
                 TransferStartError.InvalidDestination => "invalid destination path",
                 _ => "could not start"
             };

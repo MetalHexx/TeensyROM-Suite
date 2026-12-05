@@ -1,3 +1,4 @@
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Commands;
 using TeensyRom.Core.Common;
 using TeensyRom.Core.Entities.Storage;
@@ -10,6 +11,7 @@ namespace TeensyRom.Core.Storage
     public static class IndexRunOutcomes
     {
         public const string BusyWithTransfer = "Busy with a transfer";
+        public const string BusyIndexing = "Busy indexing";
         public const string LostConnection = "Lost connection to the device.";
         public const string NoAnswer = "The TeensyROM did not answer in time.";
         public const string BusyRunningProgram = "The TeensyROM is busy running a program.";
@@ -35,7 +37,8 @@ namespace TeensyRom.Core.Storage
             return Failed(CauseOf(result));
         }
 
-        public static IndexRunResult Busy() => new() { Outcome = IndexOutcome.Busy, Cause = BusyWithTransfer };
+        public static IndexRunResult Busy(DeviceLeaseKind holder = DeviceLeaseKind.Transfer) =>
+            new() { Outcome = IndexOutcome.Busy, Cause = holder is DeviceLeaseKind.Index ? BusyIndexing : BusyWithTransfer };
 
         public static IndexRunResult Failed(string cause) => new() { Outcome = IndexOutcome.Failed, Cause = cause };
 
@@ -52,7 +55,7 @@ namespace TeensyRom.Core.Storage
         {
             var error = result.Error?.Trim('\0');
 
-            if (result.ActiveTransferJobId is not null) return OrSeeTheLog(error);
+            if (result.ActiveLease is not null) return OrSeeTheLog(error);
 
             return result.FailureKind switch
             {

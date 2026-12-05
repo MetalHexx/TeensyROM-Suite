@@ -53,7 +53,7 @@ namespace TeensyRom.Core.Abstractions
         /// <summary>
         /// Replaces each folder's cached entry with the device's own non-recursive listing, so a folder the index
         /// never held lists everything on the device, not only what a transfer has sent into it. Every read is
-        /// stamped with <paramref name="transferJobId"/> so it passes the transfer lockout for the job that holds
+        /// stamped with <paramref name="transferJobId"/> so it passes the device lease lockout for the job that holds
         /// the device. A failed read is logged and leaves the partial entry; nothing is written to disk. Only
         /// <see cref="OperationCanceledException"/> escapes.
         /// </summary>

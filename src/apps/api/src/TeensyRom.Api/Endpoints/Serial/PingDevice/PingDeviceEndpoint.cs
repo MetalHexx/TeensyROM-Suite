@@ -22,7 +22,7 @@ namespace TeensyRom.Api.Endpoints.Serial.PingDevice
                 .WithDescription(
                     "Pings a TeensyROM device to check if it is responsive.\n\n" +
                     "- Works the same as clicking the cartridge reset button.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
         public override async Task Handle(PingDeviceRequest r, CancellationToken ct)
@@ -42,9 +42,9 @@ namespace TeensyRom.Api.Endpoints.Serial.PingDevice
 
             if (!result.IsSuccess)
             {
-                if (result.ActiveTransferJobId is { } jobId)
+                if (result.ActiveLease is { } lease)
                 {
-                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, jobId));
+                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, lease));
                     return;
                 }
                 SendExternalError(string.IsNullOrWhiteSpace(result.Error?.Trim('\0')) ? "The TeensyROM did not answer the ping." : result.Error);

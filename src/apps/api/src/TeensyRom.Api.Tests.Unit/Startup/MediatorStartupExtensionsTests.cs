@@ -23,7 +23,7 @@ public class MediatorStartupExtensionsTests
             .Should().Equal(
                 typeof(LoggingBehavior<,>),
                 typeof(ExceptionBehavior<,>),
-                typeof(TransferLockoutBehavior<,>),
+                typeof(DeviceLeaseLockoutBehavior<,>),
                 typeof(CommunicationPortBehavior<,>));
     }
 
@@ -31,7 +31,7 @@ public class MediatorStartupExtensionsTests
     public void AddTeensyRomServices_ResolvesTheLeaseCoordinatorAndTheTransferLeaseToOneInstance()
     {
         var registered = new ServiceCollection().AddTeensyRomServices(registerHostedServices: false);
-        var leaseTypes = new[] { typeof(DeviceLeaseCoordinator), typeof(IDeviceLeaseCoordinator), typeof(IDeviceTransferLease) };
+        var leaseTypes = new[] { typeof(DeviceLeaseCoordinator), typeof(IDeviceLeaseCoordinator), typeof(IDeviceLease) };
         var leaseOnly = new ServiceCollection();
 
         foreach (var descriptor in registered.Where(d => leaseTypes.Contains(d.ServiceType)))
@@ -42,8 +42,8 @@ public class MediatorStartupExtensionsTests
         using var provider = leaseOnly.BuildServiceProvider();
         var coordinator = provider.GetRequiredService<IDeviceLeaseCoordinator>();
 
-        provider.GetRequiredService<IDeviceTransferLease>().Should().BeSameAs(coordinator);
-        coordinator.TryAcquire("device-1", "job-1");
-        provider.GetRequiredService<IDeviceTransferLease>().GetActiveJobId("device-1").Should().Be("job-1");
+        provider.GetRequiredService<IDeviceLease>().Should().BeSameAs(coordinator);
+        coordinator.TryAcquire("device-1", new DeviceLease("job-1", DeviceLeaseKind.Transfer));
+        provider.GetRequiredService<IDeviceLease>().GetActiveJobId("device-1").Should().Be("job-1");
     }
 }

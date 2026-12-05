@@ -25,7 +25,7 @@ namespace TeensyRom.Api.Endpoints.Themes.ApplyDeviceTheme
                     "- Resets the C64 and ends whatever is running.\n" +
                     "- The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors.\n" +
                     "- Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.\n\n" +
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).\n\n" +
                     "**Validation:**\n" +
                     "- The device id is 1-32 letters, digits, hyphens or underscores\n" +
                     "- Each color is 0-15\n" +
@@ -53,9 +53,9 @@ namespace TeensyRom.Api.Endpoints.Themes.ApplyDeviceTheme
 
             if (!result.IsSuccess)
             {
-                if (result.ActiveTransferJobId is { } jobId)
+                if (result.ActiveLease is { } lease)
                 {
-                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, jobId));
+                    SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, lease));
                     return;
                 }
                 SendExternalError(result.Error);

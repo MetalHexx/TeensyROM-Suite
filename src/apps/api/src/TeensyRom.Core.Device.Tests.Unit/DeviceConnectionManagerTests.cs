@@ -21,13 +21,7 @@ public class DeviceConnectionManagerTests
     private readonly ITeensyPortLocator _locator = Substitute.For<ITeensyPortLocator>();
     private readonly ConnectionOptions _options = new() { ConnectTimeoutMs = 5 };
     private readonly ILoggingService _log = Substitute.For<ILoggingService>();
-    private readonly IDeviceTransferLease _lease = Substitute.For<IDeviceTransferLease>();
-
-    public DeviceConnectionManagerTests()
-    {
-        // NSubstitute answers an unconfigured string member with "", which would read as a holder.
-        _lease.GetActiveJobId(Arg.Any<string>()).Returns((string?)null);
-    }
+    private readonly IDeviceLease _lease = Substitute.For<IDeviceLease>();
 
     private DeviceConnectionManager CreateManager() =>
         new(_finder, _cache, _transports, _interrogator, _locator, _options, _log, _lease);
@@ -363,8 +357,10 @@ public class DeviceConnectionManagerTests
         await _finder.Received(1).FindDevices(Arg.Is<IReadOnlySet<string>>(s => s.Count == 0), Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task FindDevices_FullScan_WithALeasedDevice_LeavesItsPortAndEndpointsAloneAndKeepsItListed()
+    [Theory]
+    [InlineData(DeviceLeaseKind.Transfer)]
+    [InlineData(DeviceLeaseKind.Index)]
+    public async Task FindDevices_FullScan_WithALeasedDevice_LeavesItsPortAndEndpointsAloneAndKeepsItListed(DeviceLeaseKind holder)
     {
         var leasedPort = CreatePort(ConnectionType.Tcp);
         var leased = CreateDevice("leased01", ConnectionType.Tcp, "10.0.0.5:80", leasedPort);
@@ -382,7 +378,7 @@ public class DeviceConnectionManagerTests
         _finder.ClearReceivedCalls();
         leasedPort.ClearReceivedCalls();
         freePort.ClearReceivedCalls();
-        _lease.GetActiveJobId("leased01").Returns("job-1");
+        _lease.GetLease("leased01").Returns(new DeviceLease("holder-1", holder));
 
         var second = await manager.FindDevices(autoConnect: false, CancellationToken.None, fullScan: true);
 
@@ -1210,17 +1206,19 @@ public class DeviceConnectionManagerTests
         _interrogator.DidNotReceiveWithAnyArgs().ReadVersion(default!);
     }
 
-    [Fact]
-    public async Task MoveToSerialAsync_UnitLeasedBeforeTheMove_IsTransferActiveWithoutCreatingASerialPort()
+    [Theory]
+    [InlineData(DeviceLeaseKind.Transfer)]
+    [InlineData(DeviceLeaseKind.Index)]
+    public async Task MoveToSerialAsync_UnitLeasedBeforeTheMove_IsTransferActiveWithoutCreatingASerialPort(DeviceLeaseKind holder)
     {
         var (manager, tcpDevice, tcpPort) = await AvailableTcpUnit("movelsd1", knownSerialPort: "COM5");
         AllowSerialLookup("movelsd1", "COM5");
-        _lease.GetActiveJobId("movelsd1").Returns("job-7");
+        _lease.GetLease("movelsd1").Returns(new DeviceLease("holder-7", holder));
 
         var outcome = await manager.MoveToSerialAsync("movelsd1", CancellationToken.None);
 
         outcome.Result.Should().Be(SerialMoveResult.TransferActive);
-        outcome.ActiveJobId.Should().Be("job-7");
+        outcome.ActiveLease.Should().Be(new DeviceLease("holder-7", holder));
         _transports.DidNotReceiveWithAnyArgs().CreateSerial(default!, default);
         manager.GetAvailableDevice("movelsd1").Should().BeSameAs(tcpDevice);
         tcpPort.DidNotReceive().Dispose();
@@ -1231,12 +1229,12 @@ public class DeviceConnectionManagerTests
     {
         var (manager, tcpDevice, tcpPort) = await AvailableTcpUnit("movelate", knownSerialPort: "COM5");
         var (serialPort, _) = ConfirmingSerialDevice("movelate", "COM5");
-        _lease.GetActiveJobId("movelate").Returns((string?)null, "job-9");
+        _lease.GetLease("movelate").Returns((DeviceLease?)null, new DeviceLease("job-9", DeviceLeaseKind.Transfer));
 
         var outcome = await manager.MoveToSerialAsync("movelate", CancellationToken.None);
 
         outcome.Result.Should().Be(SerialMoveResult.TransferActive);
-        outcome.ActiveJobId.Should().Be("job-9");
+        outcome.ActiveLease.Should().Be(new DeviceLease("job-9", DeviceLeaseKind.Transfer));
         serialPort.Received(1).Dispose();
         tcpPort.DidNotReceive().Dispose();
         manager.GetAvailableDevice("movelate").Should().BeSameAs(tcpDevice);

@@ -1,3 +1,4 @@
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Entities.Storage;
 using TeensyRom.Core.Entities.Transfers;
 
@@ -14,7 +15,11 @@ namespace TeensyRom.Api.Transfers
 
     public enum TransferStartError { DeviceNotFound, StorageUnavailable, InvalidDestination, DeviceBusy }
 
-    public sealed record TransferStartResult(TransferJob? Job, TransferStartError? Error, string? Message, string? ActiveJobId)
+    /// <summary>
+    /// <see cref="ActiveJobId"/> is the holder's id when a transfer holds the device; <see cref="Holder"/> is the
+    /// refusing lease whichever kind holds it. Both are null unless the start was refused as DeviceBusy.
+    /// </summary>
+    public sealed record TransferStartResult(TransferJob? Job, TransferStartError? Error, string? Message, string? ActiveJobId, DeviceLease? Holder)
     {
         public bool Started => Job is not null;
     }
@@ -31,7 +36,8 @@ namespace TeensyRom.Api.Transfers
     {
         /// <summary>
         /// Finds the available device and its storage, validates the destination, creates the job and takes the
-        /// device lease. On a lease conflict the job is removed again and ActiveJobId names the holder.
+        /// device lease. On a lease conflict the job is removed again, Holder is the lease that refused it and ActiveJobId
+        /// names the holder when it is a transfer.
         /// </summary>
         TransferStartResult Start(TransferJobStart request);
 

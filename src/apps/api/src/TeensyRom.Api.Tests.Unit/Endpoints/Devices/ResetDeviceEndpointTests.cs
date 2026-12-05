@@ -56,7 +56,7 @@ public class ResetDeviceEndpointTests
     {
         GivenDevice();
         _mediator.Send(Arg.Any<ResetCommand>(), Arg.Any<CancellationToken>())
-            .Returns(new ResetResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = LeaseDoubles.JobId });
+            .Returns(new ResetResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
         var endpoint = EndpointFactory.CreateEndpoint<ResetDeviceEndpoint>(_deviceManager, _mediator);
 
         await endpoint.Handle(new ResetDeviceRequest { DeviceId = DeviceId }, CancellationToken.None);

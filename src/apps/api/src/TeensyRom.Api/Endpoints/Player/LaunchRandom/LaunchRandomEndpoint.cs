@@ -8,7 +8,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Player.LaunchRandom
 {
-    public class LaunchRandomEndpoint(IDeviceConnectionManager deviceManager, IMediator mediator) : RadEndpoint<LaunchRandomRequest, LaunchRandomResponse>
+    public class LaunchRandomEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease, IMediator mediator) : RadEndpoint<LaunchRandomRequest, LaunchRandomResponse>
     {
         public override void Configure()
         {
@@ -31,7 +31,7 @@ namespace TeensyRom.Api.Endpoints.Player.LaunchRandom
                     "- Filter: `Games` - Only game-related files will be selected (e.g., .prg, .crt, .d64, etc). Includes demos and non-games.\n" +
                     "- Filter: `Music` - Only music or song files will be selected (e.g., .sid, .mus, .mp3, etc).\n" +
                     "- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
 
@@ -80,6 +80,13 @@ namespace TeensyRom.Api.Endpoints.Player.LaunchRandom
 
             if (file is null)
             {
+                // A whole-storage index empties the cache for its whole read, so a leased device finds nothing.
+                if (DeviceBusyProblem.For(lease, r.DeviceId, device.Cart.Name) is { } busy)
+                {
+                    SendProblem(busy);
+                    return;
+                }
+
                 SendNotFound($"No files were found.");
                 return;
             }
@@ -92,9 +99,9 @@ namespace TeensyRom.Api.Endpoints.Player.LaunchRandom
 				CommunicationPort = device.CommunicationPort
 			}, ct);
 
-			if (result.ActiveTransferJobId is { } jobId)
+			if (result.ActiveLease is { } holder)
 			{
-				SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, jobId));
+				SendProblem(DeviceBusyProblem.Create(r.DeviceId, device.Cart.Name, holder));
 				return;
 			}
 

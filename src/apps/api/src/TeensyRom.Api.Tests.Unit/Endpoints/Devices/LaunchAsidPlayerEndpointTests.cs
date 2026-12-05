@@ -60,7 +60,7 @@ public class LaunchAsidPlayerEndpointTests
     public async Task Handle_DeviceBusyWithTransfer_SendsTheSharedConflict()
     {
         GivenDevice();
-        GivenResult(new LaunchAsidPlayerResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = LeaseDoubles.JobId });
+        GivenResult(new LaunchAsidPlayerResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
 
         var endpoint = await WhenLaunched();
 
