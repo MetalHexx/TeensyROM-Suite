@@ -18,6 +18,12 @@ export const appRoutes: Route[] = [
       import('@teensyrom-nx/features/file-transfer').then((m) => m.DevTransferFixturesComponent),
   },
   {
+    // Dev-only fixture page that opens the real indexing dialog in every state. Unlinked from any nav.
+    path: 'dev/index-states',
+    loadComponent: () =>
+      import('@teensyrom-nx/app/shell').then((m) => m.DevIndexFixturesComponent),
+  },
+  {
     path: '',
     component: LayoutComponent,
     children: [

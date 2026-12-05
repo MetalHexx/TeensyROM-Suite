@@ -9,6 +9,7 @@ import {
   STORAGE_SERVICE,
   PLAYER_SERVICE,
   CRT_STORAGE,
+  IndexReport,
   IDeviceService,
   IStorageService,
   IVersionService,
@@ -23,9 +24,9 @@ import {
   TransferLaunchState,
   TransferOriginKind,
 } from '@teensyrom-nx/domain';
-import { PLAYER_CONTEXT, TransferStore, PlayerStore, PLAYER_STORAGE } from '@teensyrom-nx/application';
+import { DeviceStore, PLAYER_CONTEXT, TransferStore, PlayerStore, PLAYER_STORAGE } from '@teensyrom-nx/application';
 import { createMockPlayerContext } from '@teensyrom-nx/testing/app-mocks';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { Component } from '@angular/core';
@@ -33,6 +34,7 @@ import { NAV_ITEMS } from '@teensyrom-nx/app/navigation';
 import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { TransferModalComponent } from '@teensyrom-nx/features/file-transfer';
+import { IndexingDialogHostComponent } from '../components/indexing-dialog-host/indexing-dialog-host.component';
 import '../../test-setup';
 
 const createSnapshot = (overrides: Partial<TransferJobSnapshot> = {}): TransferJobSnapshot => ({
@@ -281,6 +283,70 @@ describe('LayoutComponent', () => {
 
       expect(transferModalCalls().length).toBe(1);
       expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('indexing dialog effect', () => {
+    let deviceStore: InstanceType<typeof DeviceStore>;
+    let indexResult: Subject<IndexReport>;
+
+    const indexingDialogCalls = () =>
+      mockDialog.open.mock.calls.filter(([componentType]) => componentType === IndexingDialogHostComponent);
+
+    beforeEach(() => {
+      deviceStore = TestBed.inject(DeviceStore);
+      indexResult = new Subject<IndexReport>();
+      TestBed.inject(DEVICE_STORAGE_SERVICE).index = () => indexResult;
+    });
+
+    const finishRun = async () => {
+      indexResult.next({ storages: [], logFilePath: null });
+      indexResult.complete();
+      await vi.waitFor(() => expect(deviceStore.indexRun()?.report).not.toBeNull());
+      fixture.detectChanges();
+    };
+
+    it('opens the dialog once when a run starts and not again when its report arrives', async () => {
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+
+      expect(indexingDialogCalls().length).toBe(1);
+      const [, config] = indexingDialogCalls()[0];
+      expect(config.disableClose).toBe(true);
+      expect(config.restoreFocus).toBe(true);
+
+      await finishRun();
+
+      expect(indexingDialogCalls().length).toBe(1);
+    });
+
+    it('closes the dialog once the finished run is dismissed', async () => {
+      const dialogRef = { close: vi.fn() };
+      mockDialog.open.mockReturnValue(dialogRef);
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+      await finishRun();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+
+      deviceStore.dismissIndexRun();
+      fixture.detectChanges();
+
+      expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens a fresh dialog for the next run after one was dismissed', async () => {
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+      await finishRun();
+      deviceStore.dismissIndexRun();
+      fixture.detectChanges();
+
+      indexResult = new Subject<IndexReport>();
+      TestBed.inject(DEVICE_STORAGE_SERVICE).index = () => indexResult;
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+
+      expect(indexingDialogCalls().length).toBe(2);
     });
   });
 
