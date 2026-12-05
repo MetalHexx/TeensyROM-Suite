@@ -1,11 +1,9 @@
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
+using TeensyRom.Cli.Output;
 using CliStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Commands.Index;
-
-/// <summary>One item the engine could not read while indexing, and left out.</summary>
-internal sealed record IndexSkippedEntry(string Path, IndexSkipKind Kind, string Reason);
 
 /// <summary>How indexing one storage ended: its outcome, the cause when it was not indexed, and every skipped item.</summary>
 internal sealed record StorageIndexReport(
@@ -27,8 +25,6 @@ internal sealed record StorageIndexReport(
 /// <param name="LogFile">The engine's log file, or null when it named none.</param>
 internal sealed record IndexRunReport(IReadOnlyList<StorageIndexReport> Storages, string? LogFile)
 {
-    public bool AllIndexed => Storages.All(storage => storage.IsIndexed);
-
     public static IndexRunReport From(IndexResponse response, string? deviceId, string? deviceName, CliStorageType storage) =>
         new([new StorageIndexReport(deviceId, deviceName, storage, response.Outcome, response.Cause, Map(response.Skipped))], LogFileOf(response.LogFilePath));
 

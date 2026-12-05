@@ -179,6 +179,16 @@ public class CliOutputTests
     }
 
     [Fact]
+    public void Error_OnATerminal_PrintsTheMessageExactly_WithoutNormalising()
+    {
+        const string message = "Read failed: cafe\u0301 [bold]";
+
+        Output(errIsTerminal: true).Error(new CliException(CliExitCode.Failed, message));
+
+        _consoles.StdErr.Contains(message, StringComparison.Ordinal).Should().BeTrue();
+    }
+
+    [Fact]
     public void Error_UnderJson_EndsStderrWithOneCompactJsonLine()
     {
         var output = Output();

@@ -1,5 +1,4 @@
 using TeensyRom.Cli.Api.Generated;
-using TeensyRom.Cli.Commands.Index;
 
 namespace TeensyRom.Cli.Output;
 
@@ -23,6 +22,9 @@ internal sealed record CliNotice(
     string? Fix = null,
     IReadOnlyList<IndexStorageNotice>? Storages = null,
     string? LogFile = null);
+
+/// <summary>One item the engine could not read while indexing, and left out.</summary>
+internal sealed record IndexSkippedEntry(string Path, IndexSkipKind Kind, string Reason);
 
 /// <summary>One storage's result in the <c>indexSummary</c> notice; <paramref name="Storage"/> is <c>sd</c> or <c>usb</c>.</summary>
 internal sealed record IndexStorageNotice(string? Device, string? DeviceId, string Storage, IndexOutcome Outcome, string? Cause, IReadOnlyList<IndexSkippedEntry> Skipped);

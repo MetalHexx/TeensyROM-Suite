@@ -15,15 +15,21 @@ internal static class IndexSummary
     private const string BusyCause = "Busy with a transfer.";
 
     /// <summary>
-    /// One storage: a sentence then its skipped items. Several: a block per storage. Then the hint when anything was
-    /// skipped, and the log file when the engine named one.
+    /// One storage: a sentence then its skipped items. Several storages, or any <c>--all</c> run: a block per storage,
+    /// or one line saying none was found. Then the hint when anything was skipped, and the log file when the engine
+    /// named one.
     /// </summary>
     /// <param name="path">The directory the run was asked to index.</param>
-    public static IReadOnlyList<string> Lines(IndexRunReport report, string path)
+    /// <param name="allDevices">True for <c>--all</c>, where every storage is named with its device.</param>
+    public static IReadOnlyList<string> Lines(IndexRunReport report, string path, bool allDevices = false)
     {
         var lines = new List<string>();
 
-        if (report.Storages.Count == 1)
+        if (report.Storages.Count == 0)
+        {
+            lines.Add("No storage was found to index.");
+        }
+        else if (report.Storages.Count == 1 && !allDevices)
         {
             var row = report.Storages[0];
 

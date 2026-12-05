@@ -3,6 +3,7 @@ using System.Net;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Commands.Index;
+using TeensyRom.Cli.Output;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Logging;
 using TeensyRom.Cli.Settings;

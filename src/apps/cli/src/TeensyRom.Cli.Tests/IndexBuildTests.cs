@@ -8,6 +8,7 @@ using TeensyRom.Cli.Commands.Common;
 using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Engine;
 using TeensyRom.Cli.Errors;
+using TeensyRom.Cli.Output;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Storage.Entities;
 using static TeensyRom.Cli.Tests.IndexTestReports;
@@ -533,6 +534,53 @@ public sealed class IndexBuildTests : IDisposable
 
         exitCode.Should().Be((int)CliExitCode.NotFound);
         StdOut.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WhenALaterStorageAbortsTheRun_TheStorageAlreadyIndexedIsStillReported()
+    {
+        _run = storage => storage == TeensyStorageType.SD
+            ? Task.FromResult(RunOf(Row(storage)))
+            : Task.FromException<IndexRunReport>(new TeensyApiException("The device went away.", 404));
+
+        var exitCode = await _host.RunAsync("index", "build");
+
+        exitCode.Should().Be((int)CliExitCode.NotFound);
+        StdOut.Should().Contain("Indexed sd storage from /.");
+        StdErrLines[^1].Should().Be("The device went away.");
+    }
+
+    [Fact]
+    public void ThePartialNotice_PrintsADeviceNameWithControlCharactersAsVisibleEscapes_AndKeepsTheRawNameInTheNotice()
+    {
+        var device = new DeviceSummary("a-1", "Al\u001bpha", true, "USB COM3", "Connected", SdAvailable: true, UsbAvailable: true);
+
+        var notice = IndexNotices.Partial(device, TeensyStorageType.SD, "/music");
+
+        notice.Message.Should().Contain("Al\\x1Bpha's SD storage");
+        notice.Message.Any(char.IsControl).Should().BeFalse();
+        notice.Device.Should().Be("Al\u001bpha");
+    }
+
+    [Fact]
+    public async Task All_WithOneRow_StillNamesTheDevice()
+    {
+        _storage.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(RunOf(Row(TeensyStorageType.SD, device: "Alpha")));
+
+        var exitCode = await _host.RunAsync("index", "build", "--all");
+
+        exitCode.Should().Be(0);
+        StdOut.Should().Contain("Alpha · SD: Indexed").And.NotContain("Indexed sd storage from");
+    }
+
+    [Fact]
+    public async Task All_WithNoRows_SaysNoStorageWasFound()
+    {
+        _storage.IndexAllAsync(Arg.Any<CancellationToken>()).Returns(RunOf());
+
+        await _host.RunAsync("index", "build", "--all");
+
+        StdOut.Should().Contain("No storage was found to index.");
     }
 
     [Fact]

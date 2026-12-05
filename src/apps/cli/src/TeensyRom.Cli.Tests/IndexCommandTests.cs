@@ -97,14 +97,14 @@ public sealed class IndexCommandTests : IDisposable
     public async Task Execute_OfAStorageWithSkips_ShowsTheAccount_WithControlCharactersAndBracketsPrintedAsText()
     {
         _storage.Index(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(RunOf(Row(outcome: IndexOutcome.IndexedWithSkips, skipped: [FolderSkip("/[31m[bold]Games")])));
+            .Returns(RunOf(Row(outcome: IndexOutcome.IndexedWithSkips, skipped: [FolderSkip("/\u001b[31m[bold]Games")])));
 
         var result = await Run("/");
 
         result.Should().Be(0);
         _console.Output.Should().Contain("Indexed sd storage from /. 1 item was skipped:")
             .And.Contain("Folder  /\\x1B[31m[bold]Games — could not be read · contents not indexed")
-            .And.Contain(IndexSummary.SkippedHint).And.Contain($"Logs: {LogFile}").And.NotContain("");
+            .And.Contain(IndexSummary.SkippedHint).And.Contain($"Logs: {LogFile}").And.NotContain("\u001b");
     }
 
     [Fact]
