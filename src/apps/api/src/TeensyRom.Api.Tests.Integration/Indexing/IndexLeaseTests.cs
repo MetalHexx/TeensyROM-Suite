@@ -54,13 +54,14 @@ namespace TeensyRom.Api.Tests.Integration.Indexing
             }
         }
 
-        private static async Task AssertBusyIndexingAsync(HttpResponseMessage response, string deviceId)
+        private static async Task AssertBusyIndexingAsync(HttpResponseMessage response, string deviceId, string indexRunId)
         {
             response.StatusCode.Should().Be(HttpStatusCode.Conflict);
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
             body.GetProperty("type").GetString().Should().Be(DeviceBusyProblem.IndexType);
             body.GetProperty("code").GetString().Should().Be(DeviceBusyProblem.IndexCode);
             body.GetProperty("deviceId").GetString().Should().Be(deviceId);
+            body.GetProperty("indexRunId").GetString().Should().Be(indexRunId);
         }
 
         [Fact]
@@ -71,12 +72,13 @@ namespace TeensyRom.Api.Tests.Integration.Indexing
             var running = f.RawClient.PostAsync(IndexUrl, null);
             await gate.Reached.WaitAsync(Patience);
             var readsOfTheRoot = Port.DirectoryReads.Count(path => path == "/");
+            var runId = Leases.GetLease(Device.DeviceId)!.HolderId;
 
             var ping = await f.RawClient.GetAsync($"/api/devices/{Device.DeviceId}/ping");
             var second = await f.RawClient.PostAsync(IndexUrl, null);
 
-            await AssertBusyIndexingAsync(ping, Device.DeviceId);
-            await AssertBusyIndexingAsync(second, Device.DeviceId);
+            await AssertBusyIndexingAsync(ping, Device.DeviceId, runId);
+            await AssertBusyIndexingAsync(second, Device.DeviceId, runId);
             Port.DirectoryReads.Count(path => path == "/").Should().Be(readsOfTheRoot, "the refused index never reached the device");
             Leases.GetLease(Device.DeviceId)!.Kind.Should().Be(DeviceLeaseKind.Index);
 

@@ -37,7 +37,7 @@ public class IndexAllEndpointTests : IDisposable
     {
         var lifetime = Substitute.For<IHostApplicationLifetime>();
         lifetime.ApplicationStopping.Returns(_shutdown.Token);
-        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>(), _notifier, _logFiles);
+        _indexRuns = new IndexRunCoordinator(_leases, lifetime, Substitute.For<ILoggingService>(), _notifier, _logFiles, TimeProvider.System);
         _leases.TryAcquire(BusyDeviceId, LeaseDoubles.TransferHolder);
         _logFiles.CurrentLogFilePath.Returns(LogFilePath);
         _settingsProvider.GetOrCreateDeviceSettings(Arg.Any<string>()).Returns(call => new DeviceSettings { DeviceId = call.Arg<string>() });

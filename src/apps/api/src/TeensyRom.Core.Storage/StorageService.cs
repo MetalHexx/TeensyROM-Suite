@@ -38,7 +38,7 @@ namespace TeensyRom.Core.Storage
             return new BanLists(search.BannedDirectories, search.BannedFiles);
         }
     }
-    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceLease transferLease) : IStorageService
+    public class StorageService(IStorageCache cache, StorageSettings settings, IMediator mediator, ILoggingService log, ISidMetadataService sidMetadata, IGameMetadataService gameMetadata, ICommunicationPort communicationPort, IDeviceLease leases) : IStorageService
     {
         private readonly ICommunicationPort _communicationPort = communicationPort;
         public async Task<FileItem?> GetFile(FilePath path) => (await LookupFile(path)).File;
@@ -172,7 +172,7 @@ namespace TeensyRom.Core.Storage
         {
             var deviceId = settings.CartStorage.DeviceId;
 
-            if (transferLease.GetLease(deviceId) is { } held && held.HolderId != leaseHolderId)
+            if (leases.GetLease(deviceId) is { } held && held.HolderId != leaseHolderId)
             {
                 log.InternalWarning($"Not indexing {path}: the device is busy with {held.Kind.ToString().ToLowerInvariant()} '{held.HolderId}'.", deviceId);
                 return IndexRunOutcomes.Busy(held);
