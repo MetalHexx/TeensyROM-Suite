@@ -88,6 +88,7 @@ describe('DeviceStore - index runs', () => {
     mockDeviceService.findDevices = vi.fn().mockReturnValue(of(devices));
     await store.findDevices();
   };
+  const isIndexing = () => store.indexRun()?.report === null;
   const sdIndexed = (deviceId: string) =>
     store.devices().find((d) => d.deviceId === deviceId)?.sdStorage?.indexExists;
   const usbIndexed = (deviceId: string) =>
@@ -130,7 +131,7 @@ describe('DeviceStore - index runs', () => {
       const done = store.indexStorage('device-1', StorageType.Sd);
 
       const running = store.indexRun();
-      expect(store.isIndexing()).toBe(true);
+      expect(isIndexing()).toBe(true);
       expect(running).toMatchObject({
         scope: 'storage',
         startingPath: null,
@@ -146,7 +147,7 @@ describe('DeviceStore - index runs', () => {
 
       expect(await done).toBe(true);
       const finished = store.indexRun();
-      expect(store.isIndexing()).toBe(false);
+      expect(isIndexing()).toBe(false);
       expect(finished?.finishedAt).not.toBeNull();
       expect(finished?.report?.logFilePath).toBe('C:/logs/index.log');
       expect(finished?.report?.storages[0].deviceName).toBe('Test Device device-1');
@@ -277,8 +278,22 @@ describe('DeviceStore - index runs', () => {
       expect(await store.indexStorage('device-1', StorageType.Sd)).toBe(false);
 
       expect(store.indexRun()).toBeNull();
-      expect(store.isIndexing()).toBe(false);
+      expect(isIndexing()).toBe(false);
       expect(store.error()).toBeNull();
+    });
+
+    it('leaves a storage indexed when the request fails before the engine answers', async () => {
+      await loadDevices(
+        createIndexTestDevice('device-1', {
+          sdStorage: { deviceId: 'device-1', type: StorageType.Sd, available: true, indexExists: true },
+        })
+      );
+      mockStorageService.index.mockReturnValue(throwError(() => new Error('Network down.')));
+
+      expect(await store.indexStorage('device-1', StorageType.Sd)).toBe(false);
+
+      expect(store.indexRun()?.report?.storages[0].outcome).toBe(IndexOutcome.Failed);
+      expect(sdIndexed('device-1')).toBe(true);
     });
 
     it('stores a failed report with the error message on any other error', async () => {
@@ -322,7 +337,7 @@ describe('DeviceStore - index runs', () => {
 
       const done = store.indexStorageAllStorage();
 
-      expect(store.isIndexing()).toBe(true);
+      expect(isIndexing()).toBe(true);
       expect(store.indexRun()?.scope).toBe('all');
       expect(store.indexRun()?.targets).toEqual([
         {
@@ -336,7 +351,7 @@ describe('DeviceStore - index runs', () => {
       pending.next(reportOf());
       pending.complete();
       await done;
-      expect(store.isIndexing()).toBe(false);
+      expect(isIndexing()).toBe(false);
     });
 
     it('sets each storage indexed state from its own outcome', async () => {
@@ -380,6 +395,20 @@ describe('DeviceStore - index runs', () => {
       expect(store.error()).toBeNull();
     });
 
+    it('leaves a storage indexed when the request fails before the engine answers', async () => {
+      await loadDevices(
+        createIndexTestDevice('device-1', {
+          sdStorage: { deviceId: 'device-1', type: StorageType.Sd, available: true, indexExists: true },
+        })
+      );
+      mockStorageService.indexAll.mockReturnValue(throwError(() => new Error('Network down.')));
+
+      await store.indexStorageAllStorage();
+
+      expect(store.indexRun()?.report?.storages[0].outcome).toBe(IndexOutcome.Failed);
+      expect(sdIndexed('device-1')).toBe(true);
+    });
+
     it('leaves no run when a device is busy with a transfer', async () => {
       await loadDevices(createIndexTestDevice('device-1'));
       mockStorageService.indexAll.mockReturnValue(
@@ -414,7 +443,7 @@ describe('DeviceStore - index runs', () => {
 
       store.dismissIndexRun();
 
-      expect(store.isIndexing()).toBe(true);
+      expect(isIndexing()).toBe(true);
     });
   });
 });

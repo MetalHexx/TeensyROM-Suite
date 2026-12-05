@@ -56,7 +56,7 @@ describe('IndexingDialogComponent', () => {
       expect(text('elapsed')).toContain('4:27 elapsed');
       expect(byId('hint')).toBeNull();
       expect(byId('logs')).toBeNull();
-      expect(byId('close')).not.toBeNull();
+      expect(byId('close')).toBeNull();
     });
 
     it('lists every skipped item with its detail and kind, plus the hint and the whole log path', () => {
@@ -114,7 +114,7 @@ describe('IndexingDialogComponent', () => {
       render(fixtures.RUNNING);
       expect(byId('close')).toBeNull();
 
-      render(fixtures.COMPLETE);
+      render(fixtures.FAILED);
       await fixture.whenStable();
 
       expect(document.activeElement).toBe(byId('close')?.querySelector('button'));
@@ -123,13 +123,13 @@ describe('IndexingDialogComponent', () => {
 
     it('does not take focus back on later view model updates', async () => {
       document.body.appendChild(root);
-      render(fixtures.COMPLETE);
+      render(fixtures.FAILED);
       await fixture.whenStable();
       const other = document.createElement('button');
       document.body.appendChild(other);
       other.focus();
 
-      render({ ...fixtures.COMPLETE, announcement: 'changed' });
+      render({ ...fixtures.FAILED, announcement: 'changed' });
       await fixture.whenStable();
 
       expect(document.activeElement).toBe(other);

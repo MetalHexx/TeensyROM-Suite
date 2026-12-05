@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { LayoutComponent } from './layout.component';
 import {
@@ -9,6 +9,7 @@ import {
   STORAGE_SERVICE,
   PLAYER_SERVICE,
   CRT_STORAGE,
+  DeviceBusyError,
   IndexReport,
   IDeviceService,
   IStorageService,
@@ -35,6 +36,7 @@ import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { TransferModalComponent } from '@teensyrom-nx/features/file-transfer';
 import { IndexingDialogHostComponent } from '../components/indexing-dialog-host/indexing-dialog-host.component';
+import { INDEXING_DIALOG_OPEN_DELAY_MS } from '../components/indexing-dialog-host/open-indexing-dialog';
 import '../../test-setup';
 
 const createSnapshot = (overrides: Partial<TransferJobSnapshot> = {}): TransferJobSnapshot => ({
@@ -297,7 +299,14 @@ describe('LayoutComponent', () => {
       deviceStore = TestBed.inject(DeviceStore);
       indexResult = new Subject<IndexReport>();
       TestBed.inject(DEVICE_STORAGE_SERVICE).index = () => indexResult;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const waitOutOpenDelay = () => vi.advanceTimersByTime(INDEXING_DIALOG_OPEN_DELAY_MS);
 
     const finishRun = async () => {
       indexResult.next({ storages: [], logFilePath: null });
@@ -309,6 +318,7 @@ describe('LayoutComponent', () => {
     it('opens the dialog once when a run starts and not again when its report arrives', async () => {
       void deviceStore.indexStorage('device-1', StorageType.Sd);
       fixture.detectChanges();
+      waitOutOpenDelay();
 
       expect(indexingDialogCalls().length).toBe(1);
       const [, config] = indexingDialogCalls()[0];
@@ -325,6 +335,7 @@ describe('LayoutComponent', () => {
       mockDialog.open.mockReturnValue(dialogRef);
       void deviceStore.indexStorage('device-1', StorageType.Sd);
       fixture.detectChanges();
+      waitOutOpenDelay();
       await finishRun();
       expect(dialogRef.close).not.toHaveBeenCalled();
 
@@ -337,6 +348,7 @@ describe('LayoutComponent', () => {
     it('opens a fresh dialog for the next run after one was dismissed', async () => {
       void deviceStore.indexStorage('device-1', StorageType.Sd);
       fixture.detectChanges();
+      waitOutOpenDelay();
       await finishRun();
       deviceStore.dismissIndexRun();
       fixture.detectChanges();
@@ -345,8 +357,37 @@ describe('LayoutComponent', () => {
       TestBed.inject(DEVICE_STORAGE_SERVICE).index = () => indexResult;
       void deviceStore.indexStorage('device-1', StorageType.Sd);
       fixture.detectChanges();
+      waitOutOpenDelay();
 
       expect(indexingDialogCalls().length).toBe(2);
+    });
+
+    it('does not open the dialog for an index the device refuses as busy', async () => {
+      void deviceStore.indexStorage('device-1', StorageType.Sd);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(INDEXING_DIALOG_OPEN_DELAY_MS - 1);
+
+      indexResult.error(new DeviceBusyError('device-1', 'job-1', 'busy'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(deviceStore.indexRun()).toBeNull();
+      fixture.detectChanges();
+      waitOutOpenDelay();
+
+      expect(indexingDialogCalls().length).toBe(0);
+    });
+
+    it('does not open the dialog for an Index All the device refuses as busy', async () => {
+      TestBed.inject(DEVICE_STORAGE_SERVICE).indexAll = () => indexResult;
+      void deviceStore.indexStorageAllStorage();
+      fixture.detectChanges();
+
+      indexResult.error(new DeviceBusyError('device-1', 'job-1', 'busy'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(deviceStore.indexRun()).toBeNull();
+      fixture.detectChanges();
+      waitOutOpenDelay();
+
+      expect(indexingDialogCalls().length).toBe(0);
     });
   });
 

@@ -79,17 +79,6 @@
   font-size: 0.8125rem;
 }
 
-@mixin failure-row-kind {
-  flex: none;
-  margin-left: auto;
-  padding-top: 2px;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--color-dimmed-light);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
 /// The "and N more" overflow line under a truncated list.
 @mixin failures-more {
   flex: none;
