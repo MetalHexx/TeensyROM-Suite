@@ -21,7 +21,7 @@ function serialModule() {
 // Tokens from the firmware's Common_Defs.h. The app sends a token high byte first; the TR answers
 // low byte first, so Ack (0x64CC) arrives as CC 64 and GoodSid (0x9B81) as 81 9B.
 export const Token = {
-  Launch: 0x6444, Version: 0x6476, Ack: 0x64CC, Reset: 0x64EE,
+  Launch: 0x6444, ListDirectory: 0x64DE, Version: 0x6476, Ack: 0x64CC, Reset: 0x64EE,
   FwCheck: 0x64E0, FwMinimal: 0x64E1, FwFull: 0x64E2,
   Retry: 0x9B7E, Fail: 0x9B7F, BadSid: 0x9B80, GoodSid: 0x9B81,
 };
