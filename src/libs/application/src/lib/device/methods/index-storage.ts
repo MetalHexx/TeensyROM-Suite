@@ -1,9 +1,19 @@
 import { inject } from '@angular/core';
-import { patchState, WritableStateSource } from '@ngrx/signals';
-import { IStorageService, DEVICE_STORAGE_SERVICE, StorageType } from '@teensyrom-nx/domain';
+import { WritableStateSource } from '@ngrx/signals';
+import {
+  IStorageService,
+  DEVICE_STORAGE_SERVICE,
+  DeviceBusyError,
+  IndexOutcome,
+  IndexReport,
+  StorageType,
+} from '@teensyrom-nx/domain';
+import { createAction } from '@teensyrom-nx/utils';
 import { firstValueFrom } from 'rxjs';
+import { updateState } from '../../with-devtools';
 import { DeviceState } from '../device-store';
-import { setStorageIndexed } from './storage-index-state';
+import { IndexRun } from '../index-run';
+import { applyIndexOutcomes, failedReport } from './index-run-state';
 
 type SignalStore<T> = {
   [K in keyof T]: () => T[K];
@@ -20,34 +30,52 @@ export function indexStorage(
 ) {
   return {
     /**
-     * Indexes a device's storage, or only the folder at `startingPath` and everything below it.
-     * Drives `isIndexing` for either. Marks the storage as indexed (`indexExists`) only for a
-     * full index, since a partial one leaves the rest of the storage as it was.
+     * Indexes a device's storage, or only the folder at `startingPath` and everything below it, and
+     * holds the run in `indexRun` until it is dismissed. Marks the storage as indexed (`indexExists`)
+     * from the outcome only for a full index, since a partial one leaves the rest of the storage as it was.
      *
-     * @returns `true` when the index succeeded, `false` when it failed (the error is also stored).
+     * @returns `true` when the storage was indexed (skipped items allowed); `false` when it was
+     *   stopped, failed, busy or the device was busy with a transfer.
      */
     indexStorage: async (
       deviceId: string,
       storageType: StorageType,
       startingPath?: string
     ): Promise<boolean> => {
-      patchState(store, { isIndexing: true, error: null });
+      const fullIndex = isFullIndex(startingPath);
+      const deviceName = store.devices().find((d) => d.deviceId === deviceId)?.name ?? '';
+      const target = { deviceId, deviceName, storageTypes: [storageType] };
+      const run: IndexRun = {
+        scope: 'storage',
+        targets: [target],
+        startingPath: fullIndex ? null : (startingPath ?? null),
+        startedAt: Date.now(),
+        finishedAt: null,
+        report: null,
+      };
+      updateState(store, createAction('index-storage-start'), { indexRun: run });
+
+      let report: IndexReport;
       try {
-        await firstValueFrom(storageService.index(deviceId, storageType, startingPath));
-
-        if (!isFullIndex(startingPath)) {
-          patchState(store, { isIndexing: false });
-          return true;
-        }
-
-        const updatedDevices = setStorageIndexed(store.devices(), deviceId, storageType, true);
-
-        patchState(store, { devices: updatedDevices, isIndexing: false });
-        return true;
+        const result = await firstValueFrom(
+          storageService.index(deviceId, storageType, startingPath)
+        );
+        report = { ...result, storages: result.storages.map((row) => ({ ...row, deviceName })) };
       } catch (error) {
-        patchState(store, { isIndexing: false, error: String(error) });
-        return false;
+        if (error instanceof DeviceBusyError) {
+          updateState(store, createAction('index-storage-busy'), { indexRun: null });
+          return false;
+        }
+        report = failedReport([target], error instanceof Error ? error.message : String(error));
       }
+
+      updateState(store, createAction('index-storage-finish'), (state) => ({
+        indexRun: { ...run, report, finishedAt: Date.now() },
+        devices: fullIndex ? applyIndexOutcomes(state.devices, report.storages) : state.devices,
+      }));
+
+      const outcome = report.storages[0]?.outcome;
+      return outcome === IndexOutcome.Indexed || outcome === IndexOutcome.IndexedWithSkips;
     },
   };
 }

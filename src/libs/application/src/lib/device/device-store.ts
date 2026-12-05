@@ -21,6 +21,8 @@ import {
 } from './methods/index';
 import { indexStorage } from './methods/index-storage';
 import { indexAllStorage } from './methods/index-all-storage';
+import { dismissIndexRun } from './methods/dismiss-index-run';
+import { IndexRun } from './index-run';
 import { resetAllDevices } from './methods/reset-all-devices';
 import { pingAllDevices } from './methods/ping-devices';
 import { applyIndexStatus } from './methods/apply-index-status';
@@ -30,7 +32,7 @@ export type DeviceState = {
   devices: Device[];
   hasInitialised: boolean;
   isLoading: boolean;
-  isIndexing: boolean;
+  indexRun: IndexRun | null;
   error: string | null;
   reconnectingDeviceIds: string[];
 };
@@ -39,7 +41,7 @@ const initialState: DeviceState = {
   devices: [],
   hasInitialised: false,
   isLoading: true,
-  isIndexing: false,
+  indexRun: null,
   error: null,
   reconnectingDeviceIds: [],
 };
@@ -59,6 +61,7 @@ export const DeviceStore = signalStore(
 
     return {
       usableDevices,
+      isIndexing: computed(() => store.indexRun()?.report === null),
       hasEnabledDevices: computed(() => usableDevices().length > 0),
     };
   }),
@@ -77,6 +80,7 @@ export const DeviceStore = signalStore(
       ...renameDevice(store, deviceService),
       ...indexStorage(store, storageService),
       ...indexAllStorage(store, storageService),
+      ...dismissIndexRun(store),
       ...resetAllDevices(store, deviceService),
       ...pingAllDevices(store, deviceService),
       ...applyIndexStatus(store),

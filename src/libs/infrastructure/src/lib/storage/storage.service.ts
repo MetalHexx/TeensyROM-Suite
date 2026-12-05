@@ -5,6 +5,10 @@ import {
   SearchResponse,
   SaveFavoriteResponse,
   RemoveFavoriteResponse,
+  IndexResponse,
+  IndexResponseFromJSON,
+  IndexAllResponse,
+  ResponseError,
 } from '@teensyrom-nx/data-access/api-client';
 import {
   StorageDirectory,
@@ -14,11 +18,15 @@ import {
   PlayerFilterType,
   ALERT_SERVICE,
   API_CONFIG,
+  IndexReport,
 } from '@teensyrom-nx/domain';
 import { DomainMapper } from '../domain.mapper';
-import { Observable, map, catchError, from, switchMap, throwError } from 'rxjs';
+import { Observable, map, catchError, from, of, switchMap, throwError } from 'rxjs';
 import { logError } from '@teensyrom-nx/utils';
 import { extractProblemMessage, failOnDeviceBusy } from '../error/api-error.utils';
+import { toIndexAllReport, toSingleIndexReport } from './index-report.mapper';
+
+const INDEX_UNREACHABLE_MESSAGE = 'Could not reach Trom API to index storage.';
 
 @Injectable({ providedIn: 'root' })
 export class StorageService implements IStorageService {
@@ -48,16 +56,35 @@ export class StorageService implements IStorageService {
     );
   }
 
-  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<unknown> {
+  /**
+   * Indexes a storage, or the folder at `startingPath` and below. A stopped or failed index (the
+   * engine answers 502 with the typed report) is emitted as a report, not an error, and raises no alert.
+   * A device busy with a transfer warns and fails with `DeviceBusyError`; anything else fails with a
+   * message fit for the user.
+   */
+  index(deviceId: string, storageType: StorageType, startingPath?: string): Observable<IndexReport> {
     const apiStorageType = DomainMapper.toApiStorageType(storageType);
     return from(
       this.apiService.index({ deviceId, storageType: apiStorageType, startingPath })
-    ).pipe(catchError((error) => this.handleError(error, 'index', 'Failed to index storage')));
+    ).pipe(
+      map((response: IndexResponse) => toSingleIndexReport(response, deviceId, storageType)),
+      catchError((error) =>
+        from(this.readIndexFailureReport(error)).pipe(
+          switchMap((response) =>
+            response
+              ? of(toSingleIndexReport(response, deviceId, storageType))
+              : this.failIndex(error, 'index')
+          )
+        )
+      )
+    );
   }
 
-  indexAll(): Observable<unknown> {
+  /** Indexes every available storage on every usable device, reporting each storage's outcome. */
+  indexAll(): Observable<IndexReport> {
     return from(this.apiService.indexAll({})).pipe(
-      catchError((error) => this.handleError(error, 'indexAll', 'Failed to index all storage'))
+      map((response: IndexAllResponse) => toIndexAllReport(response)),
+      catchError((error) => this.failIndex(error, 'indexAll'))
     );
   }
 
@@ -121,6 +148,31 @@ export class StorageService implements IStorageService {
         return void 0;
       }),
       catchError((error) => this.handleError(error, 'removeFavorite', 'Failed to remove favorite'))
+    );
+  }
+
+  /** The typed report the engine sends with a 502 when a single-storage index stopped or failed. */
+  private async readIndexFailureReport(error: unknown): Promise<IndexResponse | null> {
+    if (!(error instanceof ResponseError) || error.response?.status !== 502) {
+      return null;
+    }
+    try {
+      const body = await error.response.clone().json();
+      return body && typeof body === 'object' && 'outcome' in body ? IndexResponseFromJSON(body) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Index failures are shown by the index dialog, so no error alert is raised; only the busy warning is. */
+  private failIndex(error: unknown, methodName: string): Observable<never> {
+    logError(`StorageService.${methodName} error:`, error);
+    return failOnDeviceBusy(error, this.alertService, () =>
+      from(extractProblemMessage(error)).pipe(
+        switchMap((apiMessage) =>
+          throwError(() => new Error(apiMessage ?? INDEX_UNREACHABLE_MESSAGE))
+        )
+      )
     );
   }
 
