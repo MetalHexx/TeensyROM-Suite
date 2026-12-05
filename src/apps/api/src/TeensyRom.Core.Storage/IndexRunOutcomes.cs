@@ -39,7 +39,7 @@ namespace TeensyRom.Core.Storage
 
         public static IndexRunResult Failed(string cause) => new() { Outcome = IndexOutcome.Failed, Cause = cause };
 
-        /// <summary>A failure that escaped the command pipeline. A link failure keeps its user-facing message; anything else is described by its kind, never by the exception's text.</summary>
+        /// <summary>A failure that escaped the command pipeline. A link failure keeps its user-facing message; anything else is described by its kind, never by the exception's text. Failures the command pipeline already turned into a result keep that result's message (see <c>CauseOf</c>).</summary>
         public static IndexRunResult FromException(Exception ex) => Failed(ex switch
         {
             TeensyLinkException link when LinkMessages.IsLinkLost(link.Message) => LostConnection,
