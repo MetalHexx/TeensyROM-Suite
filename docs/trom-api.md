@@ -14,10 +14,6 @@ To run it in a terminal window instead, run `trom-suite` on Homebrew, or run `./
 
 It listens on port `10213`.
 
-## Desktop app (experimental)
-
-The [desktop app](trom-ui.md#desktop-app-experimental) starts its own copy of Trom API for its window, and stops it when you close the window. The copy is a separate instance from the one above: it does not listen on port `10213`, and `trom api status` does not see it. It keeps its own data folder instead of the data home that Trom API and `trom` share.
-
 ## HTTPS
 
 Trom API also serves the same app over HTTPS, on port `10214`. The port is set by `Https:Port` in `api/appsettings.json`. Both ports serve the same app, and nothing redirects http to https, so each address works on its own. `trom ui` lists the secure address for each network address; [getting started](getting-started.md#secure-address) explains how to use it.
