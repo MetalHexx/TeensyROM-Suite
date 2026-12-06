@@ -17,6 +17,16 @@ namespace TeensyRom.Cli.Settings
         private const int CollisionAttempts = 5;
         private static readonly TimeSpan CollisionRetryDelay = TimeSpan.FromMilliseconds(20);
 
+        /// <summary>
+        /// Every <see cref="TeensySettings"/> member has a concrete type, so the file never needs a <c>$type</c>.
+        /// <see cref="TypeNameHandling.None"/> ignores one if it's there: a type named in the file is never instantiated.
+        /// </summary>
+        private static readonly JsonSerializerSettings JsonSettings = new()
+        {
+            TypeNameHandling = TypeNameHandling.None,
+            Formatting = Formatting.Indented
+        };
+
         private BehaviorSubject<TeensySettings> _settings;
         private readonly ILoggingService _logger;
 
@@ -58,11 +68,7 @@ namespace TeensyRom.Cli.Settings
         /// define (for example a COM port or banned lists) are ignored.
         /// </summary>
         public static TeensySettings? Deserialize(string json) =>
-            JsonConvert.DeserializeObject<TeensySettings>(json, new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Auto,
-                Formatting = Formatting.Indented
-            });
+            JsonConvert.DeserializeObject<TeensySettings>(json, JsonSettings);
 
         private TeensySettings InitDefaultSettings()
         {
@@ -79,11 +85,7 @@ namespace TeensyRom.Cli.Settings
             {
                 _logger.InternalError($"Settings failed validation.  Please correct the errors and try again.");
                 _logger.InternalError("Writing Settings value");
-                var settingsString = JsonConvert.SerializeObject(settings, Formatting.Indented, new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.Auto,
-                    Formatting = Formatting.Indented
-                });                
+                var settingsString = JsonConvert.SerializeObject(settings, JsonSettings);
                 _logger.InternalError(settingsString);
                 return false;
             }
@@ -109,11 +111,7 @@ namespace TeensyRom.Cli.Settings
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(_settingsFilePath)!);
             }
-            var json = JsonConvert.SerializeObject(settings, Formatting.Indented, new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Auto,
-                Formatting = Formatting.Indented
-            });
+            var json = JsonConvert.SerializeObject(settings, JsonSettings);
             var temp = $"{_settingsFilePath}.{Guid.NewGuid():N}.tmp";
 
             try
