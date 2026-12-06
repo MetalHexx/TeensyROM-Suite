@@ -5561,7 +5561,6 @@
         },
         "description": "How one storage's index run ended."
       },
-      "JsonElement": { },
       "KnownMidiControllerDto": {
         "required": [
           "id",

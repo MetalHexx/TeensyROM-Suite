@@ -61,6 +61,17 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
     }
 
     [Fact]
+    public async Task Document_HasNoJsonElementComponent()
+    {
+        // Nothing references it once opaque properties are open schemas, and a generated JsonElement class
+        // would clash with System.Text.Json.JsonElement in every client that imports the generated namespace.
+        using var document = await GetDocument();
+
+        document.RootElement.GetProperty("components").GetProperty("schemas")
+            .TryGetProperty("JsonElement", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ScalarReference_IsServed()
     {
         using var client = _factory.CreateClient();

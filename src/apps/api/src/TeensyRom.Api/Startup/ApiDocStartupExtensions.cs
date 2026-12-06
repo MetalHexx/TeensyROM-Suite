@@ -67,6 +67,10 @@ namespace TeensyRom.Api.Startup
                 }
             }
 
+            // Every use of the JsonElement component is now an open schema, so it is left unreferenced; drop it
+            // so no client generates a JsonElement class that clashes with System.Text.Json.JsonElement.
+            document.Components?.Schemas?.Remove(nameof(JsonElement));
+
             return Task.CompletedTask;
         }
 
