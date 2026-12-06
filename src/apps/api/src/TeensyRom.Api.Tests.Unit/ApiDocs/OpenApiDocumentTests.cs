@@ -61,6 +61,55 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
     }
 
     [Fact]
+    public async Task NullableReference_IsAllOfWithNullable()
+    {
+        using var document = await GetDocument();
+
+        var schema = document.RootElement
+            .GetProperty("components").GetProperty("schemas")
+            .GetProperty("GetHttpsStatusResponse").GetProperty("properties")
+            .GetProperty("changeReason");
+
+        schema.GetProperty("nullable").GetBoolean().Should().BeTrue();
+        var allOf = schema.GetProperty("allOf").EnumerateArray().ToList();
+        allOf.Should().ContainSingle();
+        allOf[0].GetProperty("$ref").GetString().Should().Be("#/components/schemas/HttpsCertificateChangeReason");
+        schema.TryGetProperty("oneOf", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Document_HasNoOneOfAnywhere()
+    {
+        // .NET 11 writes a nullable $ref as oneOf [null, $ref]; NSwag reads that as a new class.
+        using var document = await GetDocument();
+
+        FindOneOf(document.RootElement, "#").Should().BeEmpty();
+    }
+
+    private static List<string> FindOneOf(JsonElement element, string path)
+    {
+        var found = new List<string>();
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (property.Name == "oneOf") found.Add($"{path}/oneOf");
+                    found.AddRange(FindOneOf(property.Value, $"{path}/{property.Name}"));
+                }
+                break;
+            case JsonValueKind.Array:
+                var index = 0;
+                foreach (var item in element.EnumerateArray())
+                {
+                    found.AddRange(FindOneOf(item, $"{path}/{index++}"));
+                }
+                break;
+        }
+        return found;
+    }
+
+    [Fact]
     public async Task Document_HasNoJsonElementComponent()
     {
         // Nothing references it once opaque properties are open schemas, and a generated JsonElement class

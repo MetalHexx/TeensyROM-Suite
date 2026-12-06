@@ -36,6 +36,7 @@ namespace TeensyRom.Api.Startup
 
                 options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
                 options.AddDocumentTransformer(KeepOpaqueJsonElementOpen);
+                options.AddDocumentTransformer(WriteNullableReferencesAsAllOf);
             });
 
             return services;
@@ -73,6 +74,100 @@ namespace TeensyRom.Api.Startup
 
             return Task.CompletedTask;
         }
+
+        /// <summary>
+        /// .NET 11 writes a nullable <c>$ref</c> as <c>oneOf: [null, $ref]</c>. NSwag reads that as a new
+        /// wrapper class instead of the referenced type (a nullable enum becomes a class), so this rewrites
+        /// each such schema to <c>allOf: [$ref]</c> with <c>nullable: true</c>, the OpenAPI 3.0 idiom both
+        /// NSwag and openapi-generator understand. It applies wherever the shape appears: component
+        /// properties, array items, parameters, request bodies and responses.
+        /// </summary>
+        private static Task WriteNullableReferencesAsAllOf(
+            OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+        {
+            var visited = new HashSet<IOpenApiSchema>(ReferenceEqualityComparer.Instance);
+
+            foreach (var schema in (document.Components?.Schemas?.Keys.ToList() ?? []))
+            {
+                document.Components!.Schemas![schema] = RewriteNullableReferences(document.Components.Schemas[schema], visited);
+            }
+
+            foreach (var parameter in document.Components?.Parameters?.Values ?? [])
+            {
+                if (parameter is OpenApiParameter p && p.Schema is { } ps) p.Schema = RewriteNullableReferences(ps, visited);
+            }
+
+            foreach (var operation in document.Paths.Values.SelectMany(path => path.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>()))
+            {
+                foreach (var parameter in operation.Parameters ?? [])
+                {
+                    if (parameter is OpenApiParameter p && p.Schema is { } ps) p.Schema = RewriteNullableReferences(ps, visited);
+                }
+
+                RewriteContent(operation.RequestBody?.Content, visited);
+
+                foreach (var response in operation.Responses?.Values ?? Enumerable.Empty<IOpenApiResponse>())
+                {
+                    RewriteContent(response.Content, visited);
+                }
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private static void RewriteContent(IDictionary<string, IOpenApiMediaType>? content, HashSet<IOpenApiSchema> visited)
+        {
+            foreach (var media in content?.Values ?? [])
+            {
+                if (media is OpenApiMediaType concrete && concrete.Schema is { } schema) concrete.Schema = RewriteNullableReferences(schema, visited);
+            }
+        }
+
+        private static IOpenApiSchema RewriteNullableReferences(IOpenApiSchema schema, HashSet<IOpenApiSchema> visited)
+        {
+            if (schema is not OpenApiSchema concrete) return schema;
+
+            if (concrete.OneOf is { Count: 2 } oneOf)
+            {
+                var reference = oneOf.OfType<OpenApiSchemaReference>().SingleOrDefault();
+                var nullOnly = oneOf.OfType<OpenApiSchema>().SingleOrDefault(IsNullOnly);
+
+                if (reference is not null && nullOnly is not null)
+                {
+                    return new OpenApiSchema
+                    {
+                        AllOf = [reference],
+                        Type = JsonSchemaType.Null,
+                        Description = concrete.Description
+                    };
+                }
+            }
+
+            if (!visited.Add(concrete)) return schema;
+
+            if (concrete.Properties is { } properties)
+            {
+                foreach (var name in properties.Keys.ToList())
+                {
+                    properties[name] = RewriteNullableReferences(properties[name], visited);
+                }
+            }
+
+            if (concrete.Items is { } items) concrete.Items = RewriteNullableReferences(items, visited);
+            if (concrete.AdditionalProperties is { } additional) concrete.AdditionalProperties = RewriteNullableReferences(additional, visited);
+
+            foreach (var list in new[] { concrete.AllOf, concrete.AnyOf, concrete.OneOf })
+            {
+                if (list is null) continue;
+                for (var i = 0; i < list.Count; i++) list[i] = RewriteNullableReferences(list[i], visited);
+            }
+
+            return schema;
+        }
+
+        private static bool IsNullOnly(OpenApiSchema schema) =>
+            schema.Type == JsonSchemaType.Null ||
+            (schema.Type is null && schema.Enum is { Count: 1 } values && values[0] is null);
 
         /// <summary>
         /// Maps OpenAPI and Scalar endpoints with custom UI options.

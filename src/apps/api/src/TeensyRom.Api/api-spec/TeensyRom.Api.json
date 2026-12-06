@@ -4376,17 +4376,12 @@
             "$ref": "#/components/schemas/DjLoopBoundaryDto"
           },
           "end": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/DjLoopBoundaryDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "voices": {
             "type": "array",
@@ -4526,17 +4521,12 @@
             "$ref": "#/components/schemas/DjRowTuneDto"
           },
           "copiedFrom": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/DjMemoryLinkDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "lastSubtune": {
             "type": "integer",
@@ -4961,17 +4951,12 @@
         "type": "object",
         "properties": {
           "job": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/TransferJobDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model containing a device's active transfer job, or null when the device is idle."
@@ -5020,17 +5005,12 @@
         "type": "object",
         "properties": {
           "set": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/DjSetDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model carrying a DJ set."
@@ -5093,17 +5073,12 @@
             "$ref": "#/components/schemas/HttpsCertificateChange"
           },
           "changeReason": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/HttpsCertificateChangeReason"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "What HTTPS did for the current engine run."
@@ -5158,17 +5133,12 @@
             "description": "Each deck's own settings: slip and the live loop size in beats."
           },
           "sendSettings": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/SendSettingsDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model containing the whole MIDI settings set."
@@ -5221,17 +5191,12 @@
         "type": "object",
         "properties": {
           "grids": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/DjTuneGridsDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model carrying the beat grids kept for a tune."
@@ -5240,17 +5205,12 @@
         "type": "object",
         "properties": {
           "memory": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/DjTuneMemoryDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model carrying the memory kept for a tune."
@@ -5956,17 +5916,12 @@
             "description": "True when that was the folder's last destination and the folder was removed with it."
           },
           "watchFolder": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/WatchFolderDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Response model for a device removed from a watch folder."
@@ -6113,17 +6068,12 @@
             "nullable": true
           },
           "sendSettings": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
+            "allOf": [
               {
                 "$ref": "#/components/schemas/SendSettingsDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "description": "Request model for saving the whole MIDI settings set. The stored set is replaced as a whole."
