@@ -40,6 +40,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      # nx.json loads @nx/dotnet, whose project-graph analyzer runs `dotnet` and honours global.json (SDK 11).
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
