@@ -17,8 +17,9 @@ import * as runtime from '../runtime';
 import type {
   LaunchFileResponse,
   LaunchRandomResponse,
-  NullableOfTeensyFilterType,
   ProblemDetails,
+  StorageScope,
+  TeensyFilterType,
   TeensyStorageType,
   ToggleMusicResponse,
 } from '../models/index';
@@ -27,10 +28,12 @@ import {
     LaunchFileResponseToJSON,
     LaunchRandomResponseFromJSON,
     LaunchRandomResponseToJSON,
-    NullableOfTeensyFilterTypeFromJSON,
-    NullableOfTeensyFilterTypeToJSON,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+    StorageScopeFromJSON,
+    StorageScopeToJSON,
+    TeensyFilterTypeFromJSON,
+    TeensyFilterTypeToJSON,
     TeensyStorageTypeFromJSON,
     TeensyStorageTypeToJSON,
     ToggleMusicResponseFromJSON,
@@ -46,8 +49,8 @@ export interface LaunchFileRequest {
 export interface LaunchRandomRequest {
     deviceId: string;
     storageType: TeensyStorageType;
-    filterType?: NullableOfTeensyFilterType;
-    scope?: LaunchRandomScopeEnum;
+    filterType?: TeensyFilterType;
+    scope?: StorageScope;
     startingDirectory?: string;
 }
 
@@ -203,13 +206,3 @@ export class PlayerApiService extends runtime.BaseAPI {
     }
 
 }
-
-/**
- * @export
- */
-export const LaunchRandomScopeEnum = {
-    Storage: 'Storage',
-    DirDeep: 'DirDeep',
-    DirShallow: 'DirShallow'
-} as const;
-export type LaunchRandomScopeEnum = typeof LaunchRandomScopeEnum[keyof typeof LaunchRandomScopeEnum];

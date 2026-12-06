@@ -14,7 +14,7 @@
 
 
 /**
- * 
+ * What an index run could not read: a whole folder, one file, or a listing line with no recoverable shape.
  * @export
  */
 export const IndexSkipKind = {

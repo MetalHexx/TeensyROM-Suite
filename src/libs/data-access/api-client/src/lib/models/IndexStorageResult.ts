@@ -36,19 +36,19 @@ import {
 } from './IndexSkippedItem';
 
 /**
- * 
+ * How one storage's index run ended.
  * @export
  * @interface IndexStorageResult
  */
 export interface IndexStorageResult {
     /**
-     * 
+     * The unique ID of the TeensyROM device.
      * @type {string}
      * @memberof IndexStorageResult
      */
     deviceId: string;
     /**
-     * 
+     * The device's name.
      * @type {string}
      * @memberof IndexStorageResult
      */
@@ -66,13 +66,13 @@ export interface IndexStorageResult {
      */
     outcome: IndexOutcome;
     /**
-     * 
+     * A plain reason the run did not index; null when it did.
      * @type {string}
      * @memberof IndexStorageResult
      */
     cause?: string | null;
     /**
-     * 
+     * The items the run skipped.
      * @type {Array<IndexSkippedItem>}
      * @memberof IndexStorageResult
      */

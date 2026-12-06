@@ -7,8 +7,8 @@ import {
   ViewableItemImageDto,
   FileItemType as ApiFileItemType,
   TeensyStorageType as ApiStorageType,
-  LaunchRandomScopeEnum,
-  NullableOfTeensyFilterType,
+  StorageScope,
+  TeensyFilterType,
   YouTubeVideoDto,
   CompetitionDto,
   FileLinkDto,
@@ -246,47 +246,47 @@ export class DomainMapper {
   // ===== PLAYER MAPPING =====
 
   /**
-   * Convert domain PlayerScope to API LaunchRandomScopeEnum
+   * Convert domain PlayerScope to API StorageScope
    */
-  static toApiPlayerScope(scope: PlayerScope): LaunchRandomScopeEnum {
+  static toApiPlayerScope(scope: PlayerScope): StorageScope {
     switch (scope) {
       case PlayerScope.Storage:
-        return LaunchRandomScopeEnum.Storage;
+        return StorageScope.Storage;
       case PlayerScope.DirectoryDeep:
-        return LaunchRandomScopeEnum.DirDeep;
+        return StorageScope.DirDeep;
       case PlayerScope.DirectoryShallow:
-        return LaunchRandomScopeEnum.DirShallow;
+        return StorageScope.DirShallow;
       default:
-        return LaunchRandomScopeEnum.Storage;
+        return StorageScope.Storage;
     }
   }
 
   /**
-   * Convert domain PlayerFilterType to API NullableOfTeensyFilterType
+   * Convert domain PlayerFilterType to API TeensyFilterType
    * Used for both player random launch and search operations
    */
-  static toApiPlayerFilter(filter: PlayerFilterType): NullableOfTeensyFilterType {
+  static toApiPlayerFilter(filter: PlayerFilterType): TeensyFilterType {
     switch (filter) {
       case PlayerFilterType.All:
-        return NullableOfTeensyFilterType.All;
+        return TeensyFilterType.All;
       case PlayerFilterType.Games:
-        return NullableOfTeensyFilterType.Games;
+        return TeensyFilterType.Games;
       case PlayerFilterType.Music:
-        return NullableOfTeensyFilterType.Music;
+        return TeensyFilterType.Music;
       case PlayerFilterType.Images:
-        return NullableOfTeensyFilterType.Images;
+        return TeensyFilterType.Images;
       case PlayerFilterType.Hex:
-        return NullableOfTeensyFilterType.Hex;
+        return TeensyFilterType.Hex;
       default:
-        return NullableOfTeensyFilterType.All;
+        return TeensyFilterType.All;
     }
   }
 
   /**
-   * Convert domain PlayerFilterType to API NullableOfTeensyFilterType for search operations
+   * Convert domain PlayerFilterType to API TeensyFilterType for search operations
    * Alias for toApiPlayerFilter to maintain semantic clarity in search context
    */
-  static toApiSearchFilter(filter: PlayerFilterType): NullableOfTeensyFilterType {
+  static toApiSearchFilter(filter: PlayerFilterType): TeensyFilterType {
     return DomainMapper.toApiPlayerFilter(filter);
   }
 
@@ -439,12 +439,12 @@ export class DomainMapper {
 
   private static toPlayerSettingsDto(settings: PlayerSettings): PlayerSettingsDto {
     // Convert PlayerFilterType enum back to TeensyFilterType string
-    const filterMap: Record<PlayerFilterType, NullableOfTeensyFilterType> = {
-      [PlayerFilterType.All]: NullableOfTeensyFilterType.All,
-      [PlayerFilterType.Games]: NullableOfTeensyFilterType.Games,
-      [PlayerFilterType.Music]: NullableOfTeensyFilterType.Music,
-      [PlayerFilterType.Hex]: NullableOfTeensyFilterType.Hex,
-      [PlayerFilterType.Images]: NullableOfTeensyFilterType.Images,
+    const filterMap: Record<PlayerFilterType, TeensyFilterType> = {
+      [PlayerFilterType.All]: TeensyFilterType.All,
+      [PlayerFilterType.Games]: TeensyFilterType.Games,
+      [PlayerFilterType.Music]: TeensyFilterType.Music,
+      [PlayerFilterType.Hex]: TeensyFilterType.Hex,
+      [PlayerFilterType.Images]: TeensyFilterType.Images,
     };
 
     return {

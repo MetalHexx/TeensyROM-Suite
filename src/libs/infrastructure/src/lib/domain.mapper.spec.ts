@@ -9,8 +9,8 @@ import {
   FileItemType as ApiFileItemType,
   TeensyStorageType as ApiStorageType,
   DeviceState as ApiDeviceState,
-  NullableOfTeensyFilterType,
-  LaunchRandomScopeEnum,
+  TeensyFilterType,
+  StorageScope,
   GetSettingsResponse,
   PlayerSettingsDto,
   FileTransferSettingsDto,
@@ -797,46 +797,46 @@ describe('DomainMapper (Device)', () => {
 
 describe('DomainMapper (Player)', () => {
   describe('toApiPlayerScope', () => {
-    it('should map PlayerScope.Storage to LaunchRandomScopeEnum.Storage', () => {
+    it('should map PlayerScope.Storage to StorageScope.Storage', () => {
       const result = DomainMapper.toApiPlayerScope(PlayerScope.Storage);
-      expect(result).toBe(LaunchRandomScopeEnum.Storage);
+      expect(result).toBe(StorageScope.Storage);
     });
 
-    it('should map PlayerScope.DirectoryDeep to LaunchRandomScopeEnum.DirDeep', () => {
+    it('should map PlayerScope.DirectoryDeep to StorageScope.DirDeep', () => {
       const result = DomainMapper.toApiPlayerScope(PlayerScope.DirectoryDeep);
-      expect(result).toBe(LaunchRandomScopeEnum.DirDeep);
+      expect(result).toBe(StorageScope.DirDeep);
     });
 
-    it('should map PlayerScope.DirectoryShallow to LaunchRandomScopeEnum.DirShallow', () => {
+    it('should map PlayerScope.DirectoryShallow to StorageScope.DirShallow', () => {
       const result = DomainMapper.toApiPlayerScope(PlayerScope.DirectoryShallow);
-      expect(result).toBe(LaunchRandomScopeEnum.DirShallow);
+      expect(result).toBe(StorageScope.DirShallow);
     });
   });
 
   describe('toApiPlayerFilter', () => {
-    it('should map PlayerFilterType.All to NullableOfTeensyFilterType.All', () => {
+    it('should map PlayerFilterType.All to TeensyFilterType.All', () => {
       const result = DomainMapper.toApiPlayerFilter(PlayerFilterType.All);
-      expect(result).toBe(NullableOfTeensyFilterType.All);
+      expect(result).toBe(TeensyFilterType.All);
     });
 
-    it('should map PlayerFilterType.Games to NullableOfTeensyFilterType.Games', () => {
+    it('should map PlayerFilterType.Games to TeensyFilterType.Games', () => {
       const result = DomainMapper.toApiPlayerFilter(PlayerFilterType.Games);
-      expect(result).toBe(NullableOfTeensyFilterType.Games);
+      expect(result).toBe(TeensyFilterType.Games);
     });
 
-    it('should map PlayerFilterType.Music to NullableOfTeensyFilterType.Music', () => {
+    it('should map PlayerFilterType.Music to TeensyFilterType.Music', () => {
       const result = DomainMapper.toApiPlayerFilter(PlayerFilterType.Music);
-      expect(result).toBe(NullableOfTeensyFilterType.Music);
+      expect(result).toBe(TeensyFilterType.Music);
     });
 
-    it('should map PlayerFilterType.Images to NullableOfTeensyFilterType.Images', () => {
+    it('should map PlayerFilterType.Images to TeensyFilterType.Images', () => {
       const result = DomainMapper.toApiPlayerFilter(PlayerFilterType.Images);
-      expect(result).toBe(NullableOfTeensyFilterType.Images);
+      expect(result).toBe(TeensyFilterType.Images);
     });
 
-    it('should map PlayerFilterType.Hex to NullableOfTeensyFilterType.Hex', () => {
+    it('should map PlayerFilterType.Hex to TeensyFilterType.Hex', () => {
       const result = DomainMapper.toApiPlayerFilter(PlayerFilterType.Hex);
-      expect(result).toBe(NullableOfTeensyFilterType.Hex);
+      expect(result).toBe(TeensyFilterType.Hex);
     });
   });
 });

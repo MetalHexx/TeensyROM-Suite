@@ -14,7 +14,7 @@
 
 
 /**
- * 
+ * How one storage's index run ended.
  * @export
  */
 export const IndexOutcome = {

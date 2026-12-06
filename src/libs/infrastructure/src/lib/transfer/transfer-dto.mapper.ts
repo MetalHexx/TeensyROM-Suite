@@ -1,6 +1,5 @@
 import {
   TransferJobDto,
-  TransferJobDto2,
   TransferFileCompleted,
   TransferJobState as ApiTransferJobState,
   TransferOriginDto,
@@ -30,7 +29,7 @@ import {
  * never reaches `libs/application`.
  */
 export class TransferDtoMapper {
-  static toSnapshot(dto: TransferJobDto | TransferJobDto2): TransferJobSnapshot {
+  static toSnapshot(dto: TransferJobDto): TransferJobSnapshot {
     return {
       jobId: dto.jobId,
       deviceId: dto.deviceId,
