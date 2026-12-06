@@ -187,7 +187,11 @@ namespace TeensyRom.Api.Startup
             {
                 options
                     .WithTitle($"TeensyROM API v{version}")
-                    .WithTheme(ScalarTheme.Laserwave);
+                    .WithTheme(ScalarTheme.Laserwave)
+                    // Local desktop app: Scalar 3 adds a hosting promo toolbar, Agent chat and telemetry; keep 2.4.3 parity.
+                    .HideDeveloperTools()
+                    .DisableAgent()
+                    .DisableTelemetry();
             });
             return app;
         }

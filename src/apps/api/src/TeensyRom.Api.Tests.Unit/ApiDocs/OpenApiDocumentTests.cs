@@ -180,6 +180,20 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
     }
 
+    [Fact]
+    public async Task ScalarReference_HidesDeveloperToolsAgentAndTelemetry()
+    {
+        // Scalar 3 shows a hosting promo toolbar on localhost, an AI agent chat and telemetry by default;
+        // none of that belongs in a local desktop app.
+        using var client = _factory.CreateClient();
+
+        var html = await client.GetStringAsync("/scalar/v1");
+
+        html.Should().Contain("\"showDeveloperTools\":\"never\"");
+        html.Should().Contain("\"telemetry\":false");
+        html.Should().Contain("\"agent\":{\"disabled\":true");
+    }
+
     private async Task<JsonDocument> GetDocument()
     {
         using var client = _factory.CreateClient();
