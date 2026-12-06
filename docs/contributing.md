@@ -26,6 +26,13 @@ This page builds the suite from source. If you only want to use it, [get started
 The installs and builds can take a few minutes, especially the first `trom ui`.
 To update a source build, `git pull` in both repos and repeat the build steps.
 
+## Run the desktop app (experimental)
+
+The [desktop app](trom-ui.md#desktop-app-experimental) is a window around Trom UI that starts its own copy of Trom API. It builds from the same checkout, after steps 1 to 3 above. From `src`:
+
+- `pnpm desktop:start` builds Trom UI and a self-contained Trom API for your platform, then opens the app. It builds the UI itself, so step 4 is not needed. Stop Trom API first with `trom api stop`: the build replaces its files, and both look for your cart.
+- `pnpm desktop:package` makes an installer for your platform, and `pnpm desktop:package:dir` makes an unpacked copy for a quick check. Run them on the operating system and processor type you are packaging for.
+
 ## Working on the code
 
 [`src/AGENTS.md`](../src/AGENTS.md) is the guide to the repository: the project layout, the architecture rules, the build, test and lint commands, and the conventions the code follows. Read it before you change anything.

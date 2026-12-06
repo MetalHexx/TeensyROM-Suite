@@ -165,3 +165,13 @@ The certificate is made by Trom API on your computer and isn't signed by a publi
 ## DJ Mixer
 
 The DJ Mixer plays two SID tunes live on two decks, through real C64s, with a deck for each cart. See [DJ Mixer](dj-mixer.md) for what it needs and how to use it.
+
+## Desktop app (experimental)
+
+Trom UI also runs in a desktop window of its own, with no browser tab. The desktop app is experimental.
+
+- **A window of its own:** Trom UI opens in a native window, and closing the window quits the app.
+- **Its own Trom API:** the app starts a copy of [Trom API](trom-api.md) for its window and stops it when you close the window. The copy is separate from the one `trom` starts, and it does not listen on port `10213`.
+- **Its own data:** the copy keeps its own data folder, so the desktop app starts fresh instead of with what you set up for Trom API and `trom`.
+- **One at a time:** both look for your cart on their own, so stop Trom API with `trom api stop` before you open the desktop app.
+- **Run it from source:** for now you run it from a source build. [Contributing](contributing.md#run-the-desktop-app-experimental) has the steps.

@@ -11,16 +11,12 @@ At startup the shell:
 3. Waits for `/api/version`, then loads the Angular app from that API
 
 Without those environment variables, the API keeps its standalone defaults
-(`http://0.0.0.0:213` and assembly-relative data paths).
+(`http://0.0.0.0:10213` and the shared `~/.teensyrom` data home).
 
 The renderer is sandboxed: Node integration is disabled and the preload exposes
 no privileged APIs.
 
-## Status vs upstream design requirements
-
-This shell is an early additive slice. Still outstanding: fixed port 213, LAN
-"Share on my network" toggle, remote-host mode, Nx `project.json`, Windows
-`prepare-backend` spawn fix, and MIDI secure-origin handling.
+The desktop app is experimental.
 
 ## Commands
 
