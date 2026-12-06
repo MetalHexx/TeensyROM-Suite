@@ -8,14 +8,13 @@ const frontendOutput = path.join(sourceRoot, 'dist/apps/teensyrom-ui/browser');
 const wwwroot = path.join(sourceRoot, 'apps/api/src/TeensyRom.Api/wwwroot');
 const backendOutput = path.join(sourceRoot, 'apps/teensyrom-desktop/resources/backend');
 
-function command(name) {
-  return process.platform === 'win32' ? `${name}.cmd` : name;
-}
-
 function run(name, args, options = {}) {
-  const result = spawnSync(command(name), args, {
+  const result = spawnSync(name, args, {
     cwd: sourceRoot,
     stdio: 'inherit',
+    // pnpm is a .cmd shim on Windows, which Node refuses to spawn without a shell (EINVAL).
+    // dotnet and the unzip tools are real executables, so they run without one.
+    shell: process.platform === 'win32' && name === 'pnpm',
     ...options,
   });
 
@@ -64,7 +63,7 @@ function unpackAsset(zipFile) {
   ];
 
   for (const [tool, args] of attempts) {
-    const result = spawnSync(command(tool), args, { stdio: 'ignore' });
+    const result = spawnSync(tool, args, { stdio: 'ignore' });
     if (!result.error && result.status === 0) {
       fs.rmSync(zipFile);
       return;

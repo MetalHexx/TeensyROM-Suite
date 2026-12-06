@@ -15,3 +15,4 @@ ignoredBuiltDependencies:
   - unrs-resolver
 onlyBuiltDependencies:
   - cypress
+  - electron
