@@ -116,13 +116,6 @@ describe('TransferDtoMapper', () => {
     });
   });
 
-  it('normalizes the bare TransferJobDto (hub push / active-job envelope) to the identical snapshot', () => {
-    const dto2: TransferJobDto = { ...baseFields };
-    const dto1: TransferJobDto = { ...baseFields };
-
-    expect(TransferDtoMapper.toSnapshot(dto2)).toEqual(TransferDtoMapper.toSnapshot(dto1));
-  });
-
   it('defaults optional totalFiles/currentFile/error to null when absent', () => {
     const dto: TransferJobDto = {
       ...baseFields,

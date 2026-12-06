@@ -79,8 +79,10 @@ namespace TeensyRom.Api.Startup
         /// .NET 11 writes a nullable <c>$ref</c> as <c>oneOf: [null, $ref]</c>. NSwag reads that as a new
         /// wrapper class instead of the referenced type (a nullable enum becomes a class), so this rewrites
         /// each such schema to <c>allOf: [$ref]</c> with <c>nullable: true</c>, the OpenAPI 3.0 idiom both
-        /// NSwag and openapi-generator understand. It applies wherever the shape appears: component
-        /// properties, array items, parameters, request bodies and responses.
+        /// NSwag and openapi-generator understand. It walks component schemas (and their properties, array
+        /// items and nested schemas), component and operation parameters, and the request-body and response
+        /// content of each operation. A shape reached some other way is not rewritten; the
+        /// <c>Document_HasNoOneOfAnywhere</c> test is the guard that catches one.
         /// </summary>
         private static Task WriteNullableReferencesAsAllOf(
             OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
@@ -134,6 +136,8 @@ namespace TeensyRom.Api.Startup
 
                 if (reference is not null && nullOnly is not null)
                 {
+                    // Type = Null beside AllOf is only right because the OpenAPI 3.0 writer emits it as
+                    // `nullable: true`. Revisit this if the 3.0 pin is lifted.
                     return new OpenApiSchema
                     {
                         AllOf = [reference],

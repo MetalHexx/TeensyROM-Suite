@@ -81,6 +81,7 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
     public async Task Document_HasNoOneOfAnywhere()
     {
         // .NET 11 writes a nullable $ref as oneOf [null, $ref]; NSwag reads that as a new class.
+        // This is a tripwire: a future polymorphic DTO that legitimately needs oneOf would have to relax it.
         using var document = await GetDocument();
 
         FindOneOf(document.RootElement, "#").Should().BeEmpty();
@@ -110,6 +111,52 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
     }
 
     [Fact]
+    public async Task Document_HasNoDanglingSchemaReferences()
+    {
+        // KeepOpaqueJsonElementOpen removes the JsonElement component, so any $ref left pointing at it
+        // (or at any other missing schema) would break client generation.
+        using var document = await GetDocument();
+
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+        var dangling = FindSchemaRefs(document.RootElement)
+            .Where(id => !schemas.TryGetProperty(id, out _))
+            .Distinct()
+            .ToList();
+
+        dangling.Should().BeEmpty();
+    }
+
+    private static List<string> FindSchemaRefs(JsonElement element)
+    {
+        const string prefix = "#/components/schemas/";
+        var found = new List<string>();
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (property.Name == "$ref" && property.Value.ValueKind == JsonValueKind.String
+                        && property.Value.GetString() is { } reference && reference.StartsWith(prefix))
+                    {
+                        found.Add(reference[prefix.Length..]);
+                    }
+                    else
+                    {
+                        found.AddRange(FindSchemaRefs(property.Value));
+                    }
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    found.AddRange(FindSchemaRefs(item));
+                }
+                break;
+        }
+        return found;
+    }
+
+    [Fact]
     public async Task Document_HasNoJsonElementComponent()
     {
         // Nothing references it once opaque properties are open schemas, and a generated JsonElement class
@@ -128,7 +175,8 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
         var response = await client.GetAsync("/scalar/v1");
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("text/html");
+        response.Content.Headers.ContentType.Should().NotBeNull();
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
     }
 
     private async Task<JsonDocument> GetDocument()

@@ -17,7 +17,6 @@ import {
   SearchSettingsDto,
   SearchWeightsDto,
   AppSettingsDto,
-  TeensyFilterType as ApiFilterType,
   AudioSettingsDto,
   HardwareVariant,
   MachineType,
@@ -1226,7 +1225,7 @@ function createMockGetSettingsResponse(overrides: MockSettingsOverrides = {}): G
     playTimerEnabled: overrides.playTimerEnabled ?? true,
     muteFastForward: overrides.muteFastForward ?? false,
     muteRandomSeek: overrides.muteRandomSeek ?? false,
-    startupFilter: (overrides.startupFilter ?? 'All') as ApiFilterType,
+    startupFilter: (overrides.startupFilter ?? 'All') as TeensyFilterType,
     startupLaunchEnabled: overrides.startupLaunchEnabled ?? false,
     startupLaunchRandom: overrides.startupLaunchRandom ?? false,
   };

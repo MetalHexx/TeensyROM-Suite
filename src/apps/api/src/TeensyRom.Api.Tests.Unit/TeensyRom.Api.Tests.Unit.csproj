@@ -7,7 +7,7 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- A test host never serves a browser: skip the SDK Hot Reload browser tools, whose JS module asset has no endpoint in this project under the .NET 11 SDK Debug build. -->
+    <!-- A test host never serves a browser: skip the SDK Hot Reload browser tools, whose JS module asset has no endpoint in this project under the .NET 11 SDK Debug build. It also stops the runtimeconfig.dev.json hot-reload entries. This is a suspected SDK 11.0.100 defect: remove this property once the SDK fixes it. -->
     <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
   </PropertyGroup>
 
