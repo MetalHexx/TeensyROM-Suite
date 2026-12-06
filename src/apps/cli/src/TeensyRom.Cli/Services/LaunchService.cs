@@ -2,6 +2,7 @@ using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
+using StorageScope = TeensyRom.Cli.Storage.Entities.StorageScope;
 using TeensyFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 

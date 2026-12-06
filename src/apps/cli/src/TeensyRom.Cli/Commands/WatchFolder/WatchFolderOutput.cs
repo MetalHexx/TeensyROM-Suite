@@ -26,7 +26,6 @@ internal static class WatchFolderOutput
 
     public static WatchFolderJson ToJson(WatchFolderDto folder) => ToJson(folder.Id, folder.Path, folder.Enabled, folder.State, folder.AllFileTypes, folder.AllFileTypesInArchives, folder.Destinations);
 
-    public static WatchFolderJson ToJson(WatchFolderDto2 folder) => ToJson(folder.Id, folder.Path, folder.Enabled, folder.State, folder.AllFileTypes, folder.AllFileTypesInArchives, folder.Destinations);
 
     /// <summary>One watch folder: JSON, or its fields for a person or a pipe.</summary>
     public static void Show(ICliOutput output, WatchFolderJson folder)

@@ -4,6 +4,9 @@ using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Storage.Entities;
 using ApiStorageType = TeensyRom.Cli.Api.Generated.TeensyStorageType;
 using CliFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
+using ApiFilterType = TeensyRom.Cli.Api.Generated.TeensyFilterType;
+using ApiScope = TeensyRom.Cli.Api.Generated.StorageScope;
+using CliScope = TeensyRom.Cli.Storage.Entities.StorageScope;
 using CliStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Api;
@@ -27,21 +30,21 @@ internal static class ApiMapper
         _ => throw new ArgumentOutOfRangeException(nameof(storage), storage, null)
     };
 
-    public static NullableOfTeensyFilterType ToApi(this CliFilterType filter) => filter switch
+    public static ApiFilterType ToApi(this CliFilterType filter) => filter switch
     {
-        CliFilterType.All => NullableOfTeensyFilterType.All,
-        CliFilterType.Games => NullableOfTeensyFilterType.Games,
-        CliFilterType.Music => NullableOfTeensyFilterType.Music,
-        CliFilterType.Hex => NullableOfTeensyFilterType.Hex,
-        CliFilterType.Images => NullableOfTeensyFilterType.Images,
+        CliFilterType.All => ApiFilterType.All,
+        CliFilterType.Games => ApiFilterType.Games,
+        CliFilterType.Music => ApiFilterType.Music,
+        CliFilterType.Hex => ApiFilterType.Hex,
+        CliFilterType.Images => ApiFilterType.Images,
         _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null)
     };
 
-    public static Scope ToApi(this StorageScope scope) => scope switch
+    public static ApiScope ToApi(this CliScope scope) => scope switch
     {
-        StorageScope.Storage => Scope.Storage,
-        StorageScope.DirDeep => Scope.DirDeep,
-        StorageScope.DirShallow => Scope.DirShallow,
+        CliScope.Storage => ApiScope.Storage,
+        CliScope.DirDeep => ApiScope.DirDeep,
+        CliScope.DirShallow => ApiScope.DirShallow,
         _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, null)
     };
 

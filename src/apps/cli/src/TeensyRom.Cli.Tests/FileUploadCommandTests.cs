@@ -14,6 +14,7 @@ using TeensyRom.Cli.Errors;
 using TeensyRom.Cli.Player;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Storage.Entities;
+using StorageScope = TeensyRom.Cli.Storage.Entities.StorageScope;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Tests;

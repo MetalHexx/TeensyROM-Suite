@@ -142,7 +142,7 @@ internal static class ApiErrors
         }
     }
 
-    private static string? StringProperty(JsonElement element, string name) =>
+    private static string? StringProperty(System.Text.Json.JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;

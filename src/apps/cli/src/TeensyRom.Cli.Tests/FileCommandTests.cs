@@ -17,6 +17,7 @@ using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 using static TeensyRom.Cli.Tests.IndexTestReports;
 using ApiStorageType = TeensyRom.Cli.Api.Generated.TeensyStorageType;
+using StorageScope = TeensyRom.Cli.Storage.Entities.StorageScope;
 using TeensyFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
