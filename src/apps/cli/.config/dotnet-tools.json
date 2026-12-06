@@ -7,7 +7,7 @@
       "commands": [
         "nswag"
       ],
-      "rollForward": false
+      "rollForward": true
     }
   }
 }
