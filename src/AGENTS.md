@@ -1,221 +1,154 @@
 # Repository Guidelines
 
-## Project Overview
+TeensyROM Suite: **.NET 9 Web API + Angular 19 (Nx monorepo)** for TeensyROM device management and media playback. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here. Developer skills are in `.claude/skills/`; load the one that matches your task.
 
-TeensyROM Suite is a hybrid **.NET 9 Web API + Angular 19 (Nx monorepo)** application for TeensyROM device management and media playback. It ships four apps:
+## Apps
 
-- **Trom UI**: the Angular web UI, `apps/teensyrom-ui` (source in `src/`, assets in `public/`). Cypress e2e: `apps/teensyrom-ui-e2e`. This directory (`src/`) is the Nx workspace root.
-- **Trom Terminal**: the `trom` command-line client, `apps/cli` (own solution `TeensyRom.Cli.sln`; .NET 9 terminal client of the API, shipped with it). Agents: run `trom init` first to orient (engine, web UI, devices, index state, commands); the `cli` skill describes the rest. A source engine is built and run as Release; set `TROM_ENGINE_CONFIGURATION=Debug` to develop against Debug. If `trom init` reports the web UI as not served, `src/apps/api/src/TeensyRom.Api/wwwroot` has no built front end: run `pnpm run build:frontend` from `src/`, then `trom api stop` and `trom api start`. `trom ui` starts Trom API if needed and opens Trom UI in the browser (it prints the local and network addresses); `trom update` updates an installed suite and refuses a source build.
-- **Trom Agent**: `plugins/trom-agent/`, the user-facing Claude Code plugin (the `/trom` companion skill), published to the `tr-plugin-marketplace` repo. Not to be confused with the developer skills in `.claude/skills/`, which are for working on this repo. The plugin is versioned in lockstep with the tools: `plugins/trom-agent/claude/.claude-plugin/plugin.json` carries the same version as `apps/Version.props`, and so does the agent version marker, the line `Agent version: {version}` under `## Version` in `plugins/trom-agent/claude/skills/trom/SKILL.md`, bumped in the same commit. A CLI test covers the manifest and the marker and fails on drift; the marketplace copies in `tr-plugin-marketplace` follow after each release (the `release` skill's Step 7).
-- **Trom API**: `apps/api/TeensyRom.Ui.sln`, the .NET 9 Web API: project `apps/api/src/TeensyRom.Api` (RadEndpoints, MediatR, SignalR), Scalar docs at `/scalar/v1`. `trom api start|status|stop` manages it (`trom ui` opens its web UI); the `trom-suite` command, or `TeensyRom.Api` in a package's `api/` folder, runs it in the foreground.
-- **Product page**: `src/site/` (not an Nx project; own `AGENTS.md`) is the product page for `https://metalhexx.github.io/TeensyROM-Suite/`, plain HTML/CSS/JS with a Node-only toolchain; see `src/site/AGENTS.md`.
+- **Trom UI** — `apps/teensyrom-ui` (Angular). Cypress e2e: `apps/teensyrom-ui-e2e`.
+- **Trom Terminal** — `apps/cli`, the `trom` client (.NET 9, `TeensyRom.Cli.sln`). See [Trom CLI](#trom-cli-trom).
+- **Trom API** — `apps/api/TeensyRom.Ui.sln`; project `apps/api/src/TeensyRom.Api` (RadEndpoints, MediatR, SignalR). Scalar docs at `/scalar/v1`.
+- **Trom Agent** — `plugins/trom-agent/`, the user-facing Claude Code plugin (`/trom` skill), not the developer skills. Its version moves with `apps/Version.props`: bump `claude/.claude-plugin/plugin.json` and the `Agent version: {version}` line under `## Version` in `claude/skills/trom/SKILL.md` in the same commit (a CLI test fails on drift). Marketplace copies follow each release (`release` skill, Step 7).
+- **Product page** — `site/`, not an Nx project; see `site/AGENTS.md`.
+- Also: `apps/asid-sender` (see Frontend), `apps/packaging`.
 
-## Architecture
+## Trom CLI (`trom`)
 
-### Backend (.NET)
+- Run `trom init` first: it reports engine, web UI, devices, index state and commands. The `cli` skill has the rest.
+- `trom engine start|status|stop` manages the API (`trom api` is an alias); `start` exits 3 if it can't start. `trom ui [--no-open]` starts the API if needed and opens the UI. `trom update [--check]` updates an installed suite; a source build is refused only when a newer release exists (update it with git). `--json` gives machine output.
+- A source engine is built and run as Release; `TROM_ENGINE_CONFIGURATION=Debug` switches it.
+- A source-built `trom` restarts any engine it didn't start itself, and any engine whose source differs from the tree (uncommitted edits under `apps/api` count). A hand-launched API gets replaced on the next `trom` command.
+- `trom init` says the web UI isn't served: `apps/api/src/TeensyRom.Api/wwwroot` is gitignored, so a fresh clone or worktree lacks it. Create the folder, run `pnpm run build:frontend` from `src/` (needs `pwsh` and a built SIDablist), then `trom api stop` and `trom api start`.
 
-- `TeensyRom.Api` — Web API endpoints, SignalR hubs, OpenAPI/Scalar docs
+## Backend (.NET)
+
+Projects in `apps/api/src/`:
+
+- `TeensyRom.Api` — endpoints, SignalR hubs, OpenAPI/Scalar
 - `TeensyRom.Core` — domain models, commands/queries, business logic
-- `TeensyRom.Core.Device` — device connection and lifecycle management
-- `TeensyRom.Core.Serial` — serial communication with TeensyROM hardware
-- `TeensyRom.Core.Storage` — file system and storage operations
-- `TeensyRom.Core.Audio` — audio/SID playback concerns
-- Each Core project has matching `*.Tests.Unit` / `*.Tests.Integration` projects
+- `TeensyRom.Core.Device` — device connection and lifecycle
+- `TeensyRom.Core.Serial` — serial communication with the hardware
+- `TeensyRom.Core.Storage` — file system and storage
+- `TeensyRom.Core.Audio` — host audio capture and Opus streaming
+- Tests are sibling projects named `*.Tests`, `*.Tests.Unit` or `*.Tests.Integration`.
 
-### Frontend (Angular/Nx) — Clean Architecture, enforced by ESLint
+Endpoints: `Endpoints/[Domain]/[Action]/[Action]Endpoint.cs` + `[Action]Models.cs`, for example `Endpoints/Files/GetDirectory/GetDirectoryEndpoint.cs`.
 
-```mermaid
-graph TB
-    subgraph Presentation
-        UI[ui<br/>libs/ui]
-        Features[features<br/>libs/features]
-    end
-    subgraph Core
-        Application[application<br/>libs/application]
-        Domain[domain<br/>libs/domain]
-    end
-    subgraph External
-        Infrastructure[infrastructure<br/>libs/infrastructure]
-    end
-    App[app<br/>apps/teensyrom-ui, libs/app] --> Features
-    App --> Infrastructure
-    Features --> Application
-    Features --> Domain
-    Features --> UI
-    Application --> Domain
-    Infrastructure --> Application
-    Infrastructure --> Domain
-```
+Notes:
 
-- **domain** (`libs/domain`) — pure contracts/models, zero dependencies
-- **application** (`libs/application`) — NgRx Signal Stores, use cases; depends only on domain + `libs/utils`
-- **infrastructure** (`libs/infrastructure`) — service implementations, HTTP/SignalR clients; depends on application + domain + `libs/data-access/api-client`
-- **features** (`libs/features/{devices,player,settings}`) — smart components; depend on application + domain + ui. **Features cannot import each other.**
-- **ui** (`libs/ui/{components,styles}`) — dumb presentational components; depend only on other ui components
-- **app** (`libs/app`, `apps/teensyrom-ui`) — composition root: bootstrap, navigation, shell
-- **data-access** (`libs/data-access/api-client`) — generated OpenAPI client
-- **utils** (`libs/utils`) — shared utilities
-- **asid-sender** (`apps/asid-sender`) + **asid-sender-protocol** (`libs/asid-sender-protocol`) — the DJ mixer's hidden sender page and the message/address/time/token contract it shares with the app. The page may import only the protocol library (tag `scope:asid-sender` → `asid-sender:protocol`), so it loads none of the app
+- CORS is permissive (any origin, with credentials), via `AddUiCors`/`UseUiCors`.
+- Rate limiting is opt-in per endpoint through a named policy (only device discovery, full scans).
+- Packaged assets sync into the home's `Assets` folder once per engine version.
+- Firmware must report its boot state (the version reply's `Boot:` line; fork branch `boot-complete-flag`, pending upstream). After a reset from full firmware the API stays silent until the C64 menu's SID token, then waits for `Boot: complete`.
+- `Connection:PreferredTransport` (default `Tcp`) orders the start and reconnect occasions' cached-endpoint attempts, and picks the survivor when a scan finds a unit on both.
+- Engine data lives in `~/.teensyrom/api` (`TEENSYROM_DATA_DIR` moves it), plus transient temp files elsewhere. Tests use a throwaway home, except the local-only Storage integration suites, which keep a `TEENSYROM_DATA_DIR` you set. A build never touches the home.
+- On Windows, stop a running engine before rebuilding it: `trom api stop`, or `dotnet run --project apps/cli/src/TeensyRom.Cli -- api stop`.
 
-ESLint `scope:*` / `feature:*` tags (see `eslint.config.mjs`) fail the build on boundary violations — run `pnpm nx lint` before committing, `pnpm nx graph` to visualize the dependency graph.
+### SignalR
 
-Dependency injection pattern — domain defines the contract/token, infrastructure implements it, application consumes the token (never the concrete class):
+- `/api/logHub` — `Subscribe`/`Unsubscribe`; lines arrive as `LogProduced`.
+- `/api/audioHub` — `StreamAudio` streams Opus frames; `StartCapture`/`StopCapture`/`GetDevices`/`IsStreaming` control capture.
+- `/api/transferHub` — `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`; snapshots arrive as `JobSnapshot`.
+- `/api/indexHub` — broadcast-only. `IndexStatusChanged { deviceId, storageType, indexed }` fires when a storage's last-fully-indexed time is set, changed or cleared. Client: `IndexHubService`, `IndexStatusTracker`.
+- Infrastructure services own hub lifecycle and reconnection.
+
+## Frontend (Angular/Nx)
+
+Clean Architecture, enforced by ESLint `scope:*` / `feature:*` tags (`eslint.config.mjs`); boundary violations fail the build. Run `pnpm nx lint` before committing; `pnpm nx graph` shows the dependency graph.
+
+- **domain** (`libs/domain`) — pure contracts/models; no dependencies.
+- **application** (`libs/application`) — NgRx Signal Stores, use cases. Uses domain and shared libs (`libs/utils`, `libs/asid-sender-protocol`).
+- **infrastructure** (`libs/infrastructure`) — service implementations, HTTP/SignalR clients. Uses application, domain, shared libs and `libs/data-access/*`.
+- **features** (`libs/features/{devices,dj-mixer,file-transfer,player,settings,theme}`) — smart components. Use application, domain and shared libs (including ui). **Features cannot import each other**; share through the application layer.
+- **ui** (`libs/ui/{components,styles}`) — logic-free presentational components; `scope:shared`, may use domain and `libs/utils`. Check the component library before adding one.
+- **app** (`libs/app`, `apps/teensyrom-ui`) — composition root: bootstrap, navigation, shell.
+- **data-access** — `api-client` (generated OpenAPI client for the web) and `asm-64-client` (`pnpm run generate:asm-64-client`).
+- **utils** (`libs/utils`) — shared utilities.
+- **testing** (`libs/testing/{fixtures,app-mocks}`) — test-only.
+- **poc** (`libs/poc/dj-player`) — throwaway spike; only the app imports it.
+- **asid-sender** (`apps/asid-sender`) + **asid-sender-protocol** (`libs/asid-sender-protocol`) — the DJ mixer's hidden sender page and the message/address/time/token contract it shares with the app. The page may import only the protocol library, so it loads none of the app.
+
+Dependency injection: domain defines the contract and token, infrastructure implements it, application consumes the token (never the concrete class).
 
 ```typescript
-// libs/domain/contracts/
-export interface IDeviceService { /* methods */ }
-export const DEVICE_SERVICE = new InjectionToken<IDeviceService>('IDeviceService');
+// libs/domain/src/lib/contracts/device.contract.ts
+export const DEVICE_SERVICE = new InjectionToken<IDeviceService>('DEVICE_SERVICE');
 
-// libs/infrastructure/device/
-@Injectable()
-export class DeviceService implements IDeviceService {
-  constructor(private apiClient: DevicesApiService) {}
-}
-export const DEVICE_PROVIDERS = [{ provide: DEVICE_SERVICE, useClass: DeviceService }];
+// libs/infrastructure/src/lib/device/providers.ts
+export const DEVICE_SERVICE_PROVIDER = {
+  provide: DEVICE_SERVICE,
+  useClass: DeviceService,
+  deps: [DevicesApiService, ALERT_SERVICE],
+};
 
-// libs/application/device/
-export class DeviceStore {
-  private deviceService = inject(DEVICE_SERVICE); // not DeviceService
-}
+// libs/application/src/lib/device/device-store.ts: signalStore(...)
+withMethods((store, deviceService: IDeviceService = inject(DEVICE_SERVICE)) => ({ /* ... */ }));
 ```
 
-## Build, Test, and Development Commands
+Layout:
 
-- Install: `pnpm install`
-- Serve frontend: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200)
-- Build frontend: `pnpm nx build teensyrom-ui`; static preview: `pnpm nx run teensyrom-ui:serve-static`
-- Unit tests (Vitest): `pnpm nx test <project>`
-- Lint/format: `pnpm nx lint`; `pnpm run format`
-- Backend: `dotnet build` / `dotnet run` / `dotnet test` from `apps/api/src/TeensyRom.Api` (or the solution `apps/api/TeensyRom.Ui.sln`)
-- CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit tests `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine suite `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench)
-- Regenerate OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` (generated in `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`), then regenerate both clients (`pnpm run generate:api-client` for web, `pnpm run generate:cli-api-client` for the CLI) and update Angular services/state
-- Dev fixture page: `/dev/transfer-states` — renders every file-transfer modal/dropzone state (including hard-to-trigger ones like `device-busy`, `draining`, `aborted`) with no backend or device needed. Not linked from nav; source in `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`.
+- Contracts and models: `libs/domain/src/lib/{contracts,models}` (`*.contract.ts`).
+- Stores: `libs/application/src/lib/<domain>/*-store.ts`.
+- Infrastructure: `libs/infrastructure/src/lib/<domain>/` — `*.service.ts`, `providers.ts` (DI bindings). Always map API DTOs ↔ domain models here: `domain.mapper.ts` plus a few per-domain `*.mapper.ts`. Application and features never import the generated API client.
+- Features: `libs/features/<feature>/`.
 
-### Sibling-repo dependency: SIDablist
+Style:
 
-`@sidablist/core`, `@sidablist/asid`, `@sidablist/analysis` and `@sidablist/tunes` (consumed by `libs/poc/dj-player`) are not published npm packages — they're `file:`/`link:` dependencies on a sibling repo checked out at `../../SIDablist` (a directory next to this repo's root, not inside it). All four packages resolve through a `dist/` folder that only exists after SIDablist's own build runs, and plain `pnpm install` here does not build it.
+- EditorConfig: 2 spaces. Prettier: single quotes, width 100, trailing commas `es5`.
+- Standalone components, `input()`/`output()` (not `@Input`/`@Output`), `@if`/`@for`/`@switch` (not `*ngIf`/`*ngFor`/`*ngSwitch`).
+- Prefer NgRx Signal Store, SCSS modules, Angular Material.
+- Kebab-case files, PascalCase classes, barrel exports (`index.ts`).
 
-**Any agent or pipeline working in a fresh checkout or worktree of this repo must bootstrap SIDablist before the frontend will build**, since it's the same requirement for every branch of this repo, not just main:
+### SIDablist (sibling repo)
 
-1. In the `SIDablist` sibling repo: `pnpm install`, then `pnpm -r run build` (produces `libs/core/dist`, `libs/asid/dist`, `libs/analysis/dist` and `libs/tunes/dist`).
-2. Back in this repo: `pnpm install` (links `@sidablist/core`/`@sidablist/asid`/`@sidablist/analysis`/`@sidablist/tunes` into `node_modules`).
+- `@sidablist/{core,asid,analysis,tunes}` are not published: they are `file:`/`link:` dependencies on a sibling repo at `../../SIDablist` (next to this repo's root; path relative to `src/`). Users: `libs/application`, `libs/infrastructure` (DJ) and `libs/poc/dj-player`.
+- They resolve through each package's `dist/`, which `pnpm install` doesn't build. **A fresh checkout or worktree must bootstrap first**, on every branch:
+  1. In `SIDablist`: `pnpm install`, then `pnpm -r run build`. Clone it as a sibling if missing (see the repo registry).
+  2. Here, in `src/`: `pnpm install`.
+- `Could not resolve "@sidablist/core"` or `TS2307: Cannot find module '@sidablist/core'` means no bootstrap, not a code bug.
+- After editing SIDablist: rebuild it, then reinstall here (a `file:` dependency is snapshotted at install). `prestart` clears `.angular/cache` and `.nx/cache` on each `pnpm start`.
 
-If `SIDablist` isn't present as a sibling directory at all, it needs to be cloned there first — check the repo registry for its location. Skipping this bootstrap produces a wall of `Could not resolve "@sidablist/core"` / `TS2307: Cannot find module '@sidablist/core'` errors from `pnpm start`/`nx build` that look like a code bug but are actually just a missing local build — do this bootstrap before debugging those errors as anything else.
+## Commands
 
-SIDablist changes don't auto-propagate: after editing SIDablist source, re-run its `pnpm -r run build`, then reinstall here. `prestart` already clears `.angular/cache`/`.nx/cache` on every `pnpm start`, since a `file:`-linked package's content can otherwise keep serving stale code across restarts.
+- Install: `pnpm install` (bootstrap SIDablist first).
+- Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
+- Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
+- Everything: `pnpm nx run-many -t lint test`, or `pnpm nx affected -t lint test`.
+- API (from `apps/api`): `dotnet build` / `dotnet test` on `TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`): `pnpm nx test <TeensyRom.*.Tests...>`. Some integration suites need a device.
+- CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
+- Toolchain: root `global.json` pins SDK 10.0.100 (projects target `net9.0`); `pwsh` is needed by `build:frontend` and `generate:cli-api-client`.
+- OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
+- Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/dj-poc`.
+- CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.
 
-## Code Organization Patterns
+## Workflow
 
-### Backend endpoints
+- **API change**: endpoint or models → Core if logic changes → `dotnet build` the API (spec) → regenerate both clients → update Angular services and state.
+- **Frontend change**: work inside the right library boundary → domain contract → signal store → feature components → `pnpm nx lint` and `pnpm run format`.
 
-- Location: `Endpoints/[Domain]/[Action]/`
-- Structure: `[Action]Endpoint.cs` + `[Action]Models.cs`
-- Example: `apps/api/src/TeensyRom.Api/Endpoints/Files/GetDirectory/GetDirectoryEndpoint.cs`
+## Testing
 
-### Frontend libraries
+| Layer          | Approach                                         | Mock boundary           |
+| -------------- | ------------------------------------------------ | ----------------------- |
+| Domain         | Don't test contracts; use them as mocks          | n/a                     |
+| Infrastructure | Unit test; integration specs use MSW             | `*ApiService`           |
+| Application    | Behavioral test with real stores/services        | Infrastructure          |
+| Features       | Unit test                                        | Application layer       |
+| UI             | Unit test presentational logic                   | Minimal                 |
 
-- Domain services/state: `libs/domain/*/contracts`, `libs/domain/*/models`
-- Application state: `libs/application/[domain]/*-store.ts` — NgRx Signal Stores
-- Infrastructure: `libs/infrastructure/[domain]/*.service.ts` (implements domain contract) + `*.mapper.ts` (DTO ↔ domain model) + `providers.ts` (DI bindings)
-- Feature components: `libs/features/[feature]/`
-- Shared UI: `libs/ui/components/` — consult the component library before adding new ones
+- Colocate `*.spec.ts`. MSW only in `*.integration.spec.ts`. E2E: Cypress under `apps/teensyrom-ui-e2e/src`.
+- The backend hardware suite (`TeensyRom.Core.Device.Tests.Integration`, `ConnectionTransitionsTests` / `DiscoveryOccasionsTests`) runs only on a bench with a TeensyROM on the boot-flag firmware, driven with the `device-transport-probe` skill and `TEENSYROM_BENCH_TRANSPORT`. **Never run `TeensyRom.Api.Tests.Integration` while bench work is in progress**: it boots the real API, whose startup discovery opens the COM ports.
 
-## Angular Standards & Style
+## Documentation
 
-- EditorConfig: 2 spaces, trim whitespace; Prettier: single quotes, width 100, trailing commas `es5`.
-- Angular 19 conventions: standalone components, `input()`/`output()` (not `@Input`/`@Output`), `@if`/`@for`/`@switch` (not `*ngIf`/`*ngFor`/`*ngSwitch`).
-- Favor NgRx Signal Store, SCSS modules, and Angular Material primitives.
-- Kebab-case files, PascalCase classes; maintain clean imports through barrel exports (`index.ts`).
+- Mermaid for diagrams in planning docs (ASCII only in chat). Dark init: `%%{init: {'theme': 'dark', 'primaryColor': '#5a2c6b', 'primaryBorderColor': '#7d3fa3', 'primaryTextColor': '#fff', 'secondaryColor': '#0066cc', 'secondaryBorderColor': '#0052a3', 'tertiaryColor': '#2d7a3e', 'tertiaryBorderColor': '#1f5a2e', 'lineColor': '#b3b3b3', 'tertiaryTextColor': '#fff'}}%%`
+- Palette: dark purple `#5a2c6b` (primary/white text), medium purple `#7d3fa3` (emphasis/white), dark blue `#0066cc` (flows/white), dark green `#2d7a3e` (success/white), tan `#d4a574` (storage/black text), dark red `#cc3333` (errors/white), light gray stroke `#b3b3b3` (edges). Always pair a fill with an explicit `color:`, e.g. `style NODE fill:#0066cc,color:#fff,stroke:#0052a3,stroke-width:2px`.
 
-## Testing Guidelines
+## Commits and PRs
 
-| Layer          | Approach                               | Mock Boundary         |
-| -------------- | --------------------------------------- | ---------------------- |
-| Domain         | Don't test contracts — use as mocks     | N/A                     |
-| Infrastructure | Unit test with mocked API clients       | Mock `*ApiService`      |
-| Application    | Behavioral test — real stores/services  | Mock infrastructure     |
-| Features       | Unit test with mocked application       | Mock stores/services    |
-| UI             | Unit test presentational logic          | Minimal mocking         |
-
-Mock only at infrastructure boundaries — application and features tests should use real stores/services integrating together.
-
-- Unit: colocate `*.spec.ts`, prefer MSW for HTTP mocking.
-- E2E: Cypress specs under `apps/teensyrom-ui-e2e/src`.
-- Backend: `dotnet test` for API/Core projects (`*.Tests.Unit`, `*.Tests.Integration`).
-- The backend hardware suite (`TeensyRom.Core.Device.Tests.Integration`, `ConnectionTransitionsTests` /
-  `DiscoveryOccasionsTests`) runs only on a bench with a TeensyROM on the boot-flag firmware, driven with
-  the `device-transport-probe` skill and `TEENSYROM_BENCH_TRANSPORT`. **Never run
-  `TeensyRom.Api.Tests.Integration` while bench work is in progress** — it boots the real API, whose
-  startup discovery opens the COM ports.
-
-## Development Workflow
-
-### API changes
-
-1. Modify endpoint or models in `Endpoints/` or `Models/`.
-2. Update the Core layer if business logic changes.
-3. Run the API to regenerate the OpenAPI spec.
-4. Regenerate both clients: `pnpm run generate:api-client` (web) and `pnpm run generate:cli-api-client` (CLI).
-5. Update Angular services and state as needed.
-
-### Frontend changes
-
-1. Work within the appropriate Nx library boundary.
-2. Update domain services for API interactions.
-3. Update signal stores for state changes.
-4. Create/modify feature components for UI.
-5. Run `pnpm nx lint` and `pnpm run format` before committing.
-
-## Common Pitfalls
-
-1. **Cross-feature imports** — features cannot import each other; share via the application layer instead.
-2. **API client outside infrastructure** — never import generated API clients directly in features/application; go through domain contracts.
-3. **Forgetting mappers** — always map between API DTOs and domain models in the infrastructure layer.
-4. **SIDablist not bootstrapped** — a fresh checkout/worktree needs the sibling `SIDablist` repo installed and built before `pnpm start` works; see [Sibling-repo dependency: SIDablist](#sibling-repo-dependency-sidablist) above.
-
-## Real-Time Communication (SignalR)
-
-- Device logs: `/api/logHub` — each listener calls `Subscribe`/`Unsubscribe`; lines arrive as `LogProduced`.
-- Audio: `/api/audioHub` — streaming RPC.
-- Transfers: `/api/transferHub` — `Subscribe`/`SubscribeAll`/`Unsubscribe`/`UnsubscribeAll`; job snapshots arrive as `JobSnapshot`.
-- Index status: `/api/indexHub` — broadcast-only; `IndexStatusChanged { deviceId, storageType, indexed }` arrives on every change. Client side is `IndexHubService` and `IndexStatusTracker`.
-- Infrastructure services own hub lifecycle and reconnection logic.
-
-## Backend Notes
-
-- CORS is configured for the Angular dev server via the `UiCors` extension.
-- Rate limiting is opt-in per endpoint via a named policy (currently used only by the device discovery endpoint, and only for full scans).
-- Assets are automatically unpacked on startup.
-- The API requires TeensyROM firmware that reports its boot state (the version reply's `Boot:` line —
-  fork branch `boot-complete-flag`, pending upstream).
-- `Connection:PreferredTransport` (default `Tcp`) orders the start and reconnect occasions' own cached-endpoint attempts, and picks the survivor when a scan finds a unit reachable on both.
-- After any reset the API stays silent until the C64 menu's SID token.
-- Engine data: everything the engine writes lives in `~/.teensyrom/api` (`TEENSYROM_DATA_DIR` moves the home). Tests use a throwaway home, and a build never touches the home (the OpenAPI generator's run is guarded). On Windows, stop a running engine (`trom api stop`, or `dotnet run --project apps/cli/src/TeensyRom.Cli -- api stop` from `src/`) before rebuilding it.
-
-## UI & Styling Resources
-
-- Presentation components stay logic-free and compose application stores.
-
-## Documentation Standards
-
-- Use Mermaid syntax for diagrams in planning docs (not ASCII); ASCII is fine in chat responses only.
-- Dark-mode Mermaid init string: `%%{init: {'theme': 'dark', 'primaryColor': '#5a2c6b', 'primaryBorderColor': '#7d3fa3', 'primaryTextColor': '#fff', 'secondaryColor': '#0066cc', 'secondaryBorderColor': '#0052a3', 'tertiaryColor': '#2d7a3e', 'tertiaryBorderColor': '#1f5a2e', 'lineColor': '#b3b3b3', 'tertiaryTextColor': '#fff'}}%%`
-- Color palette: dark purple `#5a2c6b` (primary/white text), medium purple `#7d3fa3` (emphasis/white), dark blue `#0066cc` (flows/white), dark green `#2d7a3e` (success/white), tan `#d4a574` (storage/black text), dark red `#cc3333` (errors/white), light gray stroke `#b3b3b3` (edges). Always pair a fill with an explicit `color:` for contrast, e.g. `style NODE fill:#0066cc,color:#fff,stroke:#0052a3,stroke-width:2px`.
-
-## Commit & Pull Request Guidelines
-
-- Use Conventional Commits (`feat`, `fix`, `refactor`, `docs`, `chore`, optional scopes like `feat(player): ...`).
-- PRs need intent, linked issues, UI screenshots when relevant, and breaking-change notes.
-- Run `pnpm nx lint` and `pnpm nx test -w`; confirm module-boundary linting stays green.
+- Conventional Commits (`feat`, `fix`, `refactor`, `docs`, `chore`; optional scope, e.g. `feat(player): ...`).
+- PRs: intent, linked issues, UI screenshots when relevant, breaking-change notes. Run `pnpm nx run-many -t lint test` (or `affected`); keep module-boundary linting green.
 - **Never** write `Co-Authored-By` or any other agent-harness attribution trailer on a commit or PR description.
-
-## Working Style
-
-- On complex or multi-step tasks, create and maintain a TODO list to track progress and show what's being worked on.
-
-## Security & Configuration Tips
-
-- Keep secrets out of the repo; prefer backend configuration or environment-specific providers.
+- On multi-step tasks keep a TODO list. Keep secrets out of the repo.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
