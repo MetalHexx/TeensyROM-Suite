@@ -38,7 +38,7 @@ dotnet build -c Release .claude/skills/file-transfer-diagnostics/scripts/usb-rea
 ```
 
 The first line is `device-transport-probe`'s own setup; TCP probes work without it. The reader lands in
-`scripts/usb-reader/bin/Release/net9.0/UsbReader.exe` (`bin/` and `obj/` are gitignored).
+`scripts/usb-reader/bin/Release/net11.0/UsbReader.exe` (`bin/` and `obj/` are gitignored).
 
 **Test files.** Put these on each board's SD card, in a scratch folder per board (`/tr-fix-TR-1`,
 `/tr-fix-TR-2` below), with `trom file upload <files> --to /tr-fix-TR-1 --device TR-1`:
@@ -116,7 +116,7 @@ Then `trom device list` (restarts the engine), upload the same file again, and g
 3. **Take the engine out:** stop it and run the USB reader (USB) or `download-probe.mjs` (either link)
    20 times against the same file:
    ```
-   scripts\usb-reader\bin\Release\net9.0\UsbReader.exe COM12 /tr-fix-TR-1/big.crt C:\bench\big.crt 20
+   scripts\usb-reader\bin\Release\net11.0\UsbReader.exe COM12 /tr-fix-TR-1/big.crt C:\bench\big.crt 20
    ```
    If they lose data at the engine's rate, the loss is below the engine. If they never do, it is the engine.
 4. **Read the shape of the loss:**
