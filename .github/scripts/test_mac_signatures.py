@@ -246,7 +246,7 @@ class MainTests(PackageCase):
         self.assertEqual(code, 1)
         self.assertIn("pkg: cli/trom: no code signature", err)
         self.assertIn("pkg: api/TeensyRom.Api: no code signature", err)
-        self.assertIn(".NET 10 SDK", err)
+        self.assertIn("pinned in global.json", err)
 
     def test_bad_usage_returns_2(self):
         self.assertEqual(self.run_main("linux-x64", "pkg", self.root)[0], 2)

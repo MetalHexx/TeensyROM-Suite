@@ -238,7 +238,7 @@ def main(argv: list[str]) -> int:
         for rel, problem in problems:
             print(f"{name}: {rel}: {problem}", file=sys.stderr)
         print(
-            f"{name}: Mac packages must be built with the .NET 10 SDK, which signs them on any OS (see global.json).",
+            f"{name}: Mac packages must be built with the .NET SDK pinned in global.json, which signs them on any OS.",
             file=sys.stderr,
         )
         return 1
