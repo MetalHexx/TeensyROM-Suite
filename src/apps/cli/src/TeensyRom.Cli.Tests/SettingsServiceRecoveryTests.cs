@@ -164,7 +164,7 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
         using (new FileStream(SettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             service = NewService();
-            service.SaveSettings(service.GetSettings() with { HasIndexed = true }).Should().BeFalse();
+            service.SaveSettings(service.GetSettings() with { EnableDebugLogs = true }).Should().BeFalse();
         }
 
         CorruptCopies().Should().ContainSingle();
@@ -183,7 +183,7 @@ public sealed class SettingsServiceRecoveryTests : IDisposable
             service = NewService();
         }
 
-        var saved = service.SaveSettings(service.GetSettings() with { HasIndexed = true });
+        var saved = service.SaveSettings(service.GetSettings() with { EnableDebugLogs = true });
 
         saved.Should().BeFalse();
         File.ReadAllText(SettingsPath).Should().Be(CorruptJson);
