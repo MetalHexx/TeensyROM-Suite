@@ -95,7 +95,7 @@ public class PingDeviceEndpointTests
     {
         GivenDevice();
         _mediator.Send(Arg.Any<PingCommand>(), Arg.Any<CancellationToken>())
-            .Returns(new PingResult { IsSuccess = false, Error = "busy", ActiveTransferJobId = LeaseDoubles.JobId });
+            .Returns(new PingResult { IsSuccess = false, Error = "busy", ActiveLease = LeaseDoubles.TransferHolder, ActiveTransferJobId = LeaseDoubles.JobId });
         var endpoint = EndpointFactory.CreateEndpoint<PingDeviceEndpoint>(_deviceManager, _mediator);
 
         await endpoint.Handle(new PingDeviceRequest { DeviceId = DeviceId }, CancellationToken.None);

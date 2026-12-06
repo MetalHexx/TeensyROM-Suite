@@ -33,7 +33,8 @@ namespace TeensyRom.Core.Serial.Commands.Behaviors
 	/// is slow to finish booting leaves the device idle with its boot pending, so the next command checks
 	/// the boot rather than resetting the C64 again. A <see cref="TeensyBusyException"/>
 	/// from the command's own reply earns one reset and one re-send, and a transport drop hands the device
-	/// to <see cref="IDeviceRecovery"/>. A
+	/// to <see cref="IDeviceRecovery"/> - unless the command's own token is already cancelled, which ends it
+	/// as a failed result with no recovery. A
 	/// <see cref="ResetCommand"/> is exempt from a second reset: when the gate has just reset the device
 	/// itself - a busy device whose menu came back, or a minimal one brought back to full and idle - the
 	/// C64 is already sitting in the menu, which is all the command asks for, so it succeeds without the
@@ -218,6 +219,19 @@ namespace TeensyRom.Core.Serial.Commands.Behaviors
 
 						return await SendAsync();
 					}
+				}
+				catch (Exception ex) when (IsLinkFailure(ex) && cancellationToken.IsCancellationRequested)
+				{
+					// Whoever cancelled this command is not waiting for its answer, and a recovery can take far longer
+					// than they will wait.
+					log.InternalWarning($"CommunicationPortBehavior: {commandName} was cancelled; not recovering the link after: {ex.Message}");
+
+					return new()
+					{
+						IsSuccess = false,
+						FailureKind = ex is TimeoutException ? CommandFailureKind.Timeout : CommandFailureKind.Link,
+						Error = "Command Failed. The command was cancelled."
+					};
 				}
 				catch (Exception ex) when (IsLinkFailure(ex))
 				{

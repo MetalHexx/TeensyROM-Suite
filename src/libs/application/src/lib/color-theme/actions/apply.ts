@@ -14,8 +14,6 @@ function failureMessage(subject: string, device: Device, error: unknown): string
   const target = deviceLabel(device);
   const applyError = error instanceof ColorThemeApplyError ? error : null;
   switch (applyError?.reason) {
-    case 'busy':
-      return `Applying ${subject} to ${target} failed because the device is busy with a transfer.`;
     case 'notFound':
       return `Applying ${subject} to ${target} failed because the device is not connected.`;
     default:
@@ -66,7 +64,12 @@ export function apply(
           );
         } else {
           logError(`ColorTheme: Apply failed for ${device.deviceId}:`, result.reason);
-          alertService.error(failureMessage(subject, device, result.reason));
+          // A busy refusal carries the engine's own words, whatever the device is busy with.
+          if (result.reason instanceof ColorThemeApplyError && result.reason.reason === 'busy') {
+            alertService.warning(result.reason.message);
+          } else {
+            alertService.error(failureMessage(subject, device, result.reason));
+          }
         }
       });
 

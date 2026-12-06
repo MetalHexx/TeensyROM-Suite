@@ -30,7 +30,7 @@ namespace TeensyRom.Api.Tests.Integration
                 .WithContentNotNull();
 
             f.CacheExists(deviceId, TeensyStorageType.SD).Should().BeTrue();
-            response.Content.Message.Should().Contain("Success");
+            response.Content.Outcome.Should().BeOneOf(IndexOutcome.Indexed, IndexOutcome.IndexedWithSkips);
 
             //foreach (var item in Enumerable.Range(0, 100))
             //{
@@ -74,7 +74,7 @@ namespace TeensyRom.Api.Tests.Integration
                 .WithContentNotNull();
 
             f.CacheExists(deviceId, TeensyStorageType.SD).Should().BeTrue();
-            response.Content.Message.Should().Contain("Success");
+            response.Content.Outcome.Should().BeOneOf(IndexOutcome.Indexed, IndexOutcome.IndexedWithSkips);
 
             //foreach (var item in Enumerable.Range(0, 100))
             //{

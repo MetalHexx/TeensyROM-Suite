@@ -13,6 +13,7 @@ apis/VersionApi.ts
 apis/WatchFoldersApi.ts
 apis/index.ts
 index.ts
+models/ActiveIndexRunsResponse.ts
 models/AddWatchFolderBody.ts
 models/AddWatchFolderResponse.ts
 models/AppSettingsDto.ts
@@ -82,7 +83,14 @@ models/HardwareVariant.ts
 models/HttpValidationProblemDetails.ts
 models/HttpsCertificateChange.ts
 models/IndexAllResponse.ts
+models/IndexOutcome.ts
 models/IndexResponse.ts
+models/IndexRunDto.ts
+models/IndexRunScope.ts
+models/IndexRunTargetDto.ts
+models/IndexSkipKind.ts
+models/IndexSkippedItem.ts
+models/IndexStorageResult.ts
 models/IndexingStatusDto.ts
 models/KnownMidiControllerDto.ts
 models/LaunchAsidPlayerResponse.ts

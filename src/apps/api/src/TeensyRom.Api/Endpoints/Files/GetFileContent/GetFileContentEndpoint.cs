@@ -8,7 +8,7 @@ using TeensyRom.Core.ValueObjects;
 
 namespace TeensyRom.Api.Endpoints.Files.GetFileContent
 {
-    public class GetFileContentEndpoint(IDeviceConnectionManager deviceManager, IDeviceTransferLease lease)
+    public class GetFileContentEndpoint(IDeviceConnectionManager deviceManager, IDeviceLease lease)
         : RadEndpoint<GetFileContentRequest, GetFileContentResponse>
     {
         /// The cap is deliberately far above any SID (C64 memory bounds them) so the endpoint stays
@@ -34,7 +34,7 @@ namespace TeensyRom.Api.Endpoints.Files.GetFileContent
                     "- Byte-identical to the file on the cartridge.\n" +
                     "- Refused with 413 above 10 MB.\n" +
                     "- The path must be a Unix-style file path with no '..' segment.\n" +
-                    "- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer."
+                    "- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex)."
                 );
         }
 

@@ -69,8 +69,15 @@ internal sealed class CliOutput(CliConsoles consoles) : ICliOutput
     {
         var (console, isTerminal) = Messages;
 
-        if (isTerminal) console.MarkupLine(message.EscapeBrackets().AddHighlights());
+        if (isTerminal) console.MarkupLine(Markup.Escape(message).AddHighlights());
         else WriteRaw(console, message);
+    }
+
+    public void Report(IEnumerable<string> lines)
+    {
+        var (console, _) = Messages;
+
+        foreach (var line in lines) WriteRaw(console, line);
     }
 
     public void Notice(CliNotice notice)
@@ -84,7 +91,7 @@ internal sealed class CliOutput(CliConsoles consoles) : ICliOutput
     {
         var (console, isTerminal) = Messages;
 
-        if (isTerminal) console.MarkupLine($"[{ErrorStyle}]{error.Message.EscapeBrackets()}[/]");
+        if (isTerminal) console.MarkupLine($"[{ErrorStyle}]{Markup.Escape(error.Message)}[/]");
         else WriteRaw(console, error.Message);
 
         if (_json) WriteRaw(consoles.Err, JsonSerializer.Serialize(new CliErrorDocument(error), CliJson.Compact));
@@ -104,5 +111,5 @@ internal sealed record CliErrorDocument(CliErrorBody Error)
 
 internal sealed record CliErrorBody(CliExitCode Code, int ExitCode, string Message, ErrorDetails? Details = null);
 
-/// <summary>The JSON notice object written to stderr under <c>--json</c>: <c>{ "notice": { "code", "message", "device", "deviceId", "storage", "fix" } }</c>; the keys a notice has no value for are left out.</summary>
+/// <summary>The JSON notice object written to stderr under <c>--json</c>: <c>{ "notice": { "code", "message", "device", "deviceId", "storage", "fix", "storages", "logFile" } }</c>; the keys a notice has no value for are left out.</summary>
 internal sealed record CliNoticeDocument(CliNotice Notice);

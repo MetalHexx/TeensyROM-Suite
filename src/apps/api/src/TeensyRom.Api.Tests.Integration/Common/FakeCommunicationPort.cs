@@ -14,6 +14,29 @@ namespace TeensyRom.Api.Tests.Integration.Common
     public sealed record FakeReceivedFile(string Path, uint StorageToken, uint DeclaredLength, ushort DeclaredChecksum, byte[] Body);
 
     /// <summary>
+    /// Holds a <see cref="FakeCommunicationPort"/>'s answer to one folder's listing request - the read stays in
+    /// flight, the way a slow listing does - until the test calls <see cref="Release"/>.
+    /// </summary>
+    public sealed class FakeListingGate
+    {
+        private static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(30);
+
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly ManualResetEventSlim _open = new(false);
+
+        /// <summary>Completes once the device has been asked for the held folder and the read is waiting.</summary>
+        public Task Reached => _reached.Task;
+
+        public void Release() => _open.Set();
+
+        internal void Hold()
+        {
+            _reached.TrySetResult();
+            _open.Wait(HoldLimit);
+        }
+    }
+
+    /// <summary>
     /// A hardware-free <see cref="ICommunicationPort"/> that speaks just enough of the wire protocol to
     /// satisfy the SendFile / DeleteFile handshake, recording every file it "receives" for test
     /// assertions. It also plays a healthy device through a reset - the menu's boot token, then a version
@@ -49,7 +72,12 @@ namespace TeensyRom.Api.Tests.Integration.Common
         private bool _hasUnreadResponse;
 
         private readonly Queue<byte> _replyText = new();
+        private readonly Dictionary<string, SeededListing> _seededListings = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _refusedFolders = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, FakeListingGate> _listingGates = new(StringComparer.OrdinalIgnoreCase);
         private int _resetCount;
+
+        private sealed record SeededListing(string[] Subfolders, (string Name, long Size)[] Files);
 
         /// <summary>Applied while a file body is being written - the knob the concurrency proof turns.</summary>
         public TimeSpan PerFileDelay { get; set; } = TimeSpan.Zero;
@@ -64,6 +92,55 @@ namespace TeensyRom.Api.Tests.Integration.Common
         /// key their own "device is gone" branch off it rather than the exception alone.
         /// </summary>
         public bool SimulateDeviceLoss { get; set; }
+
+        /// <summary>
+        /// Lists <paramref name="subfolders"/> and <paramref name="files"/> in <paramref name="folder"/>
+        /// (<c>"/"</c> or <c>"/games/"</c>) on top of whatever has been sent into it.
+        /// </summary>
+        public void SeedListing(string folder, string[] subfolders, params (string Name, long Size)[] files)
+        {
+            lock (_gate)
+            {
+                _seededListings[folder] = new SeededListing(subfolders, files);
+            }
+        }
+
+        /// <summary>Makes the device refuse to list <paramref name="folder"/> with "Directory not found. (Error 5)".</summary>
+        public void RefuseFolder(string folder)
+        {
+            lock (_gate)
+            {
+                _refusedFolders.Add(folder);
+            }
+        }
+
+        /// <summary>Holds the device's answer to listing <paramref name="folder"/> until the returned gate is released.</summary>
+        public FakeListingGate GateListing(string folder)
+        {
+            var gate = new FakeListingGate();
+
+            lock (_gate)
+            {
+                _listingGates[folder] = gate;
+            }
+            return gate;
+        }
+
+        /// <summary>Drops every seeded listing, every refused folder and every listing gate, releasing any read a gate still holds.</summary>
+        public void ClearListingScript()
+        {
+            lock (_gate)
+            {
+                _seededListings.Clear();
+                _refusedFolders.Clear();
+
+                foreach (var gate in _listingGates.Values)
+                {
+                    gate.Release();
+                }
+                _listingGates.Clear();
+            }
+        }
 
         public IReadOnlyList<FakeReceivedFile> Received => [.. _received];
 
@@ -191,6 +268,8 @@ namespace TeensyRom.Api.Tests.Integration.Common
 
         public void Write(string text)
         {
+            FakeListingGate? held = null;
+
             lock (_gate)
             {
                 var path = text.TrimEnd('\0');
@@ -212,12 +291,25 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 }
                 else if (_stage == Stage.AwaitListPath)
                 {
-                    EnqueueDirectoryListing(path);
-                    _nextTwoByteResponse = TeensyToken.Ack.Value;
+                    _directoryReads.Enqueue(path);
+                    _listingGates.TryGetValue(path, out held);
+
+                    if (_refusedFolders.Contains(path))
+                    {
+                        EnqueueRefusal();
+                        _nextTwoByteResponse = TeensyToken.Fail.Value;
+                    }
+                    else
+                    {
+                        EnqueueDirectoryListing(path);
+                        _nextTwoByteResponse = TeensyToken.Ack.Value;
+                    }
                     _hasUnreadResponse = true;
                     _stage = Stage.AwaitToken;
                 }
             }
+
+            held?.Hold();
         }
 
         /// <summary>
@@ -227,10 +319,18 @@ namespace TeensyRom.Api.Tests.Integration.Common
         /// </summary>
         private void EnqueueDirectoryListing(string folder)
         {
-            _directoryReads.Enqueue(folder);
-
             var files = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             var subfolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (_seededListings.TryGetValue(folder, out var seeded))
+            {
+                subfolders.UnionWith(seeded.Subfolders);
+
+                foreach (var (name, size) in seeded.Files)
+                {
+                    files[name] = size;
+                }
+            }
 
             foreach (var received in _received)
             {
@@ -255,6 +355,18 @@ namespace TeensyRom.Api.Tests.Integration.Common
             foreach (var textByte in new byte[] { 0x5A, 0x5A }
                 .Concat(Encoding.UTF8.GetBytes(string.Concat(lines)))
                 .Concat(new byte[] { 0xA5, 0xA5 }))
+            {
+                _replyText.Enqueue(textByte);
+            }
+        }
+
+        /// <summary>
+        /// Queues the firmware's refusal of a folder it cannot list: the line follows the fail token, ends in a
+        /// newline, and leaves the link idle. The caller holds <see cref="_gate"/>.
+        /// </summary>
+        private void EnqueueRefusal()
+        {
+            foreach (var textByte in Encoding.Latin1.GetBytes("Directory not found. (Error 5)\r\n"))
             {
                 _replyText.Enqueue(textByte);
             }

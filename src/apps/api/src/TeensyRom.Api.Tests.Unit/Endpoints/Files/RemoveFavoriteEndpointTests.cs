@@ -15,7 +15,7 @@ public class RemoveFavoriteEndpointTests
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
 
-    private RemoveFavoriteEndpoint GivenDevice(IDeviceTransferLease? lease = null)
+    private RemoveFavoriteEndpoint GivenDevice(IDeviceLease? lease = null)
     {
         var cart = new Cart
         {

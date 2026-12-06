@@ -42,8 +42,8 @@ describe('DeviceToolbarComponent', () => {
 
     const mockStorageService: Partial<IStorageService> = {
       getDirectory: () => of({} as StorageDirectory),
-      index: () => of({}),
-      indexAll: () => of({}),
+      index: () => of({ storages: [], logFilePath: null }),
+      indexAll: () => of({ storages: [], logFilePath: null }),
     };
 
     const mockLogsService: Partial<IDeviceLogsService> = {

@@ -7,8 +7,17 @@ namespace TeensyRom.Core.Abstractions
 {
     public interface IStorageService
     {
-        Task<bool> CacheAll(CancellationToken ct);
-        Task<bool> Cache(DirectoryPath path, CancellationToken ct);
+        /// <summary>Indexes the whole storage; see <see cref="Cache(DirectoryPath, string, CancellationToken)"/>.</summary>
+        Task<IndexRunResult> CacheAll(string leaseHolderId, CancellationToken ct);
+        /// <summary>
+        /// Re-reads <paramref name="path"/> and everything below it into the cache and says how the run ended.
+        /// <paramref name="leaseHolderId"/> is the id of the lease the caller holds on the device; it stamps the
+        /// run's own commands so the lease lockout lets them through. Device failures come back as
+        /// <see cref="IndexOutcome.Failed"/>, never as exceptions. A device held by another holder answers
+        /// <see cref="IndexOutcome.Busy"/> with the cache untouched, and a run stopped through <paramref name="ct"/>
+        /// answers <see cref="IndexOutcome.Interrupted"/> with nothing saved; cancellation never escapes.
+        /// </summary>
+        Task<IndexRunResult> Cache(DirectoryPath path, string leaseHolderId, CancellationToken ct);
         public void ClearCache();
         public void ClearCache(DirectoryPath path);
         public Task<FileItem?> GetFile(FilePath filePath);
@@ -47,7 +56,7 @@ namespace TeensyRom.Core.Abstractions
         /// <summary>
         /// Replaces each folder's cached entry with the device's own non-recursive listing, so a folder the index
         /// never held lists everything on the device, not only what a transfer has sent into it. Every read is
-        /// stamped with <paramref name="transferJobId"/> so it passes the transfer lockout for the job that holds
+        /// stamped with <paramref name="transferJobId"/> so it passes the device lease lockout for the job that holds
         /// the device. A failed read is logged and leaves the partial entry; nothing is written to disk. Only
         /// <see cref="OperationCanceledException"/> escapes.
         /// </summary>

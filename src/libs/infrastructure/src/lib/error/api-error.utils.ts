@@ -1,16 +1,31 @@
 import { ResponseError, ProblemDetails } from '@teensyrom-nx/data-access/api-client';
 import { Observable, from, switchMap, throwError } from 'rxjs';
-import { DEVICE_BUSY_PROBLEM_CODE, DeviceBusyError, IAlertService } from '@teensyrom-nx/domain';
+import {
+  DEVICE_BUSY_INDEX_PROBLEM_CODE,
+  DEVICE_BUSY_PROBLEM_CODE,
+  DeviceBusyError,
+  DeviceBusyReason,
+  IAlertService,
+} from '@teensyrom-nx/domain';
 
-/** The engine's busy-with-a-transfer refusal, read from its 409 body. */
+/** The engine's busy-with-a-transfer or busy-with-an-index refusal, read from its 409 body. */
 export interface DeviceBusyProblem {
   deviceId: string;
   activeJobId: string | null;
   title: string;
+  reason: DeviceBusyReason;
 }
 
+const BUSY_REASONS = new Map<string, { reason: DeviceBusyReason; fallbackTitle: string }>([
+  [
+    DEVICE_BUSY_PROBLEM_CODE,
+    { reason: 'transfer', fallbackTitle: 'Device is busy with a transfer.' },
+  ],
+  [DEVICE_BUSY_INDEX_PROBLEM_CODE, { reason: 'index', fallbackTitle: 'Device is busy indexing.' }],
+]);
+
 /**
- * Recognizes the engine's busy-with-a-transfer refusal by its problem code, never by text.
+ * Recognizes the engine's busy refusal, for a transfer or an index, by its problem code, never by text.
  *
  * @param error - The error thrown by the API client
  * @returns The busy problem, or null for any other error
@@ -27,16 +42,15 @@ export async function readDeviceBusyProblem(error: unknown): Promise<DeviceBusyP
       activeJobId?: unknown;
       title?: unknown;
     } | null;
-    if (body?.code !== DEVICE_BUSY_PROBLEM_CODE) {
+    const busy = typeof body?.code === 'string' ? BUSY_REASONS.get(body.code) : undefined;
+    if (!body || !busy) {
       return null;
     }
     return {
       deviceId: typeof body.deviceId === 'string' ? body.deviceId : '',
       activeJobId: typeof body.activeJobId === 'string' ? body.activeJobId : null,
-      title:
-        typeof body.title === 'string' && body.title.trim()
-          ? body.title
-          : 'Device is busy with a transfer.',
+      title: typeof body.title === 'string' && body.title.trim() ? body.title : busy.fallbackTitle,
+      reason: busy.reason,
     };
   } catch {
     return null;
@@ -44,8 +58,9 @@ export async function readDeviceBusyProblem(error: unknown): Promise<DeviceBusyP
 }
 
 /**
- * Answers the engine's busy refusal: warns the user and fails with a {@link DeviceBusyError}. Any other
- * error is handed to `otherwise`, which supplies the failure the caller wants.
+ * Answers the engine's busy refusal, whether for a transfer or an index: warns the user with the engine's
+ * title and fails with a {@link DeviceBusyError}. Any other error is handed to `otherwise`, which supplies
+ * the failure the caller wants.
  *
  * @param error - The error thrown by the API client
  * @param alertService - Where the busy warning is shown
@@ -62,7 +77,9 @@ export function failOnDeviceBusy(
         return otherwise();
       }
       alertService.warning(busy.title);
-      return throwError(() => new DeviceBusyError(busy.deviceId, busy.activeJobId, busy.title));
+      return throwError(
+        () => new DeviceBusyError(busy.deviceId, busy.activeJobId, busy.title, busy.reason)
+      );
     })
   );
 }

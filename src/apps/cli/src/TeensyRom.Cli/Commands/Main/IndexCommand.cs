@@ -3,6 +3,7 @@ using Spectre.Console.Cli;
 using System.ComponentModel;
 using TeensyRom.Cli.Api;
 using TeensyRom.Cli.Commands.Common;
+using TeensyRom.Cli.Commands.Index;
 using TeensyRom.Cli.Helpers;
 using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Common;
@@ -75,14 +76,23 @@ namespace TeensyRom.Cli.Commands.Main
             AnsiConsole.WriteLine();
 
             var progressLog = await FollowIndexingAsync();
+            IndexRunReport report;
 
             try
             {
-                await storage.Index(settings.Path);
+                report = await storage.Index(settings.Path);
             }
             finally
             {
                 if (progressLog is not null) await progressLog.DisposeAsync();
+            }
+
+            foreach (var line in IndexSummary.Lines(report, settings.Path)) AnsiConsole.MarkupLine(Markup.Escape(line));
+
+            if (IndexSummary.Error(report) is { } error)
+            {
+                AnsiConsole.MarkupLine($"[#cc666c]{Markup.Escape(error.Message)}[/]");
+                return 1;
             }
 
             await NoticeWhenFolderLeftStorageUnindexedAsync(settings.Path, storageType);
@@ -99,7 +109,7 @@ namespace TeensyRom.Cli.Commands.Main
             if (await IndexNotices.ReadAfterFolderIndexAsync(devices, path, CancellationToken.None) is not { } current || current.IsIndexed(storageType)) return;
 
             AnsiConsole.WriteLine();
-            RadHelper.WriteLine(IndexNotices.Partial(current, storageType, path).Message.EscapeBrackets());
+            RadHelper.WriteLine(Markup.Escape(IndexNotices.Partial(current, storageType, path).Message));
         }
 
         /// <summary>

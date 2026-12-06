@@ -57,7 +57,7 @@ live state; the build output folder is only read. What it has today:
 - `Config/Settings.json` and `Config/ConnectionRecords.json` (the discovery cache). `DeviceIps.json` and
   `SerialPorts.json` no longer exist.
 - `Cache/Sd-<chipId>.json` and `Cache/Usb-<chipId>.json` (storage indexes), and `Cache/GameImageMetadata.json`.
-- `Logs/Logs-<start>.txt` and `Logs/GlobalExceptions-<date>.log`.
+- `Logs/Logs-<time>.txt` (rolls at 10 MB; oldest trimmed to keep the folder under 25 MB) and `Logs/GlobalExceptions-<date>.log`.
 
 Deleting the home's `api` folder gives a truly pristine API — it self-heals settings on first run and
 indexes directories on demand (`GetDirectory`), so no full index is needed. **`TEENSYROM_DATA_DIR`**
@@ -105,7 +105,7 @@ with the debugger detached and read the tap's own stamps knowing the ~100 ms bat
 
 **Nothing reaches the tap before its `Subscribe`** — the first listener to subscribe is what starts the log
 stream, and starting it clears whatever was queued before, so startup discovery's own lines never appear there; they're only
-in the file log (`~/.teensyrom/api/Assets/System/Logs/Logs-<start>.txt`, one per run). That file log has no
+in the file log (`~/.teensyrom/api/Assets/System/Logs/Logs-<time>.txt`, a new file each run and each 10 MB). That file log has no
 per-line timestamps of its own (a raw log line, nothing prepended) and flushes to disk every 100 lines or
 5 s, whichever comes first — its *file name* is in local time, not UTC.
 

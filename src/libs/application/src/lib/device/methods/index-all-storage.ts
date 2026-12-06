@@ -1,45 +1,55 @@
 import { inject } from '@angular/core';
-import { patchState, WritableStateSource } from '@ngrx/signals';
-import { IStorageService, DEVICE_STORAGE_SERVICE } from '@teensyrom-nx/domain';
-import { firstValueFrom } from 'rxjs';
+import { WritableStateSource } from '@ngrx/signals';
+import {
+  IStorageService,
+  DEVICE_STORAGE_SERVICE,
+  DeviceState as DeviceConnectionState,
+  StorageType,
+} from '@teensyrom-nx/domain';
 import { DeviceState } from '../device-store';
+import { IndexRunTarget } from '../index-run';
+import { IndexRunSession } from '../own-index-runs';
+import { runLocalIndex } from './run-local-index';
 
 type SignalStore<T> = {
   [K in keyof T]: () => T[K];
 };
 
+/** The usable devices with at least one available storage, each with its available storages in SD, USB order. */
+function indexAllTargets(devices: DeviceState['devices']): IndexRunTarget[] {
+  return devices
+    .filter((device) => device.isEnabled && device.deviceState !== DeviceConnectionState.ConnectionLost)
+    .map((device) => ({
+      deviceId: device.deviceId,
+      deviceName: device.name,
+      storageTypes: [
+        device.sdStorage?.available ? StorageType.Sd : null,
+        device.usbStorage?.available ? StorageType.Usb : null,
+      ].filter((type): type is StorageType => type !== null),
+    }))
+    .filter((target) => target.storageTypes.length > 0);
+}
+
 export function indexAllStorage(
   store: SignalStore<DeviceState> & WritableStateSource<DeviceState>,
+  session: IndexRunSession,
   storageService: IStorageService = inject(DEVICE_STORAGE_SERVICE)
 ) {
   return {
-    indexStorageAllStorage: async () => {
-      patchState(store, { isIndexing: true, error: null });
-      try {
-        await firstValueFrom(storageService.indexAll());
-        
-        // Update indexExists for all available storage on all devices
-        const devices = store.devices();
-        const updatedDevices = devices.map(device => {
-          const updatedSdStorage = device.sdStorage?.available
-            ? { ...device.sdStorage, indexExists: true } as typeof device.sdStorage
-            : device.sdStorage;
-          
-          const updatedUsbStorage = device.usbStorage?.available
-            ? { ...device.usbStorage, indexExists: true } as typeof device.usbStorage
-            : device.usbStorage;
-          
-          return {
-            ...device,
-            sdStorage: updatedSdStorage,
-            usbStorage: updatedUsbStorage
-          };
-        });
-        
-        patchState(store, { devices: updatedDevices, isIndexing: false });
-      } catch (error) {
-        patchState(store, { isIndexing: false, error: String(error) });
-      }
+    /**
+     * Indexes every available storage on every usable device and holds the run in the queue of index
+     * runs until it is dismissed. Each storage's `indexExists` follows its own outcome
+     * in the engine's report; a failure raised on the web side leaves them untouched.
+     */
+    indexStorageAllStorage: async (): Promise<void> => {
+      await runLocalIndex(store, session, {
+        action: 'index-all-storage',
+        scope: 'all',
+        targets: indexAllTargets(store.devices()),
+        startingPath: null,
+        setsIndexed: true,
+        request: (clientRunId) => storageService.indexAll(clientRunId),
+      });
     },
   };
 }

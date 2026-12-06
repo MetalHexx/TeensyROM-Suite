@@ -1,3 +1,5 @@
+using TeensyRom.Cli.Api.Generated;
+
 namespace TeensyRom.Cli.Output;
 
 /// <summary>
@@ -9,4 +11,20 @@ namespace TeensyRom.Cli.Output;
 /// <param name="DeviceId">The id of that device.</param>
 /// <param name="Storage">The storage the notice is about, <c>sd</c> or <c>usb</c>.</param>
 /// <param name="Fix">The exact <c>trom</c> command that resolves it, when one does.</param>
-internal sealed record CliNotice(string Code, string Message, string? Device = null, string? DeviceId = null, string? Storage = null, string? Fix = null);
+/// <param name="Storages">How each storage of an index run ended; only the <c>indexSummary</c> notice has them.</param>
+/// <param name="LogFile">The engine log file that holds an index run's details.</param>
+internal sealed record CliNotice(
+    string Code,
+    string Message,
+    string? Device = null,
+    string? DeviceId = null,
+    string? Storage = null,
+    string? Fix = null,
+    IReadOnlyList<IndexStorageNotice>? Storages = null,
+    string? LogFile = null);
+
+/// <summary>One item the engine could not read while indexing, and left out.</summary>
+internal sealed record IndexSkippedEntry(string Path, IndexSkipKind Kind, string Reason);
+
+/// <summary>One storage's result in the <c>indexSummary</c> notice; <paramref name="Storage"/> is <c>sd</c> or <c>usb</c>.</summary>
+internal sealed record IndexStorageNotice(string? Device, string? DeviceId, string Storage, IndexOutcome Outcome, string? Cause, IReadOnlyList<IndexSkippedEntry> Skipped);

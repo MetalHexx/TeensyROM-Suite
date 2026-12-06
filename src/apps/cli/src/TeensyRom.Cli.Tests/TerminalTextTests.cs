@@ -16,6 +16,23 @@ public class TerminalTextTests
     }
 
     [Fact]
+    public void ShowUntrusted_TurnsEveryControlCharacterIntoAVisibleEscape()
+    {
+        var text = "a\tb\nc\rd\u001b[31me\u0007f\u009bg\u007fh";
+
+        TerminalText.ShowUntrusted(text).Should().Be(@"a\tb\nc\rd\x1B[31me\x07f\x9Bg\x7Fh");
+    }
+
+    [Fact]
+    public void ShowUntrusted_KeepsEverythingElseExactly_WithoutNormalising()
+    {
+        var text = "Café [bold] café   é";
+
+        TerminalText.ShowUntrusted(text).Should().Be(text);
+        TerminalText.ShowUntrusted(null).Should().BeEmpty();
+    }
+
+    [Fact]
     public void Sanitize_TurnsNullIntoEmpty()
     {
         TerminalText.Sanitize(null).Should().BeEmpty();

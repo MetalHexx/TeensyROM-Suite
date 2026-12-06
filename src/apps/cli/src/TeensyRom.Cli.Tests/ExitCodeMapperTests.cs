@@ -122,10 +122,20 @@ public class ExitCodeMapperTests
         mapped.Message.Should().Be("Alpha is busy with a transfer — try again when it finishes.");
     }
 
+    [Fact]
+    public void ABusyWithIndexRefusal_IsDeviceBusy_WithItsSentence()
+    {
+        var mapped = ExitCodeMapper.Map(new TeensyApiException("TR-LEFT is busy indexing — try again when it finishes.", 409, problemCode: "deviceBusyWithIndex"));
+
+        mapped.Code.Should().Be(CliExitCode.DeviceBusy);
+        mapped.Message.Should().Be("TR-LEFT is busy indexing — try again when it finishes.");
+    }
+
     [Theory]
     [InlineData(409, null)]
     [InlineData(409, "somethingElse")]
     [InlineData(500, "deviceBusyWithTransfer")]
+    [InlineData(500, "deviceBusyWithIndex")]
     [InlineData(503, null)]
     [InlineData(500, null)]
     public void AnythingElseTheEngineRefuses_StaysFailed(int status, string? problemCode)

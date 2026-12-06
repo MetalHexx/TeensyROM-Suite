@@ -62,20 +62,23 @@ namespace TeensyRom.Api.Transfers
 
             var job = registry.Create(request.DeviceId, request.StorageType, destination, request.ExpectedArchiveCount, request.Origin, request.LaunchRequested, request.AllFileTypesInArchives);
 
-            if (!leases.TryAcquire(request.DeviceId, job.JobId))
+            if (!leases.TryAcquire(request.DeviceId, new DeviceLease(job.JobId, DeviceLeaseKind.Transfer)))
             {
                 var holder = leases.GetHolder(request.DeviceId);
                 registry.Remove(job.JobId);
                 return new TransferStartResult(
                     null,
                     TransferStartError.DeviceBusy,
-                    $"Device {request.DeviceId} already has an active transfer (job {holder}).",
+                    holder is { Kind: DeviceLeaseKind.Index }
+                        ? $"Device {request.DeviceId} is being indexed."
+                        : $"Device {request.DeviceId} already has an active transfer (job {holder?.HolderId}).",
+                    holder is { Kind: DeviceLeaseKind.Transfer } ? holder.HolderId : null,
                     holder);
             }
 
             notifier.JobChanged(job);
 
-            return new TransferStartResult(job, null, null, null);
+            return new TransferStartResult(job, null, null, null, null);
         }
 
         public void Discard(TransferJob job)
@@ -184,7 +187,7 @@ namespace TeensyRom.Api.Transfers
         }
 
         private static TransferStartResult Failed(TransferStartError error, string message) =>
-            new(null, error, message, null);
+            new(null, error, message, null, null);
 
         private static TransferFileResult Refused(string error) => new(false, 0, error);
     }

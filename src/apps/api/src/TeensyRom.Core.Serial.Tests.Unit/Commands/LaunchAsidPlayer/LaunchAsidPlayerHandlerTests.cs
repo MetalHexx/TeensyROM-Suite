@@ -137,13 +137,32 @@ namespace TeensyRom.Core.Serial.Tests.Unit.Commands.LaunchAsidPlayer
         public async Task Handle_TransferActive_FailsWithTheJobIdWritingNothing()
         {
             var tcpPort = BuildTcpDevice();
-            _devices.MoveToSerialAsync(ChipId, Arg.Any<CancellationToken>()).Returns(new SerialMoveOutcome(SerialMoveResult.TransferActive, null, "job-3"));
+            var holder = new DeviceLease("job-3", DeviceLeaseKind.Transfer);
+            _devices.MoveToSerialAsync(ChipId, Arg.Any<CancellationToken>()).Returns(new SerialMoveOutcome(SerialMoveResult.TransferActive, null, holder));
 
             var result = await BuildHandler().Handle(BuildCommand(tcpPort), CancellationToken.None);
 
             result.IsSuccess.Should().BeFalse();
+            result.ActiveLease.Should().Be(holder);
             result.ActiveTransferJobId.Should().Be("job-3");
+            result.Error.Should().Contain("busy with a transfer");
             result.UsbUnreachable.Should().BeFalse();
+            ShouldHaveSentNothing(tcpPort);
+        }
+
+        [Fact]
+        public async Task Handle_IndexHoldsTheDevice_FailsAsBusyIndexingWithNoTransferJobWritingNothing()
+        {
+            var tcpPort = BuildTcpDevice();
+            var holder = new DeviceLease("index-1", DeviceLeaseKind.Index);
+            _devices.MoveToSerialAsync(ChipId, Arg.Any<CancellationToken>()).Returns(new SerialMoveOutcome(SerialMoveResult.TransferActive, null, holder));
+
+            var result = await BuildHandler().Handle(BuildCommand(tcpPort), CancellationToken.None);
+
+            result.IsSuccess.Should().BeFalse();
+            result.ActiveLease.Should().Be(holder);
+            result.ActiveTransferJobId.Should().BeNull();
+            result.Error.Should().Contain("busy indexing");
             ShouldHaveSentNothing(tcpPort);
         }
 

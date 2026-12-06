@@ -73,7 +73,7 @@ public sealed class ThemeCommandTests : IDisposable
 
     private static ThemeApplyOutcome Applied(DeviceSummary device) => new(device, ThemeApplyStatus.Applied, Blues, true, null);
 
-    private static ThemeApplyOutcome Busy(DeviceSummary device) => new(device, ThemeApplyStatus.Busy, Blues, false, "busy");
+    private static ThemeApplyOutcome Busy(DeviceSummary device) => new(device, ThemeApplyStatus.Busy, Blues, false, $"{device.Name} is busy indexing — try again when it finishes.");
 
     private static ThemeApplyOutcome Failed(DeviceSummary device) => new(device, ThemeApplyStatus.Failed, null, false, "The device went away.");
 
@@ -232,7 +232,7 @@ public sealed class ThemeCommandTests : IDisposable
         await host.RunAsync("theme", "apply", "--border", "blue");
 
         host.Consoles.StdOut.Should().Contain("Alpha: applied; the C64 was reset.")
-            .And.Contain("Beta: busy with a transfer — try again when it finishes.")
+            .And.Contain("Beta is busy indexing — try again when it finishes.")
             .And.Contain("Gamma: failed — The device went away.");
     }
 

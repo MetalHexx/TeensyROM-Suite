@@ -54,12 +54,9 @@ namespace TeensyRom.Core.Serial.Commands.LaunchAsidPlayer
                         break;
 
                     case SerialMoveResult.TransferActive:
-                        return new()
-                        {
-                            IsSuccess = false,
-                            ActiveTransferJobId = outcome.ActiveJobId,
-                            Error = $"{device.Cart.Name} is busy with a transfer."
-                        };
+                        var busy = new LaunchAsidPlayerResult();
+                        busy.RefuseForLease(outcome.ActiveLease!, device.Cart.Name);
+                        return busy;
 
                     case SerialMoveResult.SerialUnreachable:
                         return new()

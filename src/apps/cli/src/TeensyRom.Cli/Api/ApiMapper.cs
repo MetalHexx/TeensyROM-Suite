@@ -20,6 +20,13 @@ internal static class ApiMapper
         _ => throw new ArgumentOutOfRangeException(nameof(storage), storage, null)
     };
 
+    public static CliStorageType ToCli(this ApiStorageType storage) => storage switch
+    {
+        ApiStorageType.SD => CliStorageType.SD,
+        ApiStorageType.USB => CliStorageType.USB,
+        _ => throw new ArgumentOutOfRangeException(nameof(storage), storage, null)
+    };
+
     public static NullableOfTeensyFilterType ToApi(this CliFilterType filter) => filter switch
     {
         CliFilterType.All => NullableOfTeensyFilterType.All,

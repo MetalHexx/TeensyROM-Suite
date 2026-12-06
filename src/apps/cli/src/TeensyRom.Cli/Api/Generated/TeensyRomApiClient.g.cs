@@ -229,7 +229,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// Starts a new file transfer job for a device's storage.
         /// <br/>
         /// <br/>- Acquires an exclusive lease on the device for the lifetime of the job - a device can only have one active transfer at a time.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.
         /// </remarks>
         /// <returns>OK</returns>
@@ -354,7 +354,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Resets the C64 and ends whatever is running.
         /// <br/>- The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors.
         /// <br/>- Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>
         /// <br/>**Validation:**
         /// <br/>- The device id is 1-32 letters, digits, hyphens or underscores
@@ -459,7 +459,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// Resets a TeensyROM device.
         /// <br/>
         /// <br/>- Works the same as clicking the cartridge reset button.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Stops an index running on the device first; that index answers Interrupted.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -503,7 +504,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect.
         /// <br/>- Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -517,7 +518,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// Pings a TeensyROM device to check if it is responsive.
         /// <br/>
         /// <br/>- Works the same as clicking the cartridge reset button.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -547,7 +548,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs.
         /// <br/>- Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited.
         /// <br/>- Offline units are listed after the online ones, with deviceState ConnectionLost.
-        /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips it.
+        /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -560,7 +561,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Toggles the play/pause state of the currently playing music on the TeensyRom device.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -581,7 +582,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Filter: `Games` - Only game-related files will be selected (e.g., .prg, .crt, .d64, etc). Includes demos and non-games.
         /// <br/>- Filter: `Music` - Only music or song files will be selected (e.g., .sid, .mus, .mp3, etc).
         /// <br/>- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -594,7 +595,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Launches a file given a valid path to a file stored on the TeensyRom.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -678,11 +679,15 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Providing a path will index starting at that directory and all subdirectories below it.
         /// <br/>- Providing no path will index the whole storage device.
         /// <br/>- Don't touch your commodore while indexing is in progress.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- The index runs to its end even if the caller goes away.
+        /// <br/>- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.
+        /// <br/>- Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage's index record.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -695,12 +700,32 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Multiple devices will be indexed in parallel, one device type at a time.
         /// <br/>- This could take a few minutes if you have a lot of data.
         /// <br/>- Don't touch your commodores while indexing is in progress.
-        /// <br/>- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- The index runs to its end even if the caller goes away.
+        /// <br/>- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.
+        /// <br/>- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.
+        /// <br/>- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 400 when clientRunId is longer than 64 characters.
+        /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get Active Index Runs
+        /// </summary>
+        /// <remarks>
+        /// Gets the whole-storage and Index All runs that are in flight, in start order.
+        /// <br/>
+        /// <br/>- Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer.
+        /// <br/>- A run leaves the list before its IndexFinished is pushed.
+        /// <br/>- The same list is available from the index hub's GetActiveRuns method.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<ActiveIndexRunsResponse> GetActiveIndexRunsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -712,7 +737,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Byte-identical to the file on the cartridge.
         /// <br/>- Refused with 413 above 10 MB.
         /// <br/>- The path must be a Unix-style file path with no '..' segment.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -728,7 +753,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Returns metadata for all files in the directory.
         /// <br/>- This is not recursive and will only include the files for the requested directory.
         /// <br/>- Make another request to get subdirectory content.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -741,7 +766,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Saves a file as a favorite, creating a copy in the appropriate favorites directory.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -754,7 +779,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Removes a file from favorites, deleting the favorite copy and updating the original file's favorite status.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -769,7 +794,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Folders can't be deleted, because the firmware removes files only. A folder is refused (400) when the engine's cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn't known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device's message.
         /// <br/>- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -782,7 +807,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Adds a file's name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -2395,7 +2420,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// Starts a new file transfer job for a device's storage.
         /// <br/>
         /// <br/>- Acquires an exclusive lease on the device for the lifetime of the job - a device can only have one active transfer at a time.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.
         /// </remarks>
         /// <returns>OK</returns>
@@ -3272,7 +3297,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Resets the C64 and ends whatever is running.
         /// <br/>- The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors.
         /// <br/>- Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>
         /// <br/>**Validation:**
         /// <br/>- The device id is 1-32 letters, digits, hyphens or underscores
@@ -3833,7 +3858,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// Resets a TeensyROM device.
         /// <br/>
         /// <br/>- Works the same as clicking the cartridge reset button.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Stops an index running on the device first; that index answers Interrupted.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4189,7 +4215,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect.
         /// <br/>- Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4315,7 +4341,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// Pings a TeensyROM device to check if it is responsive.
         /// <br/>
         /// <br/>- Works the same as clicking the cartridge reset button.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4556,7 +4582,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs.
         /// <br/>- Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited.
         /// <br/>- Offline units are listed after the online ones, with deviceState ConnectionLost.
-        /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips it.
+        /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4661,7 +4687,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Toggles the play/pause state of the currently playing music on the TeensyRom device.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4794,7 +4820,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Filter: `Games` - Only game-related files will be selected (e.g., .prg, .crt, .d64, etc). Includes demos and non-games.
         /// <br/>- Filter: `Music` - Only music or song files will be selected (e.g., .sid, .mus, .mp3, etc).
         /// <br/>- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4938,7 +4964,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Launches a file given a valid path to a file stored on the TeensyRom.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -5520,11 +5546,15 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Providing a path will index starting at that directory and all subdirectories below it.
         /// <br/>- Providing no path will index the whole storage device.
         /// <br/>- Don't touch your commodore while indexing is in progress.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- The index runs to its end even if the caller goes away.
+        /// <br/>- Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed.
+        /// <br/>- Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage's index record.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             if (deviceId == null)
                 throw new System.ArgumentNullException("deviceId");
@@ -5554,6 +5584,10 @@ namespace TeensyRom.Cli.Api.Generated
                     if (startingPath != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("StartingPath")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(startingPath, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (clientRunId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("ClientRunId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(clientRunId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     urlBuilder_.Length--;
 
@@ -5588,6 +5622,16 @@ namespace TeensyRom.Cli.Api.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<IndexResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<IndexResponse>("Bad Gateway", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 400)
@@ -5660,12 +5704,17 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Multiple devices will be indexed in parallel, one device type at a time.
         /// <br/>- This could take a few minutes if you have a lot of data.
         /// <br/>- Don't touch your commodores while indexing is in progress.
-        /// <br/>- A device busy with a transfer is skipped and the other devices are still indexed; its id is listed in busyDeviceIds.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- The index runs to its end even if the caller goes away.
+        /// <br/>- Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause.
+        /// <br/>- A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed.
+        /// <br/>- A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached.
+        /// <br/>- The body carries the absolute path of the engine log file.
+        /// <br/>- Answers 400 when clientRunId is longer than 64 characters.
+        /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -5681,6 +5730,12 @@ namespace TeensyRom.Cli.Api.Generated
                 
                     // Operation Path: "api/files/index/all"
                     urlBuilder_.Append("api/files/index/all");
+                    urlBuilder_.Append('?');
+                    if (clientRunId != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("ClientRunId")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(clientRunId, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -5715,6 +5770,16 @@ namespace TeensyRom.Cli.Api.Generated
                             return objectResponse_.Object;
                         }
                         else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         if (status_ == 404)
                         {
                             var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
@@ -5723,16 +5788,6 @@ namespace TeensyRom.Cli.Api.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 409)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -5766,6 +5821,87 @@ namespace TeensyRom.Cli.Api.Generated
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
+        /// Get Active Index Runs
+        /// </summary>
+        /// <remarks>
+        /// Gets the whole-storage and Index All runs that are in flight, in start order.
+        /// <br/>
+        /// <br/>- Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer.
+        /// <br/>- A run leaves the list before its IndexFinished is pushed.
+        /// <br/>- The same list is available from the index hub's GetActiveRuns method.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<ActiveIndexRunsResponse> GetActiveIndexRunsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/files/index/active"
+                    urlBuilder_.Append("api/files/index/active");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ActiveIndexRunsResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await response_.Content.ReadAsStringAsync().ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
         /// Get File Content
         /// </summary>
         /// <remarks>
@@ -5774,7 +5910,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Byte-identical to the file on the cartridge.
         /// <br/>- Refused with 413 above 10 MB.
         /// <br/>- The path must be a Unix-style file path with no '..' segment.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -5930,7 +6066,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Returns metadata for all files in the directory.
         /// <br/>- This is not recursive and will only include the files for the requested directory.
         /// <br/>- Make another request to get subdirectory content.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -6065,7 +6201,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Saves a file as a favorite, creating a copy in the appropriate favorites directory.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -6201,7 +6337,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Removes a file from favorites, deleting the favorite copy and updating the original file's favorite status.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -6338,7 +6474,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Folders can't be deleted, because the firmware removes files only. A folder is refused (400) when the engine's cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn't known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device's message.
         /// <br/>- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -6473,7 +6609,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Adds a file's name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.
         /// <br/>
-        /// <br/>- Answers 409 (code deviceBusyWithTransfer) when the device is busy with a transfer.
+        /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -8067,6 +8203,25 @@ namespace TeensyRom.Cli.Api.Generated
             var result = System.Convert.ToString(value, cultureInfo);
             return result == null ? "" : result;
         }
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ActiveIndexRunsResponse
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("runs")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexRunDto> Runs { get; set; } = new System.Collections.ObjectModel.Collection<IndexRunDto>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -9901,9 +10056,13 @@ namespace TeensyRom.Cli.Api.Generated
     public partial class IndexAllResponse
     {
 
-        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.Text.Json.Serialization.JsonPropertyName("storages")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexStorageResult> Storages { get; set; } = new System.Collections.ObjectModel.Collection<IndexStorageResult>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; } = default!;
+        public string LogFilePath { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9938,12 +10097,198 @@ namespace TeensyRom.Cli.Api.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IndexOutcome
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Indexed")]
+        Indexed = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"IndexedWithSkips")]
+        IndexedWithSkips = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Stopped")]
+        Stopped = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Failed")]
+        Failed = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Busy")]
+        Busy = 4,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Interrupted")]
+        Interrupted = 5,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"NotStarted")]
+        NotStarted = 6,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexResponse
     {
 
-        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        public IndexOutcome Outcome { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("cause")]
+        public string? Cause { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexSkippedItem> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<IndexSkippedItem>();
+
+        [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; } = default!;
+        public string LogFilePath { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexRunDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string RunId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("clientRunId")]
+        public string? ClientRunId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("scope")]
+        public IndexRunScope Scope { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedUtc")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset StartedUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("targets")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexRunTargetDto> Targets { get; set; } = new System.Collections.ObjectModel.Collection<IndexRunTargetDto>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IndexRunScope
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Storage")]
+        Storage = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"All")]
+        All = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexRunTargetDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("storageTypes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<TeensyStorageType> StorageTypes { get; set; } = new System.Collections.ObjectModel.Collection<TeensyStorageType>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum IndexSkipKind
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Folder")]
+        Folder = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"File")]
+        File = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Entry")]
+        Entry = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexSkippedItem
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("path")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Path { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public IndexSkipKind Kind { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Reason { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndexStorageResult
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DeviceName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("storageType")]
+        public TeensyStorageType StorageType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        public IndexOutcome Outcome { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("cause")]
+        public string? Cause { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.ICollection<IndexSkippedItem> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<IndexSkippedItem>();
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

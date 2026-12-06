@@ -25,12 +25,14 @@ namespace TeensyRom.Api.Tests.Integration
             }
 
             // Act - TrClient automatically handles enum serialization for endpoints without request
-            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
 
             // Assert
-            response.Should().BeSuccessful<IndexResponse>()
+            response.Should().BeSuccessful<IndexAllResponse>()
                 .WithStatusCode(HttpStatusCode.OK)
                 .WithContentNotNull();
+
+            response.Content.Storages.Should().OnlyContain(s => s.Outcome == IndexOutcome.Indexed || s.Outcome == IndexOutcome.IndexedWithSkips);
 
             var availableSdDevices = deviceResult.Content.Devices
                 .Where(d => d.SdStorage.Available)
@@ -58,7 +60,6 @@ namespace TeensyRom.Api.Tests.Integration
                     {
                         f.CacheExists(item.DeviceId!, TeensyStorageType.USB).Should().BeTrue();
                     });
-                response.Content.Message.Should().Contain("Success");
             }
         }
 
@@ -92,11 +93,11 @@ namespace TeensyRom.Api.Tests.Integration
 
             // Act
             var beforeIndex = DateTime.UtcNow.AddSeconds(-1);
-            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
             var afterIndex = DateTime.UtcNow.AddSeconds(1);
 
             // Assert - Verify successful indexing
-            response.Should().BeSuccessful<IndexResponse>()
+            response.Should().BeSuccessful<IndexAllResponse>()
                 .WithStatusCode(HttpStatusCode.OK)
                 .WithContentNotNull();
 
@@ -144,11 +145,11 @@ namespace TeensyRom.Api.Tests.Integration
 
             // Act
             var beforeIndex = DateTime.UtcNow.AddSeconds(-1);
-            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
             var afterIndex = DateTime.UtcNow.AddSeconds(1);
 
             // Assert - Verify successful indexing
-            response.Should().BeSuccessful<IndexResponse>()
+            response.Should().BeSuccessful<IndexAllResponse>()
                 .WithStatusCode(HttpStatusCode.OK)
                 .WithContentNotNull();
 
@@ -197,11 +198,11 @@ namespace TeensyRom.Api.Tests.Integration
 
             // Act
             var beforeIndex = DateTime.UtcNow.AddSeconds(-1);
-            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
             var afterIndex = DateTime.UtcNow.AddSeconds(1);
 
             // Assert - Verify successful indexing
-            response.Should().BeSuccessful<IndexResponse>()
+            response.Should().BeSuccessful<IndexAllResponse>()
                 .WithStatusCode(HttpStatusCode.OK)
                 .WithContentNotNull();
 
@@ -258,11 +259,11 @@ namespace TeensyRom.Api.Tests.Integration
 
             // Act
             var beforeIndex = DateTime.UtcNow.AddSeconds(-1);
-            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            var response = await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
             var afterIndex = DateTime.UtcNow.AddSeconds(1);
 
             // Assert - Verify successful indexing
-            response.Should().BeSuccessful<IndexResponse>()
+            response.Should().BeSuccessful<IndexAllResponse>()
                 .WithStatusCode(HttpStatusCode.OK)
                 .WithContentNotNull();
 
@@ -329,7 +330,7 @@ namespace TeensyRom.Api.Tests.Integration
             }
 
             // Act - First indexing
-            await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
 
             // Get first timestamps
             var firstSettings = await f.Client.GetAsync<GetSettingsEndpoint, GetSettingsResponse>();
@@ -345,7 +346,7 @@ namespace TeensyRom.Api.Tests.Integration
 
             // Act - Second indexing
             var beforeSecondIndex = DateTime.UtcNow.AddSeconds(-1);
-            await f.Client.PostAsync<IndexAllEndpoint, IndexResponse>();
+            await f.Client.PostAsync<IndexAllEndpoint, IndexAllResponse>();
             var afterSecondIndex = DateTime.UtcNow.AddSeconds(1);
 
             // Assert - Verify timestamps were updated

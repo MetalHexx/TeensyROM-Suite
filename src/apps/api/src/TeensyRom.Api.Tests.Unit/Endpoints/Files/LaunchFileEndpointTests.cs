@@ -17,7 +17,7 @@ public class LaunchFileEndpointTests
     private readonly IDeviceConnectionManager _deviceManager = Substitute.For<IDeviceConnectionManager>();
     private readonly IStorageService _sdStorage = Substitute.For<IStorageService>();
 
-    private LaunchFileEndpoint GivenDevice(IDeviceTransferLease? lease = null)
+    private LaunchFileEndpoint GivenDevice(IDeviceLease? lease = null)
     {
         var cart = new Cart
         {

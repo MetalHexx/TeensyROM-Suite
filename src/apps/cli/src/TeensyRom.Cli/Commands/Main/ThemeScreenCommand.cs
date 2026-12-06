@@ -191,7 +191,7 @@ internal class ThemeScreenCommand(IThemeService themes, IDeviceService devices) 
                     if (!outcome.IsRecorded) WriteOutcome($"{name}: these colors were not recorded for the device.");
                     break;
                 case ThemeApplyStatus.Busy:
-                    WriteOutcome($"{name}: busy with a transfer, so nothing was applied. {outcome.Message}".TrimEnd(), RadHelper.Theme.Error.Color);
+                    WriteOutcome($"{(string.IsNullOrWhiteSpace(outcome.Message) ? $"{name} is busy." : outcome.Message)} Nothing was applied.", RadHelper.Theme.Error.Color);
                     break;
                 default:
                     WriteOutcome($"{name}: failed. {outcome.Message}".TrimEnd(), RadHelper.Theme.Error.Color);
