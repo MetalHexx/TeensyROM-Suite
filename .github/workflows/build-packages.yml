@@ -23,8 +23,8 @@ on:
 
 env:
   NODE_VERSION: '20.x'
-  # The .NET 10 SDK signs the Mac programs on Linux. The packages still bundle the .NET 9 runtime.
-  DOTNET_SDK_VERSION: '10.0.x'
+  # The .NET 11 SDK signs the Mac programs on Linux. The packages bundle the .NET 11 runtime.
+  DOTNET_SDK_VERSION: '11.0.x'
 
 jobs:
   frontend:

@@ -16,9 +16,8 @@ concurrency:
 env:
   NODE_VERSION: '20'
   PNPM_VERSION: '9'
-  # global.json selects the .NET 10 SDK to build. The projects target net9.0, so their tests run on .NET 9.
-  DOTNET_SDK_VERSION: '10.0.x'
-  DOTNET_RUNTIME_VERSION: '9.0.x'
+  # global.json selects the .NET 11 SDK to build. The projects target net11.0, and the SDK carries the .NET 11 runtime, so the tests run on it.
+  DOTNET_SDK_VERSION: '11.0.x'
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
@@ -39,9 +38,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: |
-            ${{ env.DOTNET_RUNTIME_VERSION }}
-            ${{ env.DOTNET_SDK_VERSION }}
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
