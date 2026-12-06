@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization;
-using TeensyRom.Core.Entities.Transfers;
 
 namespace TeensyRom.Api.Startup
 {
@@ -34,32 +34,37 @@ namespace TeensyRom.Api.Startup
                     return Task.CompletedTask;
                 });
 
-                options.AddSchemaTransformer(FixDanglingTransferFileCompletedRef);
+                options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
+                options.AddDocumentTransformer(KeepOpaqueJsonElementOpen);
             });
 
             return services;
         }
 
         /// <summary>
-        /// Microsoft.AspNetCore.OpenApi's schema exporter emits a dangling self-reference — not a
-        /// <c>$ref</c> to the shared component schema — for every occurrence of a reference type
-        /// after its first appearance within the same class's property graph. <c>TransferJobDto</c>
-        /// declares two <c>List&lt;TransferFileCompleted&gt;</c> properties (<c>Failures</c>,
-        /// <c>RecentCompletions</c>), so the second one loses its item type. This restores it to the
-        /// same <c>$ref</c> the first occurrence already resolves to.
+        /// A <c>JsonElement?</c> property carries arbitrary JSON. ASP.NET Core exports it as a
+        /// <c>oneOf</c> of a null type and the <c>JsonElement</c> component, which the client generator
+        /// turns into a type-less property with converters that do not compile. Replacing it with an
+        /// open schema (any JSON, null included) gives the generator the <c>any</c> it produced before.
         /// </summary>
-        private static Task FixDanglingTransferFileCompletedRef(
-            OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+        private static Task KeepOpaqueJsonElementOpen(
+            OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
         {
-            if (context.JsonTypeInfo.Type == typeof(TransferFileCompleted) &&
-                schema.Type is null &&
-                (schema.Properties is null || schema.Properties.Count == 0))
+            foreach (var schema in document.Components?.Schemas?.Values ?? [])
             {
-                schema.Reference = new OpenApiReference
+                if (schema.Properties is not { } properties) continue;
+
+                foreach (var name in properties.Keys.ToList())
                 {
-                    Type = ReferenceType.Schema,
-                    Id = nameof(TransferFileCompleted)
-                };
+                    var isNullableJsonElement = properties[name].OneOf?
+                        .OfType<OpenApiSchemaReference>()
+                        .Any(reference => reference.Reference.Id == nameof(JsonElement)) == true;
+
+                    if (isNullableJsonElement)
+                    {
+                        properties[name] = new OpenApiSchema { Description = properties[name].Description };
+                    }
+                }
             }
 
             return Task.CompletedTask;
