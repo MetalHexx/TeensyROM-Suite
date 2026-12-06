@@ -82,13 +82,13 @@ public class SettingsServiceTests
     public void Deserialize_FileNamingAnUnknownTypeAtTheRoot_StillLoads()
     {
         const string json = """
-            { "$type": "Some.Missing.Settings, Some.Missing.Assembly", "StorageType": 1, "HasIndexed": true }
+            { "$type": "Some.Missing.Settings, Some.Missing.Assembly", "StorageType": 1, "UpdateCheck": false }
             """;
 
         var settings = SettingsService.Deserialize(json);
 
         settings.Should().BeOfType<TeensySettings>();
         settings!.StorageType.Should().Be(TeensyStorageType.USB);
-        settings.HasIndexed.Should().BeTrue();
+        settings.UpdateCheck.Should().BeFalse();
     }
 }
