@@ -20,7 +20,7 @@ Deeper knowledge: the product docs in [`docs/`](../docs/README.md) (what each ap
 - Run `trom init` first: it reports engine, web UI, devices, index state and commands. The `cli` skill has the rest.
 - `trom engine start|status|stop` manages the API (`trom api` is an alias); `start` exits 3 if it can't start. `trom ui [--no-open]` starts the API if needed and opens the UI. `trom update [--check]` updates an installed suite; a source build is refused only when a newer release exists (update it with git). `--json` gives machine output.
 - A source engine is built and run as Release; `TROM_ENGINE_CONFIGURATION=Debug` switches it.
-- A source-built `trom` restarts any engine it didn't start itself, and any engine whose source differs from the tree (uncommitted edits under `apps/api` count). A hand-launched API gets replaced on the next `trom` command.
+- In a source build, commands that ensure the engine is running compare a stamp the CLI recorded when it last launched one (git HEAD, a hash of uncommitted changes under `apps/api`, the build configuration) with the tree, and restart the engine when they differ. `trom api status` only probes. A hand-launched API is never recorded, so it is replaced unless the record already matches.
 - `trom init` says the web UI isn't served: `apps/api/src/TeensyRom.Api/wwwroot` is gitignored, so a fresh clone or worktree lacks it. Create the folder, run `pnpm run build:frontend` from `src/` (needs `pwsh` and a built SIDablist), then `trom api stop` and `trom api start`.
 
 ## Backend (.NET)
@@ -116,10 +116,11 @@ Style:
 - Install: `pnpm install` (bootstrap SIDablist first).
 - Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
 - Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
-- Everything: `pnpm nx run-many -t lint test`, or `pnpm nx affected -t lint test`.
-- API (from `apps/api`): `dotnet build` / `dotnet test` on `TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`): `pnpm nx test <TeensyRom.*.Tests...>`. Some integration suites need a device.
+- Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the hardware suites.
+- API: build with `dotnet build` on `apps/api/TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`).
+- API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine` and `IndexHub.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).
 - CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
-- Toolchain: root `global.json` pins SDK 10.0.100 (projects target `net9.0`); `pwsh` is needed by `build:frontend` and `generate:cli-api-client`.
+- Toolchain: the .NET 10 SDK (root `global.json` pins 10.0.100; no previews) **and** the ASP.NET Core 9 runtime, which the `net9.0` projects need to run and test. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
 - OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
 - Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/dj-poc`.
 - CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.
@@ -150,7 +151,7 @@ Style:
 ## Commits and PRs
 
 - Conventional Commits (`feat`, `fix`, `refactor`, `docs`, `chore`; optional scope, e.g. `feat(player): ...`).
-- PRs: intent, linked issues, UI screenshots when relevant, breaking-change notes. Run `pnpm nx run-many -t lint test` (or `affected`); keep module-boundary linting green.
+- PRs: intent, linked issues, UI screenshots when relevant, breaking-change notes. Run the frontend check and the device-free API tests from Commands; keep module-boundary linting green.
 - **Never** write `Co-Authored-By` or any other agent-harness attribution trailer on a commit or PR description.
 - On multi-step tasks keep a TODO list. Keep secrets out of the repo.
 
