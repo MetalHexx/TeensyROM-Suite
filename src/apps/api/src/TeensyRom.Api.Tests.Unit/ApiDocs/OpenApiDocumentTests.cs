@@ -12,6 +12,7 @@ namespace TeensyRom.Api.Tests.Unit.ApiDocs;
 /// OpenAPI document and the Scalar page. The document must stay OpenAPI 3.0 because the frontend client
 /// generator's input depends on it.
 /// </summary>
+[Collection(ApiHostCollection.Name)]
 public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.ApiFactory>
 {
     private readonly ApiFactory _factory;

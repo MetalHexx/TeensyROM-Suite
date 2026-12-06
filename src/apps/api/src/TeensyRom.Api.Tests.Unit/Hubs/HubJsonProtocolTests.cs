@@ -16,6 +16,7 @@ namespace TeensyRom.Api.Tests.Unit.Hubs;
 /// string enum converter would send numbers and silently break every client.
 /// Boots the API in-process: no port, no cartridge.
 /// </summary>
+[Collection(ApiDocs.ApiHostCollection.Name)]
 public sealed class HubJsonProtocolTests : IClassFixture<OpenApiDocumentTests.ApiFactory>
 {
     private readonly OpenApiDocumentTests.ApiFactory _factory;
