@@ -4,12 +4,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using TeensyRom.Core.Common;
 
 namespace TeensyRom.Api.Tests.Unit.ApiDocs;
 
 /// <summary>
-/// Boots the API in-process (no port, no cartridge: hosted services are removed) and checks the generated
+/// Boots the API in-process (no port, no cartridge: hosted services are removed; the per-process TestHome keeps it off the real home) and checks the generated
 /// OpenAPI document and the Scalar page. The document must stay OpenAPI 3.0 because the frontend client
 /// generator's input depends on it.
 /// </summary>
@@ -81,13 +80,6 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
 
     public sealed class ApiFactory : WebApplicationFactory<Program>
     {
-        private readonly string _home = Path.Combine(Path.GetTempPath(), $"teensyrom-apidocs-test-{Guid.NewGuid():N}");
-
-        public ApiFactory()
-        {
-            Environment.SetEnvironmentVariable(TeensyRomHome.DataDirVariable, _home);
-        }
-
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.ConfigureServices(services =>
@@ -97,12 +89,6 @@ public sealed class OpenApiDocumentTests : IClassFixture<OpenApiDocumentTests.Ap
                     services.Remove(hosted);
                 }
             });
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-            try { Directory.Delete(_home, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 }
