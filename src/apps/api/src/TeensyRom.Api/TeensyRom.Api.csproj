@@ -17,7 +17,7 @@
     <!-- Build-time generation defaults to OpenAPI 3.2 on .NET 11; the client generator needs 3.0, as the served document is. -->
     <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
     <!-- Self-contained single-file publishing configuration -->
-    <!-- Disable single-file on macOS - .NET 9 has widespread memory corruption with it -->
+    <!-- Disable single-file on macOS - .NET 9 had widespread memory corruption with it (not re-tested on .NET 11, so kept) -->
     <PublishSingleFile Condition="'$(RuntimeIdentifier)' != 'osx-x64' AND '$(RuntimeIdentifier)' != 'osx-arm64'">true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <!-- Disable compression on macOS - causes Scalar endpoint crashes -->

@@ -1,6 +1,6 @@
 ---
 name: architecture-overview
-description: 'High-level architecture and context reference for the TeensyROM Nx monorepo. Use when onboarding to the codebase, understanding the overall tech stack (Angular 19, Nx, .NET 9, RadEndpoints, MediatR, NgRx Signal Store), understanding Clean Architecture layers (domain/application/infrastructure/presentation) and their dependency rules, exploring the workspace file/library tree, or answering general "how is this repo organized" questions. Covers Angular dev patterns and standards per layer, DI patterns, testing standards summary, and code organization conventions.'
+description: 'High-level architecture and context reference for the TeensyROM Nx monorepo. Use when onboarding to the codebase, understanding the overall tech stack (Angular 19, Nx, .NET 11, RadEndpoints, MediatR, NgRx Signal Store), understanding Clean Architecture layers (domain/application/infrastructure/presentation) and their dependency rules, exploring the workspace file/library tree, or answering general "how is this repo organized" questions. Covers Angular dev patterns and standards per layer, DI patterns, testing standards summary, and code organization conventions.'
 ---
 
 # Architecture Overview Skill
@@ -19,7 +19,7 @@ High-level context for the TeensyROM Nx monorepo — a hybrid .NET/Angular appli
 
 ## Overview
 
-**Tech stack**: .NET 9 (RadEndpoints + MediatR + SignalR) backend; Angular 19 (standalone components, NgRx Signal Store, Angular Material) frontend in an Nx monorepo.
+**Tech stack**: .NET 11 (RadEndpoints + MediatR + SignalR) backend; Angular 19 (standalone components, NgRx Signal Store, Angular Material) frontend in an Nx monorepo.
 
 **Clean Architecture layers** (dependency direction: Presentation/Infrastructure → Application → Domain):
 1. **Domain** (`libs/domain`) — pure business logic, contracts, models; zero dependencies

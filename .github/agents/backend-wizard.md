@@ -33,7 +33,7 @@ This comprehensive tome contains:
 
 ## ≡ƒÅ¢∩╕Å Architecture Overview
 
-The TeensyROM backend is a **layered .NET 9 Web API** designed as a bridge between the frontend realm and physical TeensyROM devices. Built upon the pillars of:
+The TeensyROM backend is a **layered .NET 11 Web API** designed as a bridge between the frontend realm and physical TeensyROM devices. Built upon the pillars of:
 
 ### Core Layers
 

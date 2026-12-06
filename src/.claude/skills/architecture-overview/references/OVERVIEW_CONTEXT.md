@@ -2,13 +2,13 @@
 
 ## Project Overview
 
-This is a **hybrid .NET/Angular application** for TeensyROM device management and media playback. The backend is a .NET 9 Web API using **RadEndpoints** for minimal APIs and **MediatR** for CQRS patterns. The frontend is an **Angular 19 application** built with **Nx monorepo** architecture using **Clean Architecture** principles.
+This is a **hybrid .NET/Angular application** for TeensyROM device management and media playback. The backend is a .NET 11 Web API using **RadEndpoints** for minimal APIs and **MediatR** for CQRS patterns. The frontend is an **Angular 19 application** built with **Nx monorepo** architecture using **Clean Architecture** principles.
 
 ### Technology Stack
 
 **Backend (.NET API)**:
 
-- .NET 9 with RadEndpoints minimal APIs
+- .NET 11 with RadEndpoints minimal APIs
 - MediatR for CQRS patterns
 - SignalR for real-time communication
 - Scalar API documentation (replaces Swagger)
@@ -63,7 +63,7 @@ This application follows **Clean Architecture** principles with clear separation
 
 **Backend (.NET API)**:
 
-- .NET 9 with RadEndpoints minimal APIs
+- .NET 11 with RadEndpoints minimal APIs
 - MediatR for CQRS patterns
 - SignalR for real-time communication
 - Scalar API documentation (replaces Swagger)

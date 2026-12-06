@@ -52,7 +52,7 @@ Read all standards explicitly referenced in the task handoff's "Standards to Fol
 **Before implementation**, consult the relevant domain skill(s) for architectural guardrails and task routing:
 
 - **Frontend work** → Read `.github/skills/frontend-domain/SKILL.md` for Angular 19 Clean Architecture patterns, layer boundaries, testing approach, and anti-patterns
-- **Backend work** → Read `.github/skills/backend-domain/SKILL.md` for .NET 9 architecture, MediatR CQRS pipeline, serial protocol, and storage patterns
+- **Backend work** → Read `.github/skills/backend-domain/SKILL.md` for .NET 11 architecture, MediatR CQRS pipeline, serial protocol, and storage patterns
 - **Full-stack work** → Read **both** skills
 
 These skills contain critical rules, implementation patterns, and anti-pattern warnings. They also route you to the correct detailed documentation for each concern. **Do not skip this step** — the skills are your architectural compass.
@@ -111,7 +111,7 @@ This agent works across frontend, backend, and cross-cutting implementation task
 Architectural rules and implementation guidance are defined in the domain skills:
 
 - `frontend-domain` — Angular 19 Clean Architecture, Nx monorepo, NgRx Signal Store, component patterns, ESLint boundaries
-- `backend-domain` — .NET 9 Web API, MediatR CQRS, serial protocol, storage systems, RadEndpoints
+- `backend-domain` — .NET 11 Web API, MediatR CQRS, serial protocol, storage systems, RadEndpoints
 
 Before implementing any changes, load the relevant skill(s) and treat them as authoritative for architecture, patterns, and anti-patterns.
 
@@ -235,7 +235,7 @@ For each task, follow this sequence:
 
 ### Domain Skills (Read Before Implementation)
 - [frontend-domain SKILL.md](../skills/frontend-domain/SKILL.md) — Angular 19 Clean Architecture guardrails and documentation routing
-- [backend-domain SKILL.md](../skills/backend-domain/SKILL.md) — .NET 9 backend architecture guardrails and documentation routing
+- [backend-domain SKILL.md](../skills/backend-domain/SKILL.md) — .NET 11 backend architecture guardrails and documentation routing
 
 ## Project Documentation
 

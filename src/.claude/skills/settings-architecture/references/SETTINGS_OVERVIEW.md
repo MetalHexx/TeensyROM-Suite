@@ -7,7 +7,7 @@ This document describes how settings flow through the TeensyROM hybrid applicati
 ```mermaid
 %%{init: {'theme': 'dark', 'primaryColor': '#5a2c6b', 'primaryBorderColor': '#7d3fa3', 'primaryTextColor': '#fff', 'secondaryColor': '#0066cc', 'secondaryBorderColor': '#0052a3', 'tertiaryColor': '#2d7a3e', 'tertiaryBorderColor': '#1f5a2e', 'lineColor': '#b3b3b3', 'tertiaryTextColor': '#fff'}}%%
 flowchart TB
-    subgraph Backend["Backend (.NET 9)"]
+    subgraph Backend["Backend (.NET 11)"]
         DISK[(Settings.json<br/>Disk Persistence)]
         SS[SettingsService<br/>Core Service]
         ENDPOINTS[RadEndpoints<br/>GetSettings / SaveSettings]
