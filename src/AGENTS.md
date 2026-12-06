@@ -1,6 +1,10 @@
 # Repository Guidelines
 
-TeensyROM Suite: **.NET 9 Web API + Angular 19 (Nx monorepo)** for TeensyROM device management and media playback. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here. Developer skills are in `.claude/skills/`; load the one that matches your task.
+TeensyROM Suite is a set of apps for the [TeensyROM](https://github.com/SensoriumEmbedded/TeensyROM) cartridge, which holds a Commodore 64's games, demos, SID tunes and images. The suite puts that whole library a click, a command or a sentence away, and plays it on a real C64: browse, search and launch, stream and auto-play, copy files to the cart, script it from a terminal, ask an AI for a set, or DJ with real C64s as decks. Every app is a client of one local service, Trom API, so they all work with the same carts at once, on Windows, macOS, Linux and Raspberry Pi.
+
+Stack: **.NET 9 Web API + Angular 19 (Nx monorepo)**. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here.
+
+Deeper knowledge: the product docs in [`docs/`](../docs/README.md) (what each app does; [contributing](../docs/contributing.md) builds from source), and the developer skills in `.claude/skills/` for layers and coding standards: `architecture-overview`, `backend-architecture`, `state-standards`, `service-standards`, `testing-standards`, `ui-component-coding-standards`, `style-guide`, `nx-library-standards`. Load the one that matches your task.
 
 ## Apps
 
