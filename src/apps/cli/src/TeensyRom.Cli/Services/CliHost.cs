@@ -239,12 +239,15 @@ internal static class CliHost
 
         var services = new ServiceCollection();
         var output = new CliOutput(consoles);
-        var logService = new CliLoggingService();
+        // Quiet until the settings say whether debug logs show: a message logged while they're read (an unreadable
+        // file) goes only to the log file, never into stdout ahead of a --json result.
+        var logService = new CliLoggingService { Enabled = false };
         var alertService = new CliAlertService(output);
         var settingsService = new SettingsService(logService);
 
         var settings = settingsService.GetSettings();
         logService.Enabled = settings.EnableDebugLogs;
+        if (settingsService.StartupNotice is { } notice) output.Notice(notice);
 
         var httpClient = new HttpClient(new ApiLoggingHandler(logService))
         {

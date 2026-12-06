@@ -44,7 +44,6 @@ namespace TeensyRom.Cli.Commands.Main
 
                     case "Toggle Debug Logs":
                         settings.EnableDebugLogs = !settings.EnableDebugLogs;
-                        logService.Enabled = settings.EnableDebugLogs;
                         break;
 
                     case "Toggle Update Check":
@@ -53,7 +52,8 @@ namespace TeensyRom.Cli.Commands.Main
                 }
                 if (choice != "Leave Settings")
                 {
-                    settingsService.SaveSettings(settings);
+                    if (settingsService.SaveSettings(settings)) logService.Enabled = settings.EnableDebugLogs;
+                    else RadHelper.WriteError("Couldn't save the CLI's settings, so the change wasn't kept.");
                 }
             } while (choice != "Leave Settings");
 
