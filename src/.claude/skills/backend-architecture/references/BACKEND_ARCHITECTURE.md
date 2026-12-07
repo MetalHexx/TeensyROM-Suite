@@ -2,7 +2,7 @@
 
 ## Overview
 
-The TeensyROM backend is a **layered .NET 9 Web API** designed to manage physical TeensyROM devices connected via serial ports, orchestrate file operations on their storage (SD/USB), and provide real-time communication with the frontend via SignalR. The architecture follows **Clean Architecture principles** with a **CQRS pattern** implemented via MediatR, emphasizing separation of concerns and testability.
+The TeensyROM backend is a **layered .NET 11 Web API** designed to manage physical TeensyROM devices connected via serial ports, orchestrate file operations on their storage (SD/USB), and provide real-time communication with the frontend via SignalR. The architecture follows **Clean Architecture principles** with a **CQRS pattern** implemented via MediatR, emphasizing separation of concerns and testability.
 
 ### Core Responsibilities
 
@@ -822,7 +822,7 @@ All commands flow through MediatR pipeline with serial behaviors.
 
 | Dependency | Purpose | Why Used |
 |------------|---------|----------|
-| **ASP.NET Core 9.0** | Web host, DI, middleware | Industry-standard .NET web framework |
+| **ASP.NET Core 11.0** | Web host, DI, middleware | Industry-standard .NET web framework |
 | **RadEndpoints** | Endpoint routing library | Cleaner alternative to minimal APIs/controllers with fluent config |
 | **MediatR** | CQRS mediator pattern | Decouples endpoints from handlers, enables pipeline behaviors |
 | **System.IO.Ports** | Serial port communication | Direct access to COM ports for TeensyROM protocol |

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   TransferJobDto,
-  TransferJobDto2,
   TransferJobState as ApiTransferJobState,
   TransferLaunchState,
   TransferOriginKind,
@@ -115,13 +114,6 @@ describe('TransferDtoMapper', () => {
       launchError: null,
       skipped: [],
     });
-  });
-
-  it('normalizes the bare TransferJobDto2 (hub push / active-job envelope) to the identical snapshot', () => {
-    const dto2: TransferJobDto2 = { ...baseFields };
-    const dto1: TransferJobDto = { ...baseFields };
-
-    expect(TransferDtoMapper.toSnapshot(dto2)).toEqual(TransferDtoMapper.toSnapshot(dto1));
   });
 
   it('defaults optional totalFiles/currentFile/error to null when absent', () => {

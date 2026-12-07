@@ -23,11 +23,11 @@ import type {
   IndexAllResponse,
   IndexResponse,
   LiftBanResponse,
-  NullableOfTeensyFilterType,
   ProblemDetails,
   RemoveFavoriteResponse,
   SaveFavoriteResponse,
   SearchResponse,
+  TeensyFilterType,
   TeensyStorageType,
 } from '../models/index';
 import {
@@ -47,8 +47,6 @@ import {
     IndexResponseToJSON,
     LiftBanResponseFromJSON,
     LiftBanResponseToJSON,
-    NullableOfTeensyFilterTypeFromJSON,
-    NullableOfTeensyFilterTypeToJSON,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
     RemoveFavoriteResponseFromJSON,
@@ -57,6 +55,8 @@ import {
     SaveFavoriteResponseToJSON,
     SearchResponseFromJSON,
     SearchResponseToJSON,
+    TeensyFilterTypeFromJSON,
+    TeensyFilterTypeToJSON,
     TeensyStorageTypeFromJSON,
     TeensyStorageTypeToJSON,
 } from '../models/index';
@@ -118,7 +118,7 @@ export interface SearchRequest {
     searchText: string;
     skip: number;
     take: number;
-    filterType?: NullableOfTeensyFilterType;
+    filterType?: TeensyFilterType;
 }
 
 /**

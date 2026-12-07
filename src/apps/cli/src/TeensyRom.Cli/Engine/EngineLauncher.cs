@@ -30,7 +30,7 @@ internal sealed record EngineLaunch(string Executable, string? Dll, string Worki
 /// </summary>
 internal sealed class EngineLauncher : IEngineLauncher
 {
-    private const string BuildTarget = "net9.0";
+    private const string BuildTarget = "net11.0";
 
     public string Configuration => EngineConfiguration.Current;
 

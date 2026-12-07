@@ -43,20 +43,16 @@ models/DeviceThemeRecordDto.ts
 models/DirectoryItemDto.ts
 models/DjLibraryStateDto.ts
 models/DjLoopBoundaryDto.ts
-models/DjLoopBoundaryDto2.ts
 models/DjLoopMarkerDto.ts
 models/DjMemoryLinkDto.ts
 models/DjRowTuneDto.ts
 models/DjSetDto.ts
-models/DjSetDto2.ts
 models/DjSetRowDto.ts
 models/DjSetSummaryDto.ts
 models/DjSubtuneGridDto.ts
 models/DjSubtuneMemoryDto.ts
 models/DjTuneGridsDto.ts
-models/DjTuneGridsDto2.ts
 models/DjTuneMemoryDto.ts
-models/DjTuneMemoryDto2.ts
 models/FileItemDto.ts
 models/FileItemType.ts
 models/FileLinkDto.ts
@@ -82,6 +78,7 @@ models/GetWatchFoldersResponse.ts
 models/HardwareVariant.ts
 models/HttpValidationProblemDetails.ts
 models/HttpsCertificateChange.ts
+models/HttpsCertificateChangeReason.ts
 models/IndexAllResponse.ts
 models/IndexOutcome.ts
 models/IndexResponse.ts
@@ -105,8 +102,6 @@ models/MachineType.ts
 models/MidiControlMappingDto.ts
 models/MidiMappingStyleDto.ts
 models/MidiSourceDto.ts
-models/NullableOfHttpsCertificateChangeReason.ts
-models/NullableOfTeensyFilterType.ts
 models/PingDeviceResponse.ts
 models/PlayerSettingsDto.ts
 models/ProblemDetails.ts
@@ -143,6 +138,7 @@ models/SetWatchFolderFileTypesBody.ts
 models/SetWatchFolderFileTypesResponse.ts
 models/StopEngineResponse.ts
 models/StorageCacheDto.ts
+models/StorageScope.ts
 models/TeensyFilterType.ts
 models/TeensyStorageType.ts
 models/ThemeDto.ts
@@ -151,7 +147,6 @@ models/ThemePartsDto.ts
 models/ToggleMusicResponse.ts
 models/TransferFileCompleted.ts
 models/TransferJobDto.ts
-models/TransferJobDto2.ts
 models/TransferJobState.ts
 models/TransferLaunchState.ts
 models/TransferOriginDto.ts
@@ -164,7 +159,6 @@ models/VideoStandard.ts
 models/ViewableItemImageDto.ts
 models/WatchFolderDestinationDto.ts
 models/WatchFolderDto.ts
-models/WatchFolderDto2.ts
 models/WatchFolderState.ts
 models/YouTubeVideoDto.ts
 models/index.ts

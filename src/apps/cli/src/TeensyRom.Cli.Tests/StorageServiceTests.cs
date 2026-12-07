@@ -9,6 +9,7 @@ using TeensyRom.Cli.Logging;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 using static TeensyRom.Cli.Tests.ApiTestSupport;
+using ApiFilterType = TeensyRom.Cli.Api.Generated.TeensyFilterType;
 using ApiStorageType = TeensyRom.Cli.Api.Generated.TeensyStorageType;
 using TeensyFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
@@ -247,7 +248,7 @@ public class StorageServiceTests
     public async Task Search_KeepsOnlyTheChosenStorage_AndOnlyLaunchableFiles()
     {
         _sut.SwitchStorage(TeensyStorageType.USB);
-        _api.SearchAsync(DeviceId, "iron maiden", 0, 1000, NullableOfTeensyFilterType.Music, Arg.Any<CancellationToken>()).Returns(new SearchResponse
+        _api.SearchAsync(DeviceId, "iron maiden", 0, 1000, ApiFilterType.Music, Arg.Any<CancellationToken>()).Returns(new SearchResponse
         {
             Files =
             [
@@ -261,19 +262,19 @@ public class StorageServiceTests
         var results = await _sut.Search("iron maiden", TeensyFilterType.Music);
 
         results.Select(r => r.Path).Should().Equal("/music/first.sid", "/games/second.crt");
-        await _api.Received(1).SearchAsync(DeviceId, "iron maiden", 0, 1000, NullableOfTeensyFilterType.Music, Arg.Any<CancellationToken>());
+        await _api.Received(1).SearchAsync(DeviceId, "iron maiden", 0, 1000, ApiFilterType.Music, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Search_WhenTheApiHasMoreResults_KeepsPagingAndKeepsTheChosenStoragesFilesFromEveryPage()
     {
         _sut.SwitchStorage(TeensyStorageType.USB);
-        _api.SearchAsync(DeviceId, "sid", 0, 1000, Arg.Any<NullableOfTeensyFilterType?>(), Arg.Any<CancellationToken>()).Returns(new SearchResponse
+        _api.SearchAsync(DeviceId, "sid", 0, 1000, Arg.Any<ApiFilterType?>(), Arg.Any<CancellationToken>()).Returns(new SearchResponse
         {
             Files = [File("/music/sd-a.sid", storage: ApiStorageType.SD), File("/music/usb-a.sid", storage: ApiStorageType.USB)],
             HasMore = true
         });
-        _api.SearchAsync(DeviceId, "sid", 1000, 1000, Arg.Any<NullableOfTeensyFilterType?>(), Arg.Any<CancellationToken>()).Returns(new SearchResponse
+        _api.SearchAsync(DeviceId, "sid", 1000, 1000, Arg.Any<ApiFilterType?>(), Arg.Any<CancellationToken>()).Returns(new SearchResponse
         {
             Files = [File("/music/usb-b.sid", storage: ApiStorageType.USB)],
             HasMore = false
@@ -282,7 +283,7 @@ public class StorageServiceTests
         var results = await _sut.Search("sid", TeensyFilterType.All);
 
         results.Select(r => r.Path).Should().Equal("/music/usb-a.sid", "/music/usb-b.sid");
-        await _api.Received(2).SearchAsync(DeviceId, "sid", Arg.Any<int>(), 1000, Arg.Any<NullableOfTeensyFilterType?>(), Arg.Any<CancellationToken>());
+        await _api.Received(2).SearchAsync(DeviceId, "sid", Arg.Any<int>(), 1000, Arg.Any<ApiFilterType?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

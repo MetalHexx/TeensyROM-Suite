@@ -128,7 +128,7 @@ Fill this section with the agent's specialized knowledge area. Examples:
 - Clean Architecture presentation layer patterns
 
 ### For a Backend API Agent:
-- .NET 9 Web API with RadEndpoints
+- .NET 11 Web API with RadEndpoints
 - MediatR CQRS command/query handlers
 - FluentValidation request validation
 - Result pattern for error handling

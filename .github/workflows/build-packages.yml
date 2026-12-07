@@ -23,8 +23,8 @@ on:
 
 env:
   NODE_VERSION: '20.x'
-  # The .NET 10 SDK signs the Mac programs on Linux. The packages still bundle the .NET 9 runtime.
-  DOTNET_SDK_VERSION: '10.0.x'
+  # The .NET 11 SDK signs the Mac programs on Linux. The packages bundle the .NET 11 runtime.
+  DOTNET_SDK_VERSION: '11.0.x'
 
 jobs:
   frontend:
@@ -39,6 +39,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+
+      # nx.json loads @nx/dotnet, whose project-graph analyzer runs `dotnet` and honours global.json (SDK 11).
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0

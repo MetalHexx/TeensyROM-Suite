@@ -29,7 +29,7 @@ import {
 } from './IndexSkippedItem';
 
 /**
- * 
+ * Response model for the result of an index operation. Answered with 200 when an index was saved and with 502 when the run stopped or failed.
  * @export
  * @interface IndexResponse
  */
@@ -41,19 +41,19 @@ export interface IndexResponse {
      */
     outcome: IndexOutcome;
     /**
-     * 
+     * A plain reason the run did not index; null when it did.
      * @type {string}
      * @memberof IndexResponse
      */
     cause?: string | null;
     /**
-     * 
+     * The items the run skipped.
      * @type {Array<IndexSkippedItem>}
      * @memberof IndexResponse
      */
     skipped: Array<IndexSkippedItem>;
     /**
-     * 
+     * The absolute path of the engine log file holding the run's details.
      * @type {string}
      * @memberof IndexResponse
      */

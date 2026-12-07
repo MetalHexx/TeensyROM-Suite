@@ -1,6 +1,5 @@
 import {
   TransferJobDto,
-  TransferJobDto2,
   TransferFileCompleted,
   TransferJobState as ApiTransferJobState,
   TransferOriginDto,
@@ -22,15 +21,14 @@ import {
 } from '@teensyrom-nx/domain';
 
 /**
- * Normalizes the generated transfer job DTOs into the domain snapshot.
+ * Normalizes the generated transfer job DTO into the domain snapshot.
  *
- * The generator emits two structurally identical job types - `TransferJobDto` and
- * `TransferJobDto2` - because the active-job response re-references the DTO. They do not
- * unify in TypeScript, so both are mapped through this single class so the duplication
+ * The generator emits a single `TransferJobDto`, used by the job endpoints, the active-job
+ * response and the hub push alike, so one mapper covers every source and the generated shape
  * never reaches `libs/application`.
  */
 export class TransferDtoMapper {
-  static toSnapshot(dto: TransferJobDto | TransferJobDto2): TransferJobSnapshot {
+  static toSnapshot(dto: TransferJobDto): TransferJobSnapshot {
     return {
       jobId: dto.jobId,
       deviceId: dto.deviceId,

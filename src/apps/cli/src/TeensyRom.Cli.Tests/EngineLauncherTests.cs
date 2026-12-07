@@ -126,7 +126,7 @@ public class EngineLauncherTests
     {
         var root = Directory.CreateTempSubdirectory("teensyrom-launcher").FullName;
         var apiFolder = Path.Combine(root, "api", "TeensyRom.Api");
-        var built = Path.Combine(apiFolder, "bin", configuration, "net9.0");
+        var built = Path.Combine(apiFolder, "bin", configuration, "net11.0");
         Directory.CreateDirectory(built);
         File.WriteAllText(Path.Combine(built, "TeensyRom.Api.dll"), "");
         File.WriteAllText(Path.Combine(built, "TeensyRom.Api.runtimeconfig.json"), "{}");

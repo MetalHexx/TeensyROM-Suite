@@ -1,11 +1,11 @@
 ---
 name: backend-domain
-description: 'TeensyROM .NET backend domain knowledge — architecture, MediatR CQRS, serial protocol, storage systems, RadEndpoints, and testing patterns. Use when working on backend code, adding endpoints, modifying serial commands, updating storage/caching logic, writing backend tests, or understanding backend architecture. Covers .NET 9 API, pipeline behaviors, the connectivity ring, and multi-device orchestration.'
+description: 'TeensyROM .NET backend domain knowledge — architecture, MediatR CQRS, serial protocol, storage systems, RadEndpoints, and testing patterns. Use when working on backend code, adding endpoints, modifying serial commands, updating storage/caching logic, writing backend tests, or understanding backend architecture. Covers .NET 11 API, pipeline behaviors, the connectivity ring, and multi-device orchestration.'
 ---
 
 # Backend Domain Skill
 
-Architecture guardrails and task routing for the TeensyROM .NET 9 backend. Enables any agent to understand layer boundaries, enforce patterns, and navigate to the right documentation.
+Architecture guardrails and task routing for the TeensyROM .NET 11 backend. Enables any agent to understand layer boundaries, enforce patterns, and navigate to the right documentation.
 
 ## When to Use
 
@@ -18,7 +18,7 @@ Architecture guardrails and task routing for the TeensyROM .NET 9 backend. Enabl
 
 ## Architecture Overview
 
-Layered .NET 9 Web API bridging the Angular frontend to physical TeensyROM devices via serial ports.
+Layered .NET 11 Web API bridging the Angular frontend to physical TeensyROM devices via serial ports.
 
 **Layer dependency direction** (core → outer):
 

@@ -2,14 +2,14 @@
 
 TeensyROM Suite is a set of apps for the [TeensyROM](https://github.com/SensoriumEmbedded/TeensyROM) cartridge, which holds a Commodore 64's games, demos, SID tunes and images. The suite puts that whole library a click, a command or a sentence away, and plays it on a real C64: browse, search and launch, stream and auto-play, copy files to the cart, script it from a terminal, ask an AI for a set, or DJ with real C64s as decks. Every app is a client of one local service, Trom API, so they all work with the same carts at once, on Windows, macOS, Linux and Raspberry Pi.
 
-Stack: **.NET 9 Web API + Angular 19 (Nx monorepo)**. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here.
+Stack: **.NET 11 Web API + Angular 19 (Nx monorepo)**. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here.
 
 Deeper knowledge: the product docs in [`docs/`](../docs/README.md) (what each app does; [contributing](../docs/contributing.md) builds from source), and the developer skills in `.claude/skills/` for layers and coding standards: `architecture-overview`, `backend-architecture`, `state-standards`, `service-standards`, `testing-standards`, `ui-component-coding-standards`, `style-guide`, `nx-library-standards`. Load the one that matches your task.
 
 ## Apps
 
 - **Trom UI** — `apps/teensyrom-ui` (Angular). Cypress e2e: `apps/teensyrom-ui-e2e`.
-- **Trom Terminal** — `apps/cli`, the `trom` client (.NET 9, `TeensyRom.Cli.sln`). See [Trom CLI](#trom-cli-trom).
+- **Trom Terminal** — `apps/cli`, the `trom` client (.NET 11, `TeensyRom.Cli.sln`). See [Trom CLI](#trom-cli-trom).
 - **Trom API** — `apps/api/TeensyRom.Ui.sln`; project `apps/api/src/TeensyRom.Api` (RadEndpoints, MediatR, SignalR). Scalar docs at `/scalar/v1`.
 - **Trom Agent** — `plugins/trom-agent/`, the user-facing Claude Code plugin (`/trom` skill), not the developer skills. Its version moves with `apps/Version.props`: bump `claude/.claude-plugin/plugin.json` and the `Agent version: {version}` line under `## Version` in `claude/skills/trom/SKILL.md` in the same commit (a CLI test fails on drift). Marketplace copies follow each release (`release` skill, Step 7).
 - **Desktop app** (experimental) — `apps/teensyrom-desktop`, plain Electron `.cjs` files, not an Nx project. A window around Trom UI that spawns its own self-contained Trom API on a private loopback port, with `TEENSYROM_DATA_DIR` under the OS user-data folder, so it shares neither port nor data home with the engine `trom` manages (`trom api status` does not see it). Both go after the same carts: stop the engine before running it. Its README covers the shell itself.
@@ -122,7 +122,7 @@ Style:
 - API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine` and `IndexHub.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).
 - Desktop app (from `src/`): `pnpm desktop:start` builds the UI and a host-platform self-contained API publish, then opens it; `pnpm desktop:package` makes an installer and `pnpm desktop:package:dir` an unpacked build. It publishes the API in Release, so stop a running engine first (Windows locks the files).
 - CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
-- Toolchain: the .NET 10 SDK (root `global.json` pins 10.0.100; no previews) **and** the ASP.NET Core 9 runtime, which the `net9.0` projects need to run and test. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
+- Toolchain: the .NET 11 SDK (root `global.json` pins 11.0.100; no previews), which includes the .NET 11 runtime the `net11.0` projects run and test on. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
 - OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
 - Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/index-states` opens the real indexing dialog in every state (source `libs/app/shell/src/lib/dev-index-fixtures/`); `/dev/dj-poc`.
 - CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.

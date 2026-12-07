@@ -4,7 +4,7 @@ Simple steps to regenerate the TypeScript HTTP client from the .NET API.
 
 ## Prerequisites
 
-- .NET 9 API configured for build-time OpenAPI generation
+- .NET 11 API configured for build-time OpenAPI generation
 - Node.js and OpenAPI Generator CLI installed
 - pnpm package manager
 

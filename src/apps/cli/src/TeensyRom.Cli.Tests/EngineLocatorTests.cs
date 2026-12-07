@@ -61,7 +61,7 @@ public sealed class EngineLocatorTests : IDisposable
     public void Locate_FromInsideATrWebCheckoutsCliApp_FindsTheEngineProjectToBuild()
     {
         var project = ApiProject("repo");
-        var bin = Folder("repo", "src", "apps", "cli", "src", "TeensyRom.Cli", "bin", "Debug", "net9.0");
+        var bin = Folder("repo", "src", "apps", "cli", "src", "TeensyRom.Cli", "bin", "Debug", "net11.0");
 
         var found = new EngineLocator(bin).Locate();
 

@@ -463,7 +463,7 @@ public class ExportOrchestrationService : IExportOrchestrationService
         }
         
         // If not found, fall back to a relative path from typical project structure
-        // Assumes we're in: src/TeensyRom.Tools.DeepSidExporter/bin/Debug/net9.0
+        // Assumes we're in: src/TeensyRom.Tools.DeepSidExporter/bin/Debug/net11.0
         // Need to go up to the solution root
         var binDebugPath = Path.Combine(startPath, "..", "..", "..", "..", "..");
         return Path.GetFullPath(binDebugPath);

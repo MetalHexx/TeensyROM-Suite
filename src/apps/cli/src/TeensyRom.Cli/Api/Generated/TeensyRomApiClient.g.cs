@@ -41,6 +41,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- At least one switch is required.
         /// <br/>- Applies to files that land after the change.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SetWatchFolderFileTypesResponse> SetWatchFolderFileTypesAsync(string watchFolderId, SetWatchFolderFileTypesBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -54,6 +55,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Files that land while the folder is off are not sent later, not even after it is turned back on.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SetWatchFolderEnabledResponse> SetWatchFolderEnabledAsync(string watchFolderId, SetWatchFolderEnabledBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -70,6 +72,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Setting the values it already has succeeds and changes nothing.
         /// <br/>- The change applies to the next set of files delivered.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SetWatchFolderDeviceResponse> SetWatchFolderDeviceAsync(string watchFolderId, string deviceId, SetWatchFolderDeviceBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -128,6 +131,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- A folder nested inside a watched folder, or containing one, is refused with 400.
         /// <br/>- The device must be connected and report its chip id, and the storage must be available.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<AddWatchFolderResponse> AddWatchFolderAsync(AddWatchFolderBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -164,6 +168,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Blocks until the capacity gate has a free slot instead of failing - a slow device shows up as a slower response, never as an error.
         /// <br/>- Rejected immediately (400) when the job cannot accept files, and before any file is staged when the relative path is unusable.
         /// </remarks>
+        /// <param name="path">The client-supplied path the file should land at on the device, relative to the job's
+        /// <br/>destination directory.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<UploadFileResponse> UploadTransferFileAsync(string jobId, string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -232,6 +238,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.
         /// </remarks>
+        /// <param name="body">The JSON request body. Bound as a whole via `[FromBody]` - a scalar property cannot
+        /// <br/>carry that attribute itself and still accept an object body such as
+        /// <br/>`{ "destinationDirectory": "/music/incoming" }`.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<CreateJobResponse> CreateTransferJobAsync(string deviceId, TeensyStorageType storageType, CreateJobBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -265,6 +274,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each device color is 0-15
         /// <br/>- The name is not used by another theme
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the name and colors.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveThemeResponse> UpdateThemeAsync(string themeId, SaveThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -324,6 +334,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each device color is 0-15
         /// <br/>- The name is not used by another theme
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the name and colors.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveThemeResponse> CreateThemeAsync(SaveThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -361,6 +372,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each color is 0-15
         /// <br/>- The theme id, when given, is lowercase letters, digits and single hyphens
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the colors and, optionally, the theme they came from.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<ApplyDeviceThemeResponse> ApplyDeviceThemeAsync(string deviceId, ApplyDeviceThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -376,6 +388,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- At least one setting is required.
         /// <br/>- Returns all three settings as they are after the change.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SetFileTransferSettingsResponse> SetFileTransferSettingsAsync(SetFileTransferSettingsBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -476,6 +489,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Works whether the device is available or offline; no device is contacted.
         /// <br/>- Not queued behind a running discovery: the rename is applied and saved immediately.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the new name.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<RenameDeviceResponse> RenameDeviceAsync(string deviceId, RenameDeviceBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -550,6 +564,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Offline units are listed after the online ones, with deviceState ConnectionLost.
         /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
         /// </remarks>
+        /// <param name="fullScan">If true, runs a full discovery sweep (every COM port and the local subnet), disconnecting every
+        /// <br/>currently connected device while it runs. If false (default), returns the devices already
+        /// <br/>listed by the manager without contacting any device.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<FindDevicesResponse> FindDevicesAsync(bool fullScan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -584,9 +601,12 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filterType">The filter type to apply when selecting a random file (e.g., All, Games, Music).</param>
+        /// <param name="scope">The scope to use when searching for a random file (e.g., entire storage, directory deep, directory shallow).</param>
+        /// <param name="startingDirectory">The starting directory path for the random file search.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<LaunchRandomResponse> LaunchRandomAsync(string deviceId, TeensyStorageType storageType, NullableOfTeensyFilterType? filterType = null, Scope? scope = null, string? startingDirectory = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<LaunchRandomResponse> LaunchRandomAsync(string deviceId, TeensyStorageType storageType, TeensyFilterType? filterType = null, StorageScope? scope = null, string? startingDirectory = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -597,6 +617,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to launch. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<LaunchFileResponse> LaunchFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -654,9 +675,13 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Uses weighted search algorithm to rank results by relevance.
         /// <br/>- Default page size is 50, maximum is 200.
         /// </remarks>
+        /// <param name="searchText">The search text to look for in file names, titles, creators, and descriptions.</param>
+        /// <param name="skip">The number of results to skip for pagination (default: 0).</param>
+        /// <param name="take">The maximum number of results to return (default: 50, max: 200).</param>
+        /// <param name="filterType">The filter type to apply when searching files (e.g., All, Games, Music).</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<SearchResponse> SearchAsync(string deviceId, string searchText, int skip, int take, NullableOfTeensyFilterType? filterType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+        System.Threading.Tasks.Task<SearchResponse> SearchAsync(string deviceId, string searchText, int skip, int take, TeensyFilterType? filterType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -665,6 +690,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Removes one entry from the banned files or banned folders list. Bans are engine-wide, so no device is needed. Lifting an entry that is not banned changes nothing.
         /// </remarks>
+        /// <param name="entry">A file name, a file path, or a folder entry. For files only the last path segment is used.</param>
+        /// <param name="kind">Whether to lift the entry from the banned files list or the banned folders list.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<LiftBanResponse> LiftBanAsync(string entry, BanKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -685,6 +712,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- The body carries the absolute path of the engine log file.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="startingPath">The path to the directory to start indexing from. If null, the whole storage device will be indexed.</param>
+        /// <param name="clientRunId">An id the caller chooses for the run, at most 64 characters. A whole-storage run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -708,6 +737,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Answers 400 when clientRunId is longer than 64 characters.
         /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
+        /// <param name="clientRunId">An id the caller chooses for the run, at most 64 characters. The run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -739,6 +769,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- The path must be a Unix-style file path with no '..' segment.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="path">The path to the file to retrieve. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<FileResponse> GetFileContentAsync(string deviceId, TeensyStorageType storageType, string? path = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -755,6 +786,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Make another request to get subdirectory content.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="path">The path to the directory to retrieve. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<GetDirectoryResponse> GetDirectoryAsync(string deviceId, TeensyStorageType storageType, string? path = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -768,6 +800,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to save as favorite. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveFavoriteResponse> SaveFavoriteAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -781,6 +814,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to remove from favorites. Can be either the original or favorite file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<RemoveFavoriteResponse> RemoveFavoriteAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -796,6 +830,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to delete. Folders and favorite copies are refused.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<DeleteFileResponse> DeleteFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -809,6 +844,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to ban. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<BanFileResponse> BanFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -858,6 +894,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the memory. Its SID hash must equal the route SID hash.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveTuneMemoryResponse> SaveTuneMemoryAsync(string sidHash, DjTuneMemoryDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -893,6 +930,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the grids. Its SID hash must equal the route SID hash.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveTuneGridsResponse> SaveTuneGridsAsync(string sidHash, DjTuneGridsDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -934,6 +972,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the set. Its id must equal the route id.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveDjSetResponse> SaveDjSetAsync(string setId, DjSetDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -982,6 +1021,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the state.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SaveDjLibraryStateResponse> SaveDjLibraryStateAsync(DjLibraryStateDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
@@ -1077,6 +1117,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- At least one switch is required.
         /// <br/>- Applies to files that land after the change.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SetWatchFolderFileTypesResponse> SetWatchFolderFileTypesAsync(string watchFolderId, SetWatchFolderFileTypesBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -1188,6 +1229,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Files that land while the folder is off are not sent later, not even after it is turned back on.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SetWatchFolderEnabledResponse> SetWatchFolderEnabledAsync(string watchFolderId, SetWatchFolderEnabledBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -1302,6 +1344,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Setting the values it already has succeeds and changes nothing.
         /// <br/>- The change applies to the next set of files delivered.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SetWatchFolderDeviceResponse> SetWatchFolderDeviceAsync(string watchFolderId, string deviceId, SetWatchFolderDeviceBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -1713,6 +1756,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- A folder nested inside a watched folder, or containing one, is refused with 400.
         /// <br/>- The device must be connected and report its chip id, and the storage must be available.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AddWatchFolderResponse> AddWatchFolderAsync(AddWatchFolderBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -1928,6 +1972,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Blocks until the capacity gate has a free slot instead of failing - a slow device shows up as a slower response, never as an error.
         /// <br/>- Rejected immediately (400) when the job cannot accept files, and before any file is staged when the relative path is unusable.
         /// </remarks>
+        /// <param name="path">The client-supplied path the file should land at on the device, relative to the job's
+        /// <br/>destination directory.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<UploadFileResponse> UploadTransferFileAsync(string jobId, string path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -2423,6 +2469,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// <br/>- Issues no device traffic - the device reset, when the device isn't idle, happens on the first uploaded file.
         /// </remarks>
+        /// <param name="body">The JSON request body. Bound as a whole via `[FromBody]` - a scalar property cannot
+        /// <br/>carry that attribute itself and still accept an object body such as
+        /// <br/>`{ "destinationDirectory": "/music/incoming" }`.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<CreateJobResponse> CreateTransferJobAsync(string deviceId, TeensyStorageType storageType, CreateJobBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -2661,6 +2710,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each device color is 0-15
         /// <br/>- The name is not used by another theme
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the name and colors.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveThemeResponse> UpdateThemeAsync(string themeId, SaveThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -3093,6 +3143,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each device color is 0-15
         /// <br/>- The name is not used by another theme
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the name and colors.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveThemeResponse> CreateThemeAsync(SaveThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -3304,6 +3355,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Each color is 0-15
         /// <br/>- The theme id, when given, is lowercase letters, digits and single hyphens
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the colors and, optionally, the theme they came from.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<ApplyDeviceThemeResponse> ApplyDeviceThemeAsync(string deviceId, ApplyDeviceThemeBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -3437,6 +3489,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- At least one setting is required.
         /// <br/>- Returns all three settings as they are after the change.
         /// </remarks>
+        /// <param name="body">The JSON request body, bound as a whole.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SetFileTransferSettingsResponse> SetFileTransferSettingsAsync(SetFileTransferSettingsBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -3987,6 +4040,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Works whether the device is available or offline; no device is contacted.
         /// <br/>- Not queued behind a running discovery: the rename is applied and saved immediately.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the new name.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<RenameDeviceResponse> RenameDeviceAsync(string deviceId, RenameDeviceBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -4584,6 +4638,9 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Offline units are listed after the online ones, with deviceState ConnectionLost.
         /// <br/>- A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
         /// </remarks>
+        /// <param name="fullScan">If true, runs a full discovery sweep (every COM port and the local subnet), disconnecting every
+        /// <br/>currently connected device while it runs. If false (default), returns the devices already
+        /// <br/>listed by the manager without contacting any device.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<FindDevicesResponse> FindDevicesAsync(bool fullScan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -4641,16 +4698,6 @@ namespace TeensyRom.Cli.Api.Generated
                             return objectResponse_.Object;
                         }
                         else
-                        if (status_ == 503)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<ProblemDetails>("Service Unavailable", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
                         if (status_ == 400)
                         {
                             var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
@@ -4659,6 +4706,16 @@ namespace TeensyRom.Cli.Api.Generated
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 503)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Service Unavailable", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4822,9 +4879,12 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Filter: `Images` - Only image files will be selected (e.g., .koa, .png, etc). Also includes text files (may be improved in a future release)
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filterType">The filter type to apply when selecting a random file (e.g., All, Games, Music).</param>
+        /// <param name="scope">The scope to use when searching for a random file (e.g., entire storage, directory deep, directory shallow).</param>
+        /// <param name="startingDirectory">The starting directory path for the random file search.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<LaunchRandomResponse> LaunchRandomAsync(string deviceId, TeensyStorageType storageType, NullableOfTeensyFilterType? filterType = null, Scope? scope = null, string? startingDirectory = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<LaunchRandomResponse> LaunchRandomAsync(string deviceId, TeensyStorageType storageType, TeensyFilterType? filterType = null, StorageScope? scope = null, string? startingDirectory = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             if (deviceId == null)
                 throw new System.ArgumentNullException("deviceId");
@@ -4966,6 +5026,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to launch. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LaunchFileResponse> LaunchFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -5315,9 +5376,13 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Uses weighted search algorithm to rank results by relevance.
         /// <br/>- Default page size is 50, maximum is 200.
         /// </remarks>
+        /// <param name="searchText">The search text to look for in file names, titles, creators, and descriptions.</param>
+        /// <param name="skip">The number of results to skip for pagination (default: 0).</param>
+        /// <param name="take">The maximum number of results to return (default: 50, max: 200).</param>
+        /// <param name="filterType">The filter type to apply when searching files (e.g., All, Games, Music).</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<SearchResponse> SearchAsync(string deviceId, string searchText, int skip, int take, NullableOfTeensyFilterType? filterType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        public virtual async System.Threading.Tasks.Task<SearchResponse> SearchAsync(string deviceId, string searchText, int skip, int take, TeensyFilterType? filterType = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
         {
             if (deviceId == null)
                 throw new System.ArgumentNullException("deviceId");
@@ -5435,6 +5500,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <remarks>
         /// Removes one entry from the banned files or banned folders list. Bans are engine-wide, so no device is needed. Lifting an entry that is not banned changes nothing.
         /// </remarks>
+        /// <param name="entry">A file name, a file path, or a folder entry. For files only the last path segment is used.</param>
+        /// <param name="kind">Whether to lift the entry from the banned files list or the banned folders list.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LiftBanResponse> LiftBanAsync(string entry, BanKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -5552,6 +5619,8 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- The body carries the absolute path of the engine log file.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="startingPath">The path to the directory to start indexing from. If null, the whole storage device will be indexed.</param>
+        /// <param name="clientRunId">An id the caller chooses for the run, at most 64 characters. A whole-storage run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<IndexResponse> IndexAsync(string deviceId, TeensyStorageType storageType, string? startingPath = null, string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -5624,16 +5693,6 @@ namespace TeensyRom.Cli.Api.Generated
                             return objectResponse_.Object;
                         }
                         else
-                        if (status_ == 502)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<IndexResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<IndexResponse>("Bad Gateway", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
                         if (status_ == 400)
                         {
                             var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
@@ -5674,6 +5733,16 @@ namespace TeensyRom.Cli.Api.Generated
                             throw new ApiException<ProblemDetails>("Internal Server Error", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<IndexResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<IndexResponse>("Bad Gateway", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await response_.Content.ReadAsStringAsync().ConfigureAwait(false);
                             throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -5712,6 +5781,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Answers 400 when clientRunId is longer than 64 characters.
         /// <br/>- Answers 404 when no devices are available.
         /// </remarks>
+        /// <param name="clientRunId">An id the caller chooses for the run, at most 64 characters. The run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<IndexAllResponse> IndexAllAsync(string? clientRunId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -5912,6 +5982,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- The path must be a Unix-style file path with no '..' segment.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="path">The path to the file to retrieve. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<FileResponse> GetFileContentAsync(string deviceId, TeensyStorageType storageType, string? path = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6068,6 +6139,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Make another request to get subdirectory content.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="path">The path to the directory to retrieve. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<GetDirectoryResponse> GetDirectoryAsync(string deviceId, TeensyStorageType storageType, string? path = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6203,6 +6275,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to save as favorite. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveFavoriteResponse> SaveFavoriteAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6339,6 +6412,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to remove from favorites. Can be either the original or favorite file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<RemoveFavoriteResponse> RemoveFavoriteAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6476,6 +6550,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>- Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead.
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to delete. Folders and favorite copies are refused.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<DeleteFileResponse> DeleteFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6611,6 +6686,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>- Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
         /// </remarks>
+        /// <param name="filePath">The path to the file to ban. Must be a valid Unix-style file path.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<BanFileResponse> BanFileAsync(string deviceId, TeensyStorageType storageType, string filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -6926,6 +7002,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the memory. Its SID hash must equal the route SID hash.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveTuneMemoryResponse> SaveTuneMemoryAsync(string sidHash, DjTuneMemoryDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -7150,6 +7227,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the grids. Its SID hash must equal the route SID hash.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveTuneGridsResponse> SaveTuneGridsAsync(string sidHash, DjTuneGridsDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -7380,6 +7458,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the set. Its id must equal the route id.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveDjSetResponse> SaveDjSetAsync(string setId, DjSetDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -7705,6 +7784,7 @@ namespace TeensyRom.Cli.Api.Generated
         /// <br/>
         /// <br/>Anything outside these rules is rejected with a 400 and nothing is written.
         /// </remarks>
+        /// <param name="body">The JSON request body carrying the state.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<SaveDjLibraryStateResponse> SaveDjLibraryStateAsync(DjLibraryStateDto body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -8205,6 +8285,9 @@ namespace TeensyRom.Cli.Api.Generated
         }
     }
 
+    /// <summary>
+    /// The index runs in flight, in start order.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ActiveIndexRunsResponse
     {
@@ -8224,12 +8307,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of an add-watch-folder request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AddWatchFolderBody
     {
+        /// <summary>
+        /// The absolute path of the folder to watch, on the engine's machine.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         public string Path { get; set; } = default!;
+
+        /// <summary>
+        /// The chip id of the device that receives the folder's files.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         public string DeviceId { get; set; } = default!;
@@ -8237,14 +8330,30 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("storageType")]
         public TeensyStorageType StorageType { get; set; } = default!;
 
+        /// <summary>
+        /// The directory on the device storage that receives the files. Defaults to `/auto-transfer`.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("devicePath")]
         public string? DevicePath { get; set; } = default!;
+
+        /// <summary>
+        /// Launch one file after each completed transfer, even when the auto-launch setting is off.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("launch")]
         public bool Launch { get; set; } = default!;
 
+        /// <summary>
+        /// Send every file that lands in the folder, not only known types. Applies only when this add creates the folder.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypes")]
         public bool AllFileTypes { get; set; } = default!;
+
+        /// <summary>
+        /// Send everything inside archives that land in the folder, not only known types. Applies only when this add creates the folder.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool AllFileTypesInArchives { get; set; } = default!;
@@ -8260,6 +8369,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for an added watch folder destination.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AddWatchFolderResponse
     {
@@ -8267,6 +8379,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("watchFolder")]
         [System.ComponentModel.DataAnnotations.Required]
         public WatchFolderDto WatchFolder { get; set; } = new WatchFolderDto();
+
+        /// <summary>
+        /// True when a new watch folder was created; false when the destination joined a folder that was already watched.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public bool Created { get; set; } = default!;
@@ -8282,6 +8398,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of an apply device theme request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApplyDeviceThemeBody
     {
@@ -8289,6 +8408,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("colors")]
         [System.ComponentModel.DataAnnotations.Required]
         public DeviceThemePartDto Colors { get; set; } = new DeviceThemePartDto();
+
+        /// <summary>
+        /// The theme the colors came from. It is recorded only when the theme exists and holds exactly these colors.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("themeId")]
         public string? ThemeId { get; set; } = default!;
@@ -8304,6 +8427,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the record of what the device now holds.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApplyDeviceThemeResponse
     {
@@ -8323,9 +8449,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Application lifecycle and initial setup state.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AppSettingsDto
     {
+        /// <summary>
+        /// Indicates if this is the first time the application is being run.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("firstTimeSetup")]
         public bool FirstTimeSetup { get; set; } = default!;
@@ -8341,19 +8473,37 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Information about an audio input device.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AudioDeviceDto
     {
+        /// <summary>
+        /// The device index used to identify this device for audio capture.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("index")]
         public int Index { get; set; } = default!;
+
+        /// <summary>
+        /// The human-readable name of the audio device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// The maximum number of input channels supported by this device.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("maxInputChannels")]
         public int MaxInputChannels { get; set; } = default!;
+
+        /// <summary>
+        /// The default sample rate for this device in Hz.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("defaultSampleRate")]
         public double DefaultSampleRate { get; set; } = default!;
@@ -8369,29 +8519,61 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Audio streaming capture and encoding preferences.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AudioSettingsDto
     {
+        /// <summary>
+        /// Enable audio streaming from the host audio device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("enableAudioStream")]
         public bool EnableAudioStream { get; set; } = default!;
 
+        /// <summary>
+        /// Index of the audio input device to capture from (-1 = auto-select).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("audioDeviceIndex")]
         public int AudioDeviceIndex { get; set; } = default!;
+
+        /// <summary>
+        /// Name of the audio input device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("audioDeviceName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string AudioDeviceName { get; set; } = default!;
 
+        /// <summary>
+        /// Number of audio channels to capture from hardware (1 = mono, 2 = stereo).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("captureChannelCount")]
         public int CaptureChannelCount { get; set; } = default!;
+
+        /// <summary>
+        /// Sample rate for audio capture in Hz.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sampleRate")]
         public int SampleRate { get; set; } = default!;
 
+        /// <summary>
+        /// Per-channel configuration for multi-channel audio streaming.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("channels")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<ChannelConfigDto> Channels { get; set; } = new System.Collections.ObjectModel.Collection<ChannelConfigDto>();
+
+        /// <summary>
+        /// When true, audio is compressed using Opus codec (~16 KB/s per channel).
+        /// <br/>When false, raw PCM is sent for lowest latency (~188 KB/s per channel).
+        /// <br/>Default is true. Disable for DJ/performance use cases where latency is critical.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("useOpusEncoding")]
         public bool UseOpusEncoding { get; set; } = default!;
@@ -8407,17 +8589,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a ban file operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BanFileResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
 
+        /// <summary>
+        /// The whole file name recorded in the banned files list.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("bannedFileName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string BannedFileName { get; set; } = default!;
+
+        /// <summary>
+        /// True when the file name was already banned and nothing was changed.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("alreadyBanned")]
         public bool AlreadyBanned { get; set; } = default!;
@@ -8433,6 +8629,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Which ban list an entry is lifted from.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum BanKind
     {
@@ -8445,6 +8644,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of cancelling a transfer job.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CancelJobResponse
     {
@@ -8464,19 +8666,33 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a TeensyROM cartridge.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CartDto
     {
+        /// <summary>
+        /// The unique ID of the TeensyROM device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceId { get; set; } = default!;
+
+        /// <summary>
+        /// Indicates whether the TeensyROM device is connected.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("isConnected")]
         public bool IsConnected { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceState")]
         public DeviceState DeviceState { get; set; } = default!;
+
+        /// <summary>
+        /// The COM port the device is connected to.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("comPort")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8485,20 +8701,40 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("connectionType")]
         public ConnectionType ConnectionType { get; set; } = default!;
 
+        /// <summary>
+        /// The IP address of the device (for TCP connections).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("ipAddress")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string IpAddress { get; set; } = default!;
 
+        /// <summary>
+        /// The TCP port of the device (for TCP connections).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("tcpPort")]
         public int TcpPort { get; set; } = default!;
+
+        /// <summary>
+        /// The user-friendly name of the device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// The firmware version of the device.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("fwVersion")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string FwVersion { get; set; } = default!;
+
+        /// <summary>
+        /// Indicates whether the device is compatible with the current application version.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("isCompatible")]
         public bool IsCompatible { get; set; } = default!;
@@ -8506,15 +8742,31 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("hardwareVariant")]
         public HardwareVariant HardwareVariant { get; set; } = default!;
 
+        /// <summary>
+        /// Indicates whether the device is running minimal firmware rather than full firmware.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("isMinimalFirmware")]
         public bool IsMinimalFirmware { get; set; } = default!;
+
+        /// <summary>
+        /// The firmware build timestamp reported by the device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("buildTimestamp")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string BuildTimestamp { get; set; } = default!;
 
+        /// <summary>
+        /// The reported Teensy CPU clock speed in MHz. Null when the device did not report it.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("cpuMhz")]
         public int? CpuMhz { get; set; } = default!;
+
+        /// <summary>
+        /// The reported Teensy temperature in degrees Celsius. Null when the device did not report it.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("temperatureC")]
         public double? TemperatureC { get; set; } = default!;
@@ -8524,6 +8776,10 @@ namespace TeensyRom.Cli.Api.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("videoStandard")]
         public VideoStandard VideoStandard { get; set; } = default!;
+
+        /// <summary>
+        /// The reported time-of-day clock frequency in Hz. Null when the device did not report it.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("todClockHz")]
         public int? TodClockHz { get; set; } = default!;
@@ -8535,6 +8791,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("usbStorage")]
         [System.ComponentModel.DataAnnotations.Required]
         public CartStorageDto UsbStorage { get; set; } = new CartStorageDto();
+
+        /// <summary>
+        /// The id of the transfer job holding the device. Null when the device is not busy with a transfer.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("activeTransferJobId")]
         public string? ActiveTransferJobId { get; set; } = default!;
@@ -8550,9 +8810,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing storage information for a TeensyROM device.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CartStorageDto
     {
+        /// <summary>
+        /// The unique ID of the TeensyROM device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8561,8 +8827,18 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public TeensyStorageType Type { get; set; } = default!;
 
+        /// <summary>
+        /// Indicates whether the storage is available.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("available")]
         public bool Available { get; set; } = default!;
+
+        /// <summary>
+        /// Indicates whether this storage has been fully indexed.
+        /// <br/>True = full index completed, False = requires indexing (default).
+        /// <br/>Based on DeviceSettings.IndexingStatus timestamps.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("indexExists")]
         public bool IndexExists { get; set; } = default!;
@@ -8578,12 +8854,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Configuration for a single audio channel in a multi-channel audio stream.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ChannelConfigDto
     {
+        /// <summary>
+        /// The 0-based index of the source channel in the interleaved PCM input.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sourceChannel")]
         public int SourceChannel { get; set; } = default!;
+
+        /// <summary>
+        /// Whether this channel should be included in the audio stream.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("enabled")]
         public bool Enabled { get; set; } = default!;
@@ -8599,13 +8885,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a competition entry associated with a file.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CompetitionDto
     {
+        /// <summary>
+        /// The name of the competition.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// The place/position achieved in the competition (e.g., 1st, 2nd, 3rd).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("place")]
         public int? Place { get; set; } = default!;
@@ -8621,6 +8917,10 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Defines the type of physical connection to the TeensyROM device.
+    /// <br/>This is a low-level transport enumeration, not related to user settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ConnectionType
     {
@@ -8633,18 +8933,39 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a create-job request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateJobBody
     {
+        /// <summary>
+        /// The directory on device storage that received files will be written to. Must be a valid
+        /// <br/>Unix-style directory path.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("destinationDirectory")]
         public string DestinationDirectory { get; set; } = default!;
 
+        /// <summary>
+        /// How many of the files this job will receive are archives the server must expand. The browser
+        /// <br/>knows this from its own drop scan; the server cannot discover it, and without it cannot tell
+        /// <br/>"no archive has arrived yet" from "no archive is coming". Zero for an ordinary transfer.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("expectedArchiveCount")]
         public int ExpectedArchiveCount { get; set; } = default!;
 
+        /// <summary>
+        /// Launch one file when this transfer completes even when the auto-launch setting is off.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("launch")]
         public bool Launch { get; set; } = default!;
+
+        /// <summary>
+        /// Send everything inside this job's archives, not only known types. When absent, the engine uses the Uploads switch.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool? AllFileTypesInArchives { get; set; } = default!;
@@ -8660,9 +8981,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a newly created transfer job.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateJobResponse
     {
+        /// <summary>
+        /// The ID of the newly created transfer job, surfaced alongside TransferJobDto CreateJobResponse.Job for convenience.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("jobId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8683,17 +9010,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Binds a deck slot to a TeensyROM cartridge.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeckDeviceBindingDto
     {
+        /// <summary>
+        /// The deck slot: "A" or "B". Each slot may be bound once.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("slot")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Slot { get; set; } = default!;
 
+        /// <summary>
+        /// Device id of the cartridge (1-32 letters, digits, hyphens or underscores). The two slots may not share a device.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceId { get; set; } = default!;
+
+        /// <summary>
+        /// The device's display name the last time it was seen, up to 128 characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("lastSeenName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8710,16 +9051,30 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A deck's own settings: slip and the live loop size. They belong to the deck, not to a tune or a set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeckSettingsDto
     {
+        /// <summary>
+        /// The deck slot: "A" or "B". Each slot may appear once.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("slot")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Slot { get; set; } = default!;
 
+        /// <summary>
+        /// Whether slip is on for the deck.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("slip")]
         public bool Slip { get; set; } = default!;
+
+        /// <summary>
+        /// The live loop size in beats: greater than 0 and at most 128.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("liveLoopBeats")]
         public double LiveLoopBeats { get; set; } = default!;
@@ -8735,9 +9090,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of deleting a DJ set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeleteDjSetResponse
     {
+        /// <summary>
+        /// A message indicating the result of the delete operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8754,9 +9115,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a delete file operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeleteFileResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8773,9 +9140,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of deleting a theme.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeleteThemeResponse
     {
+        /// <summary>
+        /// A message indicating the result of the delete operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8792,9 +9165,16 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Per-device settings including video and audio preferences.
+    /// <br/>Each TeensyROM device has its own settings entry in the KnownDevices list.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceSettingsDto
     {
+        /// <summary>
+        /// Unique device identifier (the device's chip ID).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8844,27 +9224,57 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The colors of the TeensyROM device menu, each a firmware color index 0 to 15.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceThemePartDto
     {
+        /// <summary>
+        /// Menu background color, 0-15.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("background")]
         public int Background { get; set; } = default!;
 
+        /// <summary>
+        /// Menu border color, 0-15.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("border")]
         public int Border { get; set; } = default!;
+
+        /// <summary>
+        /// Banner color, 0-15.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("banner")]
         public int Banner { get; set; } = default!;
 
+        /// <summary>
+        /// Clock color, 0-15.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("time")]
         public int Time { get; set; } = default!;
+
+        /// <summary>
+        /// Menu option color, 0-15.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("option")]
         public int Option { get; set; } = default!;
 
+        /// <summary>
+        /// Sources line color, 0-15.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("sources")]
         public int Sources { get; set; } = default!;
+
+        /// <summary>
+        /// Device name color, 0-15.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public int Name { get; set; } = default!;
@@ -8880,9 +9290,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The colors last applied to a device.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceThemeRecordDto
     {
+        /// <summary>
+        /// The unique ID of the TeensyROM device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8892,11 +9308,23 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public DeviceThemePartDto Colors { get; set; } = new DeviceThemePartDto();
 
+        /// <summary>
+        /// The theme the colors came from, or null when they were not taken from a stored theme.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("themeId")]
         public string? ThemeId { get; set; } = default!;
 
+        /// <summary>
+        /// When the colors were applied, or null when nothing has been recorded for the device.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("appliedAt")]
         public System.DateTimeOffset? AppliedAt { get; set; } = default!;
+
+        /// <summary>
+        /// False when the device has no record and the factory colors are reported instead.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("isRecorded")]
         public bool IsRecorded { get; set; } = default!;
@@ -8912,13 +9340,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a directory item in TeensyROM storage.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DirectoryItemDto
     {
+        /// <summary>
+        /// The name of the directory.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// The full path to the directory.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -8935,9 +9373,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Which set is current.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjLibraryStateDto
     {
+        /// <summary>
+        /// The id of the current set, or null when none is.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("currentSetId")]
         public string? CurrentSetId { get; set; } = default!;
@@ -8953,12 +9397,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A position in a tune: a frame plus a fine offset.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjLoopBoundaryDto
     {
+        /// <summary>
+        /// The frame, a finite number 0 or more. May be fractional: a loop that ends at 3.5 frames plays laps of 4, 3, 4, 3.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("frame")]
         public double Frame { get; set; } = default!;
+
+        /// <summary>
+        /// A fine offset in frames, within plus or minus 1000000.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("offsetFrames")]
         public int OffsetFrames { get; set; } = default!;
@@ -8974,34 +9428,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DjLoopBoundaryDto2
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("frame")]
-        public double Frame { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("offsetFrames")]
-        public int OffsetFrames { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
+    /// <summary>
+    /// A loop marker: a start, an optional end and the voices it applies to.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjLoopMarkerDto
     {
+        /// <summary>
+        /// The marker id, 1-64 letters, digits, hyphens or underscores, unique within the subtune.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
+
+        /// <summary>
+        /// Display name, 1-48 characters after trimming with no control characters. Null when unnamed.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
@@ -9011,17 +9454,29 @@ namespace TeensyRom.Cli.Api.Generated
         public DjLoopBoundaryDto Start { get; set; } = new DjLoopBoundaryDto();
 
         [System.Text.Json.Serialization.JsonPropertyName("end")]
-        public DjLoopBoundaryDto2? End { get; set; } = default!;
+        public DjLoopBoundaryDto? End { get; set; } = default!;
+
+        /// <summary>
+        /// The voices the marker applies to: 1-3 distinct values in 0-2.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("voices")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<int> Voices { get; set; } = new System.Collections.ObjectModel.Collection<int>();
 
         [System.Text.Json.Serialization.JsonPropertyName("settings")]
-        public NullableOfJsonElement? Settings { get; set; } = default!;
+        public object Settings { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the marker uses its own settings instead of the subtune's. Null when not set.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("usesOwnSettings")]
         public bool? UsesOwnSettings { get; set; } = default!;
+
+        /// <summary>
+        /// Whether backing a scrubbed record past the loop's start wraps it to the loop's end instead of stopping it there. Null when not set.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("wraps")]
         public bool? Wraps { get; set; } = default!;
@@ -9037,13 +9492,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Points at the tune memory a row's memory was copied from.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjMemoryLinkDto
     {
+        /// <summary>
+        /// The SID hash of the tune memory copied from: 32 lowercase hexadecimal characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string SidHash { get; set; } = default!;
+
+        /// <summary>
+        /// When that memory was last changed, as an ISO-8601 timestamp.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9060,28 +9525,54 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Identifies a tune and describes it for display.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjRowTuneDto
     {
+        /// <summary>
+        /// The tune's SID hash: 32 lowercase hexadecimal characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string SidHash { get; set; } = default!;
 
+        /// <summary>
+        /// The tune's title, at most 64 characters.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; } = default!;
+
+        /// <summary>
+        /// The tune's author, at most 64 characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("author")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Author { get; set; } = default!;
 
+        /// <summary>
+        /// The tune's release information, at most 64 characters.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("released")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Released { get; set; } = default!;
 
+        /// <summary>
+        /// How many subtunes the tune has, 1-256.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("subtuneCount")]
         public int SubtuneCount { get; set; } = default!;
+
+        /// <summary>
+        /// The size of the tune in bytes, 1-1048576.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("byteLength")]
         public int ByteLength { get; set; } = default!;
@@ -9097,29 +9588,55 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A DJ set: a named, ordered list of tunes with the memory the set holds for each.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjSetDto
     {
+        /// <summary>
+        /// The set id: a lowercase GUID in the hyphenated format. Must equal the id in the route.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// Display name, 1-64 characters after trimming, with no control characters.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// Placeholder name offered for a new set, 1-64 characters after trimming, with no control characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("placeholder")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Placeholder { get; set; } = default!;
 
+        /// <summary>
+        /// The tunes in play order. At most 1000, with unique row ids and each SID at most once.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("rows")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DjSetRowDto> Rows { get; set; } = new System.Collections.ObjectModel.Collection<DjSetRowDto>();
 
+        /// <summary>
+        /// When the set was created, as an ISO-8601 timestamp.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Created { get; set; } = default!;
+
+        /// <summary>
+        /// When the set was last changed, as an ISO-8601 timestamp.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9136,48 +9653,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DjSetDto2
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Id { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Name { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("placeholder")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Placeholder { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("rows")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<DjSetRowDto> Rows { get; set; } = new System.Collections.ObjectModel.Collection<DjSetRowDto>();
-
-        [System.Text.Json.Serialization.JsonPropertyName("created")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Created { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("updated")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Updated { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
+    /// <summary>
+    /// One tune in a set, with the memory the set holds for it.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjSetRowDto
     {
+        /// <summary>
+        /// The row id: a lowercase GUID in the hyphenated format, unique within the set.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9190,15 +9674,23 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("copiedFrom")]
         public DjMemoryLinkDto? CopiedFrom { get; set; } = default!;
 
+        /// <summary>
+        /// The subtune last played, from 1 up to the tune's subtune count.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("lastSubtune")]
         public int LastSubtune { get; set; } = default!;
+
+        /// <summary>
+        /// Per-subtune memory held by this row. Subtune numbers are unique and within the tune's subtune count.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("subtunes")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DjSubtuneMemoryDto> Subtunes { get; set; } = new System.Collections.ObjectModel.Collection<DjSubtuneMemoryDto>();
 
         [System.Text.Json.Serialization.JsonPropertyName("host")]
-        public NullableOfJsonElement? Host { get; set; } = default!;
+        public object Host { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9211,20 +9703,38 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A set as listed, without its rows.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjSetSummaryDto
     {
+        /// <summary>
+        /// The set id.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// The set's display name.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// How many rows the set holds.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("rowCount")]
         public int RowCount { get; set; } = default!;
+
+        /// <summary>
+        /// When the set was last changed, as an ISO-8601 timestamp.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9241,15 +9751,29 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The beat grid of one subtune, holding over the whole subtune.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjSubtuneGridDto
     {
+        /// <summary>
+        /// The subtune number, 1-256.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("subtune")]
         public int Subtune { get; set; } = default!;
 
+        /// <summary>
+        /// The length of one beat in frames, 1-4096.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("beatFrames")]
         public int BeatFrames { get; set; } = default!;
+
+        /// <summary>
+        /// The frame the first beat falls on, 0 or more.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("beatOneFrame")]
         public int BeatOneFrame { get; set; } = default!;
@@ -9265,19 +9789,29 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The memory kept for one subtune: its loop markers and settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjSubtuneMemoryDto
     {
+        /// <summary>
+        /// The subtune number, from 1 up to the tune's subtune count.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("subtune")]
         public int Subtune { get; set; } = default!;
+
+        /// <summary>
+        /// Loop markers. At most 128, with unique ids.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("markers")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DjLoopMarkerDto> Markers { get; set; } = new System.Collections.ObjectModel.Collection<DjLoopMarkerDto>();
 
         [System.Text.Json.Serialization.JsonPropertyName("settings")]
-        public NullableOfJsonElement? Settings { get; set; } = default!;
+        public object Settings { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9290,17 +9824,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The beat grids a DJ tapped for one tune, shared across sets.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjTuneGridsDto
     {
+        /// <summary>
+        /// The tune's SID hash: 32 lowercase hexadecimal characters. Must equal the hash in the route.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string SidHash { get; set; } = default!;
 
+        /// <summary>
+        /// One grid per subtune. Subtune numbers are unique, 1-256.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("subtunes")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DjSubtuneGridDto> Subtunes { get; set; } = new System.Collections.ObjectModel.Collection<DjSubtuneGridDto>();
+
+        /// <summary>
+        /// When the grids were last changed, as an ISO-8601 timestamp.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9317,47 +9865,38 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DjTuneGridsDto2
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string SidHash { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("subtunes")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<DjSubtuneGridDto> Subtunes { get; set; } = new System.Collections.ObjectModel.Collection<DjSubtuneGridDto>();
-
-        [System.Text.Json.Serialization.JsonPropertyName("updated")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Updated { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
+    /// <summary>
+    /// The memory kept for one tune, shared across sets.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DjTuneMemoryDto
     {
+        /// <summary>
+        /// The tune's SID hash: 32 lowercase hexadecimal characters. Must equal the hash in the route.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string SidHash { get; set; } = default!;
 
+        /// <summary>
+        /// The subtune last played, 1-256.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("lastSubtune")]
         public int LastSubtune { get; set; } = default!;
+
+        /// <summary>
+        /// Per-subtune memory. Subtune numbers are unique, 1-256.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("subtunes")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DjSubtuneMemoryDto> Subtunes { get; set; } = new System.Collections.ObjectModel.Collection<DjSubtuneMemoryDto>();
+
+        /// <summary>
+        /// When the memory was last changed, as an ISO-8601 timestamp.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9374,47 +9913,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DjTuneMemoryDto2
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("sidHash")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string SidHash { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("lastSubtune")]
-        public int LastSubtune { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("subtunes")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<DjSubtuneMemoryDto> Subtunes { get; set; } = new System.Collections.ObjectModel.Collection<DjSubtuneMemoryDto>();
-
-        [System.Text.Json.Serialization.JsonPropertyName("updated")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Updated { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
+    /// <summary>
+    /// Data transfer object representing a file item in TeensyROM storage.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileItemDto
     {
+        /// <summary>
+        /// The name of the file.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// The full path to the file.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Path { get; set; } = default!;
+
+        /// <summary>
+        /// The size of the file in bytes.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("size")]
         public long Size { get; set; } = default!;
@@ -9422,85 +9945,173 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("storageType")]
         public TeensyStorageType StorageType { get; set; } = default!;
 
+        /// <summary>
+        /// Indicates whether the file is marked as a favorite.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("isFavorite")]
         public bool IsFavorite { get; set; } = default!;
 
+        /// <summary>
+        /// Indicates whether the file is compatible with TeensyROM hardware.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("isCompatible")]
         public bool IsCompatible { get; set; } = default!;
+
+        /// <summary>
+        /// The title of the file, if available.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; } = default!;
 
+        /// <summary>
+        /// The creator or author of the file, if available.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("creator")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Creator { get; set; } = default!;
+
+        /// <summary>
+        /// Release information for the file, if available.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("releaseInfo")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string ReleaseInfo { get; set; } = default!;
 
+        /// <summary>
+        /// A description of the file, if available.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Description { get; set; } = default!;
+
+        /// <summary>
+        /// A shareable URL for the file, if available.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("shareUrl")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string ShareUrl { get; set; } = default!;
 
+        /// <summary>
+        /// The source of the metadata for the file.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("metadataSource")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string MetadataSource { get; set; } = default!;
+
+        /// <summary>
+        /// Additional metadata field 1.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("meta1")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Meta1 { get; set; } = default!;
 
+        /// <summary>
+        /// Additional metadata field 2.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("meta2")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Meta2 { get; set; } = default!;
+
+        /// <summary>
+        /// Links associated with the file or creator from DeepSID.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("links")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<FileLinkDto> Links { get; set; } = new System.Collections.ObjectModel.Collection<FileLinkDto>();
 
+        /// <summary>
+        /// Tags associated with the file from DeepSID.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("tags")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<FileTagDto> Tags { get; set; } = new System.Collections.ObjectModel.Collection<FileTagDto>();
+
+        /// <summary>
+        /// YouTube videos associated with this file from DeepSID.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("youTubeVideos")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<YouTubeVideoDto> YouTubeVideos { get; set; } = new System.Collections.ObjectModel.Collection<YouTubeVideoDto>();
 
+        /// <summary>
+        /// Competition entries associated with this file from DeepSID.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("competitions")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<CompetitionDto> Competitions { get; set; } = new System.Collections.ObjectModel.Collection<CompetitionDto>();
 
+        /// <summary>
+        /// Average rating from DeepSID community.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("avgRating")]
         public double? AvgRating { get; set; } = default!;
 
+        /// <summary>
+        /// Number of ratings from DeepSID community.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("ratingCount")]
         public int RatingCount { get; set; } = default!;
+
+        /// <summary>
+        /// The path to the metadata source file, if available.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("metadataSourcePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string MetadataSourcePath { get; set; } = default!;
 
+        /// <summary>
+        /// The path to the favorite parent, if applicable.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("parentPath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string ParentPath { get; set; } = default!;
+
+        /// <summary>
+        /// The total play length of the file, if applicable.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("playLength")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(\d+\.)?\d{2}:\d{2}:\d{2}(\.\d{1,7})?$")]
         public string PlayLength { get; set; } = default!;
 
+        /// <summary>
+        /// The play lengths of subtunes, if applicable.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("subtuneLengths")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<string> SubtuneLengths { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
+        /// <summary>
+        /// The starting subtune number, if applicable.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("startSubtuneNum")]
         public int StartSubtuneNum { get; set; } = default!;
+
+        /// <summary>
+        /// A list of images associated with the file.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("images")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -9541,13 +10152,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a link associated with a file.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileLinkDto
     {
+        /// <summary>
+        /// The display name of the link.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// The URL of the link.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("url")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9564,13 +10185,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a tag associated with a file.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileTagDto
     {
+        /// <summary>
+        /// The name of the tag.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// The type of the tag (e.g., genre, style, etc.).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9587,15 +10218,29 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// File transfer preferences.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileTransferSettingsDto
     {
+        /// <summary>
+        /// Automatically launch files after copying them.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("autoLaunchOnCopyEnabled")]
         public bool AutoLaunchOnCopyEnabled { get; set; } = default!;
 
+        /// <summary>
+        /// Send every file in a folder upload, not only known types.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInFolders")]
         public bool AllFileTypesInFolders { get; set; } = default!;
+
+        /// <summary>
+        /// Send everything inside archives, not only known types.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool AllFileTypesInArchives { get; set; } = default!;
@@ -9611,14 +10256,25 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for finding available and connected TeensyROM devices.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FindDevicesResponse
     {
+        /// <summary>
+        /// The list of known TeensyROM devices: available ones first, then offline units (listed with
+        /// <br/>deviceState ConnectionLost).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("devices")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<CartDto> Devices { get; set; } = new System.Collections.ObjectModel.Collection<CartDto>();
 
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
@@ -9634,9 +10290,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a forget device operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ForgetDeviceResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9653,12 +10315,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing a device's active transfer job, or null when the device is idle.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetActiveJobResponse
     {
 
         [System.Text.Json.Serialization.JsonPropertyName("job")]
-        public TransferJobDto2? Job { get; set; } = default!;
+        public TransferJobDto? Job { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9671,6 +10336,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the device's theme record.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetDeviceThemeResponse
     {
@@ -9690,6 +10358,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing the directory metadata and its contents.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetDirectoryResponse
     {
@@ -9697,6 +10368,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("storageItem")]
         [System.ComponentModel.DataAnnotations.Required]
         public StorageCacheDto StorageItem { get; set; } = new StorageCacheDto();
+
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9713,9 +10388,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the DJ library state.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetDjLibraryStateResponse
     {
+        /// <summary>
+        /// The id of the current set, or null when none is.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("currentSetId")]
         public string? CurrentSetId { get; set; } = default!;
@@ -9731,12 +10412,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying a DJ set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetDjSetResponse
     {
 
         [System.Text.Json.Serialization.JsonPropertyName("set")]
-        public DjSetDto2? Set { get; set; } = default!;
+        public DjSetDto? Set { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9749,6 +10433,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing the file transfer settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetFileTransferSettingsResponse
     {
@@ -9768,25 +10455,51 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// What HTTPS did for the current engine run.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetHttpsStatusResponse
     {
+        /// <summary>
+        /// The port the engine serves, or would serve, https on.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("port")]
         public int Port { get; set; } = default!;
 
+        /// <summary>
+        /// True when the engine is serving https on int GetHttpsStatusResponse.Port in this run.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("listening")]
         public bool Listening { get; set; } = default!;
 
+        /// <summary>
+        /// Why https is not being served, as a sentence for the user. Null while listening.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("problem")]
         public string? Problem { get; set; } = default!;
+
+        /// <summary>
+        /// The DNS names and IP addresses the certificate covers. Empty when there is no certificate.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("names")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<string> Names { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
+        /// <summary>
+        /// When the certificate became valid. Null when there is no certificate.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("issuedAt")]
         public System.DateTimeOffset? IssuedAt { get; set; } = default!;
+
+        /// <summary>
+        /// When the certificate expires. Null when there is no certificate.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
         public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
@@ -9795,7 +10508,7 @@ namespace TeensyRom.Cli.Api.Generated
         public HttpsCertificateChange Change { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("changeReason")]
-        public NullableOfHttpsCertificateChangeReason? ChangeReason { get; set; } = default!;
+        public HttpsCertificateChangeReason? ChangeReason { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9808,6 +10521,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing a transfer job's current snapshot.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetJobResponse
     {
@@ -9827,21 +10543,39 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing the whole MIDI settings set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetMidiSettingsResponse
     {
+        /// <summary>
+        /// MIDI controllers the app has seen before.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("controllers")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<KnownMidiControllerDto> Controllers { get; set; } = new System.Collections.ObjectModel.Collection<KnownMidiControllerDto>();
 
+        /// <summary>
+        /// Mappings from MIDI messages to deck and mixer controls.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("mappings")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<MidiControlMappingDto> Mappings { get; set; } = new System.Collections.ObjectModel.Collection<MidiControlMappingDto>();
 
+        /// <summary>
+        /// Which TeensyROM cartridge each deck slot is bound to.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("deckBindings")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DeckDeviceBindingDto> DeckBindings { get; set; } = new System.Collections.ObjectModel.Collection<DeckDeviceBindingDto>();
+
+        /// <summary>
+        /// Each deck's own settings: slip and the live loop size in beats.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deckSettings")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -9861,9 +10595,16 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing all TeensyROM user settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetSettingsResponse
     {
+        /// <summary>
+        /// List of known devices with their per-device settings.
+        /// <br/>Each device has its own video and connection preferences.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("knownDevices")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -9896,6 +10637,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying one theme.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetThemeResponse
     {
@@ -9915,12 +10659,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the beat grids kept for a tune.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetTuneGridsResponse
     {
 
         [System.Text.Json.Serialization.JsonPropertyName("grids")]
-        public DjTuneGridsDto2? Grids { get; set; } = default!;
+        public DjTuneGridsDto? Grids { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9933,12 +10680,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the memory kept for a tune.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetTuneMemoryResponse
     {
 
         [System.Text.Json.Serialization.JsonPropertyName("memory")]
-        public DjTuneMemoryDto2? Memory { get; set; } = default!;
+        public DjTuneMemoryDto? Memory { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9951,9 +10701,17 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing the application version information.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetVersionResponse
     {
+        /// <summary>
+        /// The semantic version of the TeensyROM application.
+        /// <br/>Format: Major.Minor.Patch[-prerelease]
+        /// <br/>Example: 1.0.0-alpha.1
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9970,9 +10728,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model listing every watch folder.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GetWatchFoldersResponse
     {
+        /// <summary>
+        /// The watch folders, in the order they were added.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("watchFolders")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10020,6 +10784,24 @@ namespace TeensyRom.Cli.Api.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum HttpsCertificateChangeReason
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Unreadable")]
+        Unreadable = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Expiring")]
+        Expiring = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"HostNameChanged")]
+        HostNameChanged = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"NewAddress")]
+        NewAddress = 3,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HttpValidationProblemDetails
     {
 
@@ -10052,13 +10834,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of an index all operation: one entry for each available storage on each available device.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexAllResponse
     {
+        /// <summary>
+        /// Each storage's result, in device order, SD before USB.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("storages")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<IndexStorageResult> Storages { get; set; } = new System.Collections.ObjectModel.Collection<IndexStorageResult>();
+
+        /// <summary>
+        /// The absolute path of the engine log file holding the runs' details.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10075,12 +10867,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Tracks when full indexing operations were completed for device storage.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexingStatusDto
     {
+        /// <summary>
+        /// UTC timestamp when SD storage was last fully indexed. Null indicates never indexed.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sdLastIndexed")]
         public System.DateTimeOffset? SdLastIndexed { get; set; } = default!;
+
+        /// <summary>
+        /// UTC timestamp when USB storage was last fully indexed. Null indicates never indexed.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("usbLastIndexed")]
         public System.DateTimeOffset? UsbLastIndexed { get; set; } = default!;
@@ -10096,6 +10898,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// How one storage's index run ended.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum IndexOutcome
     {
@@ -10123,6 +10928,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of an index operation. Answered with 200 when an index was saved and with 502 when the run stopped or failed.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexResponse
     {
@@ -10130,12 +10938,24 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("outcome")]
         public IndexOutcome Outcome { get; set; } = default!;
 
+        /// <summary>
+        /// A plain reason the run did not index; null when it did.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("cause")]
         public string? Cause { get; set; } = default!;
+
+        /// <summary>
+        /// The items the run skipped.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("skipped")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<IndexSkippedItem> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<IndexSkippedItem>();
+
+        /// <summary>
+        /// The absolute path of the engine log file holding the run's details.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("logFilePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10152,13 +10972,24 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Wire shape of the `IndexStarted` message sent by `IndexHub`, and of one entry of the active-runs list:
+    /// <br/>a whole-storage or Index All run that is in flight.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexRunDto
     {
+        /// <summary>
+        /// The engine's id for the run.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("runId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string RunId { get; set; } = default!;
+
+        /// <summary>
+        /// The id the client that asked for the run gave it; null when it gave none.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("clientRunId")]
         public string? ClientRunId { get; set; } = default!;
@@ -10166,9 +10997,17 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("scope")]
         public IndexRunScope Scope { get; set; } = default!;
 
+        /// <summary>
+        /// When the engine started the run.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("startedUtc")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset StartedUtc { get; set; } = default!;
+
+        /// <summary>
+        /// The devices the run is reading.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("targets")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10185,6 +11024,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// What an announced index run covers: one device storage, or every storage of every device that was free.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum IndexRunScope
     {
@@ -10197,17 +11039,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A device an announced index run is reading, with the storages it will read.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexRunTargetDto
     {
+        /// <summary>
+        /// The unique ID of the TeensyROM device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceId { get; set; } = default!;
 
+        /// <summary>
+        /// The device's name.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceName { get; set; } = default!;
+
+        /// <summary>
+        /// The storages the run reads on this device, SD before USB.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("storageTypes")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10224,6 +11080,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// What an index run could not read: a whole folder, one file, or a listing line with no recoverable shape.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum IndexSkipKind
     {
@@ -10239,9 +11098,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// An item an index run skipped because the TeensyROM could not read it.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexSkippedItem
     {
+        /// <summary>
+        /// The item's path as the device listed it.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10249,6 +11114,10 @@ namespace TeensyRom.Cli.Api.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         public IndexSkipKind Kind { get; set; } = default!;
+
+        /// <summary>
+        /// Why the item was skipped, in plain words.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("reason")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10265,13 +11134,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// How one storage's index run ended.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexStorageResult
     {
+        /// <summary>
+        /// The unique ID of the TeensyROM device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceId { get; set; } = default!;
+
+        /// <summary>
+        /// The device's name.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10283,8 +11162,16 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("outcome")]
         public IndexOutcome Outcome { get; set; } = default!;
 
+        /// <summary>
+        /// A plain reason the run did not index; null when it did.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("cause")]
         public string? Cause { get; set; } = default!;
+
+        /// <summary>
+        /// The items the run skipped.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("skipped")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10301,20 +11188,38 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A MIDI controller the app has seen before.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class KnownMidiControllerDto
     {
+        /// <summary>
+        /// Stable identifier for the controller, referenced by mappings. 1-64 letters, digits, hyphens or underscores.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// Display name of the controller, 1-128 characters.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// The browser's MIDI port id the last time the controller was connected, up to 256 characters. Null when unknown.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("lastPortId")]
         public string? LastPortId { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the app is listening to this controller.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("listening")]
         public bool Listening { get; set; } = default!;
@@ -10330,13 +11235,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of launching the ASID player.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LaunchAsidPlayerResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the device moved onto its USB serial port for this launch; it stays there until the next reconnect.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("movedToSerial")]
         public bool MovedToSerial { get; set; } = default!;
@@ -10352,9 +11267,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a launch file operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LaunchFileResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10363,6 +11284,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("launchedFile")]
         [System.ComponentModel.DataAnnotations.Required]
         public FileItemDto LaunchedFile { get; set; } = new FileItemDto();
+
+        /// <summary>
+        /// Indicates whether the file is compatible with the TeensyROM hardware.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("isCompatible")]
         public bool IsCompatible { get; set; } = default!;
@@ -10378,6 +11303,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a launch random file operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LaunchRandomResponse
     {
@@ -10386,9 +11314,17 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public FileItemDto LaunchedFile { get; set; } = new FileItemDto();
 
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
+
+        /// <summary>
+        /// Indicates whether the file is compatible with the TeensyROM hardware.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("isCompatible")]
         public bool IsCompatible { get; set; } = default!;
@@ -10404,13 +11340,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a lift ban operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LiftBanResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
+
+        /// <summary>
+        /// The file name or folder entry the request resolved to.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("entry")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10418,6 +11364,10 @@ namespace TeensyRom.Cli.Api.Generated
 
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         public BanKind Kind { get; set; } = default!;
+
+        /// <summary>
+        /// True when at least one entry was removed. False when nothing matched and nothing was saved.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("lifted")]
         public bool Lifted { get; set; } = default!;
@@ -10433,9 +11383,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response containing a list of available audio input devices.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ListDevicesResponse
     {
+        /// <summary>
+        /// List of audio input devices available on the host system.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("devices")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10452,9 +11408,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model listing the stored DJ sets.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ListDjSetsResponse
     {
+        /// <summary>
+        /// A summary of each readable set, ordered by name. Sets whose file is corrupt are left out.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("sets")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10471,9 +11433,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing every transfer job the engine currently knows about.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ListJobsResponse
     {
+        /// <summary>
+        /// Every job snapshot, newest start first. Empty when there are no jobs - not a 404.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("jobs")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10490,9 +11458,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model listing every theme.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ListThemesResponse
     {
+        /// <summary>
+        /// Shipped themes by sort order, then custom themes by name.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("themes")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -10524,9 +11498,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Binds a MIDI source to a control on a deck.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MidiControlMappingDto
     {
+        /// <summary>
+        /// Unique identifier for the mapping. 1-64 letters, digits, hyphens or underscores.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10536,9 +11516,17 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public MidiSourceDto Source { get; set; } = new MidiSourceDto();
 
+        /// <summary>
+        /// Who owns the control: "A" or "B" for a deck, or "set" for the set. "mixer" is accepted as an owner but owns no controls today.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("owner")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Owner { get; set; } = default!;
+
+        /// <summary>
+        /// The control to drive: one of the deck control names in the app's deck control list, for owner "A" or "B"; one of the set control names (set-select, set-load-a, set-load-b), for owner "set".
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("control")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10559,16 +11547,33 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// How a mapped message drives its control.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MidiMappingStyleDto
     {
+        /// <summary>
+        /// Style kind: press, release, latch, on, off, hold, absolute, relative-offset, relative-signed, step,
+        /// <br/>latch-release, on-release, off-release, step-release or hand.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Kind { get; set; } = default!;
 
+        /// <summary>
+        /// Step size. Required for relative-offset and relative-signed (greater than 0, up to 1) and for step and
+        /// <br/>step-release (-1 to 1, not 0). Optional for hold (greater than 0, up to 1; null holds the voice). For hand, the
+        /// <br/>reach in seconds (0.02 to 2). Must be null for every other kind.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("amount")]
         public double? Amount { get; set; } = default!;
+
+        /// <summary>
+        /// The hand's grip in seconds from a standstill to normal speed (0.05 to 3). Required for hand; must be null for every other kind.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("grip")]
         public double? Grip { get; set; } = default!;
@@ -10584,20 +11589,38 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The MIDI message a mapping listens for.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MidiSourceDto
     {
+        /// <summary>
+        /// Id of the controller that sends the message. Must name a controller in the same set.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("controllerId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string ControllerId { get; set; } = default!;
 
+        /// <summary>
+        /// MIDI channel, 1-16.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("channel")]
         public int Channel { get; set; } = default!;
+
+        /// <summary>
+        /// Message kind: "note", "cc" or "pitch-bend".
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Kind { get; set; } = default!;
+
+        /// <summary>
+        /// Note or controller number, 0-127. Must be 0 for a pitch bend, which has none.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("number")]
         public int Number { get; set; } = default!;
@@ -10614,62 +11637,11 @@ namespace TeensyRom.Cli.Api.Generated
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public enum NullableOfHttpsCertificateChangeReason
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Unreadable")]
-        Unreadable = 0,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Expiring")]
-        Expiring = 1,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"HostNameChanged")]
-        HostNameChanged = 2,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"NewAddress")]
-        NewAddress = 3,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class NullableOfJsonElement
-    {
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public enum NullableOfTeensyFilterType
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"All")]
-        All = 0,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Games")]
-        Games = 1,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Music")]
-        Music = 2,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Hex")]
-        Hex = 3,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Images")]
-        Images = 4,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PingDeviceResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10686,18 +11658,36 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Playback behavior and player-related preferences.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PlayerSettingsDto
     {
+        /// <summary>
+        /// Enable repeat mode when application starts.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("repeatModeOnStartup")]
         public bool RepeatModeOnStartup { get; set; } = default!;
 
+        /// <summary>
+        /// Enable play timer display.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("playTimerEnabled")]
         public bool PlayTimerEnabled { get; set; } = default!;
 
+        /// <summary>
+        /// Mute audio during fast forward operations.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("muteFastForward")]
         public bool MuteFastForward { get; set; } = default!;
+
+        /// <summary>
+        /// Mute audio during random seek operations.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("muteRandomSeek")]
         public bool MuteRandomSeek { get; set; } = default!;
@@ -10705,8 +11695,16 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("startupFilter")]
         public TeensyFilterType StartupFilter { get; set; } = default!;
 
+        /// <summary>
+        /// Automatically launch a file on startup.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("startupLaunchEnabled")]
         public bool StartupLaunchEnabled { get; set; } = default!;
+
+        /// <summary>
+        /// Launch a random file on startup (requires StartupLaunchEnabled).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("startupLaunchRandom")]
         public bool StartupLaunchRandom { get; set; } = default!;
@@ -10752,6 +11750,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a reconnect device operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReconnectDeviceResponse
     {
@@ -10760,6 +11761,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public CartDto Device { get; set; } = new CartDto();
 
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
@@ -10775,9 +11780,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a remove favorite operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RemoveFavoriteResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10794,15 +11805,21 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a device removed from a watch folder.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RemoveWatchFolderDeviceResponse
     {
+        /// <summary>
+        /// True when that was the folder's last destination and the folder was removed with it.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("folderRemoved")]
         public bool FolderRemoved { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("watchFolder")]
-        public WatchFolderDto2? WatchFolder { get; set; } = default!;
+        public WatchFolderDto? WatchFolder { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -10815,9 +11832,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a removed watch folder.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RemoveWatchFolderResponse
     {
+        /// <summary>
+        /// A confirmation message.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10834,9 +11857,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a rename-device request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RenameDeviceBody
     {
+        /// <summary>
+        /// The new device name: 1 to 24 characters after trimming, with no control characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10853,6 +11882,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a rename device operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RenameDeviceResponse
     {
@@ -10861,6 +11893,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public CartDto Device { get; set; } = new CartDto();
 
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Message { get; set; } = default!;
@@ -10876,9 +11912,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a reset device operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ResetDeviceResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10895,9 +11937,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving the DJ library state.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveDjLibraryStateResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10914,9 +11962,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving a DJ set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveDjSetResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10933,9 +11987,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a save favorite operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveFavoriteResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10944,6 +12004,10 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("favoriteFile")]
         [System.ComponentModel.DataAnnotations.Required]
         public FileItemDto FavoriteFile { get; set; } = new FileItemDto();
+
+        /// <summary>
+        /// The directory path where the favorite file was saved.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("favoritePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -10960,21 +12024,40 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Request model for saving the whole MIDI settings set. The stored set is replaced as a whole.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveMidiSettingsRequest
     {
+        /// <summary>
+        /// MIDI controllers the app has seen before. At most 64, with unique ids.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("controllers")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<KnownMidiControllerDto> Controllers { get; set; } = new System.Collections.ObjectModel.Collection<KnownMidiControllerDto>();
 
+        /// <summary>
+        /// Mappings from MIDI messages to deck and mixer controls. At most 1024, with unique ids and unique sources.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("mappings")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<MidiControlMappingDto> Mappings { get; set; } = new System.Collections.ObjectModel.Collection<MidiControlMappingDto>();
 
+        /// <summary>
+        /// Which TeensyROM cartridge each deck slot is bound to. At most one binding per slot, and the slots must name different devices.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("deckBindings")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DeckDeviceBindingDto> DeckBindings { get; set; } = new System.Collections.ObjectModel.Collection<DeckDeviceBindingDto>();
+
+        /// <summary>
+        /// Each deck's own settings: slip and the live loop size in beats. Optional; at most one entry per slot.
+        /// <br/>Absent or null saves an empty list.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deckSettings")]
         public System.Collections.Generic.ICollection<DeckSettingsDto>? DeckSettings { get; set; } = default!;
@@ -10993,9 +12076,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving the MIDI settings set.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveMidiSettingsResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11012,9 +12101,16 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Request model for saving all TeensyROM user settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveSettingsRequest
     {
+        /// <summary>
+        /// Per-device settings, applied by device ID to devices that already have an entry.
+        /// <br/>Devices omitted here keep their saved settings, and IDs without an existing entry are ignored.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("knownDevices")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -11047,9 +12143,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveSettingsResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11066,9 +12168,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a create or update theme request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveThemeBody
     {
+        /// <summary>
+        /// The theme name: 1 to 24 characters after trimming, with no control characters. Names are unique among themes.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11089,6 +12197,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model carrying the saved theme. Shared by create and update.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveThemeResponse
     {
@@ -11108,9 +12219,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving tune grids.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveTuneGridsResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11127,9 +12244,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of saving tune memory.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveTuneMemoryResponse
     {
+        /// <summary>
+        /// A message indicating the result of the save operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11146,6 +12269,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of sealing a transfer job.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SealJobResponse
     {
@@ -11165,32 +12291,66 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model containing the search results.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SearchResponse
     {
+        /// <summary>
+        /// The list of files that match the search criteria.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("files")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<FileItemDto> Files { get; set; } = new System.Collections.ObjectModel.Collection<FileItemDto>();
 
+        /// <summary>
+        /// The search text that was used.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("searchText")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string SearchText { get; set; } = default!;
 
+        /// <summary>
+        /// The total number of files found (before pagination).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("totalCount")]
         public int TotalCount { get; set; } = default!;
+
+        /// <summary>
+        /// The number of results returned in this page.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("count")]
         public int Count { get; set; } = default!;
 
+        /// <summary>
+        /// The number of results that were skipped for pagination.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("skip")]
         public int Skip { get; set; } = default!;
+
+        /// <summary>
+        /// The maximum number of results that were requested.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("take")]
         public int Take { get; set; } = default!;
 
+        /// <summary>
+        /// Indicates whether there are more results available.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("hasMore")]
         public bool HasMore { get; set; } = default!;
+
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11207,6 +12367,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Search behavior, filtering, and content exclusion preferences.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SearchSettingsDto
     {
@@ -11215,13 +12378,25 @@ namespace TeensyRom.Cli.Api.Generated
         [System.ComponentModel.DataAnnotations.Required]
         public SearchWeightsDto SearchWeights { get; set; } = new SearchWeightsDto();
 
+        /// <summary>
+        /// Common words to ignore during search indexing.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("searchStopWords")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<string> SearchStopWords { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
+        /// <summary>
+        /// Directory names to exclude from search indexing.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("bannedDirectories")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<string> BannedDirectories { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        /// <summary>
+        /// File names to exclude from search indexing.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("bannedFiles")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -11238,21 +12413,43 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Weights for different search fields to control relevance scoring.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SearchWeightsDto
     {
+        /// <summary>
+        /// Weight for title field (default: 1.0).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("title")]
         public double Title { get; set; } = default!;
 
+        /// <summary>
+        /// Weight for file name field (default: 0.1).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("fileName")]
         public double FileName { get; set; } = default!;
+
+        /// <summary>
+        /// Weight for file path field (default: 0.1).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("filePath")]
         public double FilePath { get; set; } = default!;
 
+        /// <summary>
+        /// Weight for creator field (default: 0.1).
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("creator")]
         public double Creator { get; set; } = default!;
+
+        /// <summary>
+        /// Weight for description field (default: 1.0).
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public double Description { get; set; } = default!;
@@ -11268,12 +12465,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The sender path's lookahead and whether the decks send through the timing helper.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SendSettingsDto
     {
+        /// <summary>
+        /// Whole milliseconds each frame is stamped past its due time on the sender path: from the floor to 40.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("lookaheadMs")]
         public int LookaheadMs { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the decks send through the timing helper.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("senderEnabled")]
         public bool SenderEnabled { get; set; } = default!;
@@ -11289,15 +12496,29 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a set-file-transfer-settings request. A missing or null value leaves that setting unchanged.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetFileTransferSettingsBody
     {
+        /// <summary>
+        /// Launch a file after an upload finishes.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("autoLaunchOnCopyEnabled")]
         public bool? AutoLaunchOnCopyEnabled { get; set; } = default!;
 
+        /// <summary>
+        /// Send every file in a folder upload, not only known types.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInFolders")]
         public bool? AllFileTypesInFolders { get; set; } = default!;
+
+        /// <summary>
+        /// Send everything inside archives, not only known types.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool? AllFileTypesInArchives { get; set; } = default!;
@@ -11313,6 +12534,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for changed file transfer settings.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetFileTransferSettingsResponse
     {
@@ -11332,12 +12556,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a set-device request. A null or absent value is left as it is; at least one must be present.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderDeviceBody
     {
+        /// <summary>
+        /// The directory on the device storage that receives the files.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("devicePath")]
         public string? DevicePath { get; set; } = default!;
+
+        /// <summary>
+        /// Launch one file after each completed transfer, even when the auto-launch setting is off.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("launch")]
         public bool? Launch { get; set; } = default!;
@@ -11353,6 +12587,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a changed watch folder destination.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderDeviceResponse
     {
@@ -11372,9 +12609,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a set-enabled request.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderEnabledBody
     {
+        /// <summary>
+        /// True to watch the folder, false to turn it off.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("enabled")]
         public bool Enabled { get; set; } = default!;
@@ -11390,6 +12633,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a watch folder turned on or off.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderEnabledResponse
     {
@@ -11409,12 +12655,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The JSON body of a set-file-types request. A missing or null value leaves that switch as it is.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderFileTypesBody
     {
+        /// <summary>
+        /// Send every file that lands in the folder, not only known types.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypes")]
         public bool? AllFileTypes { get; set; } = default!;
+
+        /// <summary>
+        /// Send everything inside archives that land in the folder, not only known types.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool? AllFileTypesInArchives { get; set; } = default!;
@@ -11430,6 +12686,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for a watch folder whose file-type switches were changed.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SetWatchFolderFileTypesResponse
     {
@@ -11449,9 +12708,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response returned when a stop request has been accepted.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class StopEngineResponse
     {
+        /// <summary>
+        /// A human-readable confirmation that the engine is shutting down.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11468,17 +12733,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a cached directory in TeensyROM storage, including its files and subdirectories.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class StorageCacheDto
     {
+        /// <summary>
+        /// The list of subdirectories in the cached directory.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("directories")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<DirectoryItemDto> Directories { get; set; } = new System.Collections.ObjectModel.Collection<DirectoryItemDto>();
 
+        /// <summary>
+        /// The list of files in the cached directory.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("files")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.ICollection<FileItemDto> Files { get; set; } = new System.Collections.ObjectModel.Collection<FileItemDto>();
+
+        /// <summary>
+        /// The full path to the cached directory.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11492,6 +12771,21 @@ namespace TeensyRom.Cli.Api.Generated
             get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
             set { _additionalProperties = value; }
         }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum StorageScope
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Storage")]
+        Storage = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"DirDeep")]
+        DirDeep = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"DirShallow")]
+        DirShallow = 2,
 
     }
 
@@ -11528,13 +12822,23 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A theme: a named set of parts, one per surface. Shipped themes are read-only.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ThemeDto
     {
+        /// <summary>
+        /// The theme id: lowercase letters, digits and single hyphens.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
+
+        /// <summary>
+        /// Display name, 1-24 characters after trimming, with no control characters.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11570,6 +12874,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The parts of a theme. The web and CLI parts are added here as their surfaces define them.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ThemePartsDto
     {
@@ -11589,9 +12896,15 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model for the result of a toggle music operation.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ToggleMusicResponse
     {
+        /// <summary>
+        /// A message indicating the result of the operation.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("message")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11644,113 +12957,13 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// The single wire shape for a transfer job snapshot. Sent by `TransferHub` over SignalR and
+    /// <br/>returned by the transfer query endpoints over HTTP, so both transports observe the same JSON —
+    /// <br/>the domain TransferJobSnapshot never crosses a wire.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TransferJobDto
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("jobId")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string JobId { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string DeviceId { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("storageType")]
-        public TeensyStorageType StorageType { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("destinationDirectory")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string DestinationDirectory { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("state")]
-        public TransferJobState State { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("filesReceived")]
-        public int FilesReceived { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("filesSent")]
-        public int FilesSent { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("filesFailed")]
-        public int FilesFailed { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("bytesSent")]
-        public long BytesSent { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("totalFiles")]
-        public int? TotalFiles { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("currentFile")]
-        public string? CurrentFile { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("origin")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public TransferOriginDto Origin { get; set; } = new TransferOriginDto();
-
-        [System.Text.Json.Serialization.JsonPropertyName("startedUtc")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset StartedUtc { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("lastActivityUtc")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset LastActivityUtc { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("error")]
-        public string? Error { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("failures")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<TransferFileCompleted> Failures { get; set; } = new System.Collections.ObjectModel.Collection<TransferFileCompleted>();
-
-        [System.Text.Json.Serialization.JsonPropertyName("recentCompletions")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<TransferFileCompleted> RecentCompletions { get; set; } = new System.Collections.ObjectModel.Collection<TransferFileCompleted>();
-
-        [System.Text.Json.Serialization.JsonPropertyName("bytesPerSecond")]
-        public double BytesPerSecond { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("filesPerSecond")]
-        public double FilesPerSecond { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("expandingArchive")]
-        public string? ExpandingArchive { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("expansionBytesWritten")]
-        public long ExpansionBytesWritten { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("expansionBytesDeclared")]
-        public long ExpansionBytesDeclared { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("expandedFileCount")]
-        public int? ExpandedFileCount { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("launchState")]
-        public TransferLaunchState LaunchState { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("launchedPath")]
-        public string? LaunchedPath { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("launchError")]
-        public string? LaunchError { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<TransferSkipDto> Skipped { get; set; } = new System.Collections.ObjectModel.Collection<TransferSkipDto>();
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class TransferJobDto2
     {
 
         [System.Text.Json.Serialization.JsonPropertyName("jobId")]
@@ -11881,6 +13094,10 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Outcome of the launch a completed transfer triggers. TransferLaunchState.Pending is set together with the
+    /// <br/>job's Completed state and always resolves to one of the final values.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum TransferLaunchState
     {
@@ -11902,6 +13119,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Where a transfer job came from. Watch-folder fields are null for an upload.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TransferOriginDto
     {
@@ -11938,6 +13158,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// How many files a transfer skipped for one reason, and for an unsupported type, which types.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TransferSkipDto
     {
@@ -11963,6 +13186,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Why a file was skipped in a transfer. The declaration order is the order skips are reported in.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum TransferSkipReason
     {
@@ -11978,16 +13204,30 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Response model confirming a single uploaded file was staged and queued.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UploadFileResponse
     {
+        /// <summary>
+        /// The client-supplied relative path this file will land at on the device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("relativePath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string RelativePath { get; set; } = default!;
 
+        /// <summary>
+        /// The true size of the uploaded file, in bytes.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("sizeBytes")]
         public long SizeBytes { get; set; } = default!;
+
+        /// <summary>
+        /// Always true - the response is only sent once the file is staged and queued for the device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("queued")]
         public bool Queued { get; set; } = default!;
@@ -12003,12 +13243,22 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Video capture and display preferences.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VideoSettingsDto
     {
+        /// <summary>
+        /// Enable video capture component visibility in player view.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("enableVideo")]
         public bool EnableVideo { get; set; } = default!;
+
+        /// <summary>
+        /// Identifier of the video device to use for capture.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("videoDeviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -12040,21 +13290,39 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing an image associated with a viewable item in TeensyROM storage.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ViewableItemImageDto
     {
+        /// <summary>
+        /// The file name of the image.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("fileName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string FileName { get; set; } = default!;
 
+        /// <summary>
+        /// The full path to the image file.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Path { get; set; } = default!;
 
+        /// <summary>
+        /// The base asset path relative to the Assets directory (e.g., "/Assets/Game/Images/Screenshots/").
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("baseAssetPath")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string BaseAssetPath { get; set; } = default!;
+
+        /// <summary>
+        /// The source or origin of the image.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("source")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -12071,17 +13339,31 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Where a watch folder's files go: a directory on one storage of one device.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class WatchFolderDestinationDto
     {
+        /// <summary>
+        /// The destination's id.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// The chip id of the receiving device.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("deviceId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string DeviceId { get; set; } = default!;
+
+        /// <summary>
+        /// The device's name, or null when the engine does not know the device.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("deviceName")]
         public string? DeviceName { get; set; } = default!;
@@ -12089,9 +13371,17 @@ namespace TeensyRom.Cli.Api.Generated
         [System.Text.Json.Serialization.JsonPropertyName("storageType")]
         public TeensyStorageType StorageType { get; set; } = default!;
 
+        /// <summary>
+        /// The directory on the device storage that receives the files.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Path { get; set; } = default!;
+
+        /// <summary>
+        /// Whether a file is launched after each completed transfer.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("launch")]
         public bool Launch { get; set; } = default!;
@@ -12107,29 +13397,55 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// A watch folder: a folder on the engine's machine whose new files are sent to its destinations.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class WatchFolderDto
     {
+        /// <summary>
+        /// The watch folder's id.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// The absolute path of the folder on the engine's machine.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("path")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Path { get; set; } = default!;
 
+        /// <summary>
+        /// Whether the folder is turned on.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("enabled")]
         public bool Enabled { get; set; } = default!;
 
+        /// <summary>
+        /// Whether every file that lands in the folder is sent, not only known types.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypes")]
         public bool AllFileTypes { get; set; } = default!;
+
+        /// <summary>
+        /// Whether everything inside archives that land in the folder is sent, not only known types.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
         public bool AllFileTypesInArchives { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("state")]
         public WatchFolderState State { get; set; } = default!;
+
+        /// <summary>
+        /// The device storages the folder's files are sent to.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("destinations")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -12146,45 +13462,9 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class WatchFolderDto2
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Id { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("path")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Path { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("enabled")]
-        public bool Enabled { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("allFileTypes")]
-        public bool AllFileTypes { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("allFileTypesInArchives")]
-        public bool AllFileTypesInArchives { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("state")]
-        public WatchFolderState State { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("destinations")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public System.Collections.Generic.ICollection<WatchFolderDestinationDto> Destinations { get; set; } = new System.Collections.ObjectModel.Collection<WatchFolderDestinationDto>();
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
+    /// <summary>
+    /// What a watch folder is doing right now.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum WatchFolderState
     {
@@ -12200,21 +13480,39 @@ namespace TeensyRom.Cli.Api.Generated
 
     }
 
+    /// <summary>
+    /// Data transfer object representing a YouTube video associated with a file.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class YouTubeVideoDto
     {
+        /// <summary>
+        /// The YouTube video ID.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("videoId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string VideoId { get; set; } = default!;
 
+        /// <summary>
+        /// The full URL to the YouTube video.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("url")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Url { get; set; } = default!;
 
+        /// <summary>
+        /// The YouTube channel name.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("channel")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Channel { get; set; } = default!;
+
+        /// <summary>
+        /// The subtune number associated with this video.
+        /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("subtune")]
         public int Subtune { get; set; } = default!;
@@ -12227,21 +13525,6 @@ namespace TeensyRom.Cli.Api.Generated
             get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
             set { _additionalProperties = value; }
         }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.4.0.0 (NJsonSchema v11.3.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public enum Scope
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Storage")]
-        Storage = 0,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"DirDeep")]
-        DirDeep = 1,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"DirShallow")]
-        DirShallow = 2,
 
     }
 

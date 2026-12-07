@@ -22,13 +22,13 @@ import {
 } from './IndexSkipKind';
 
 /**
- * 
+ * An item an index run skipped because the TeensyROM could not read it.
  * @export
  * @interface IndexSkippedItem
  */
 export interface IndexSkippedItem {
     /**
-     * 
+     * The item's path as the device listed it.
      * @type {string}
      * @memberof IndexSkippedItem
      */
@@ -40,7 +40,7 @@ export interface IndexSkippedItem {
      */
     kind: IndexSkipKind;
     /**
-     * 
+     * Why the item was skipped, in plain words.
      * @type {string}
      * @memberof IndexSkippedItem
      */

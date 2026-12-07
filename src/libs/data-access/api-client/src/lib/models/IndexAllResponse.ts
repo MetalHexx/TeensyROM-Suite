@@ -22,19 +22,19 @@ import {
 } from './IndexStorageResult';
 
 /**
- * 
+ * Response model for the result of an index all operation: one entry for each available storage on each available device.
  * @export
  * @interface IndexAllResponse
  */
 export interface IndexAllResponse {
     /**
-     * 
+     * Each storage's result, in device order, SD before USB.
      * @type {Array<IndexStorageResult>}
      * @memberof IndexAllResponse
      */
     storages: Array<IndexStorageResult>;
     /**
-     * 
+     * The absolute path of the engine log file holding the runs' details.
      * @type {string}
      * @memberof IndexAllResponse
      */

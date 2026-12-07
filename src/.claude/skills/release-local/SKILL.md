@@ -21,7 +21,7 @@ This skill creates a **local test release** of TeensyROM Suite without version b
 
 ## Prerequisites
 
-- .NET 10 SDK installed (it signs the Mac programs from Windows or Linux; the packages bundle the .NET 9 runtime, so no separate runtime is needed)
+- .NET 11 SDK installed (it signs the Mac programs from Windows or Linux; the packages bundle the .NET 11 runtime, so no separate runtime is needed)
 - Node.js 20.x + pnpm installed
 - bash and Python 3 for `.github/scripts/package.sh` (Git Bash, WSL, macOS or Linux)
 - All changes committed (recommended, not required)

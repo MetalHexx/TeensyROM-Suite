@@ -22,7 +22,7 @@ import {
 } from './IndexRunDto';
 
 /**
- * 
+ * The index runs in flight, in start order.
  * @export
  * @interface ActiveIndexRunsResponse
  */

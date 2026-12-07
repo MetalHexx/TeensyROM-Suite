@@ -14,7 +14,7 @@
 
 
 /**
- * 
+ * What an announced index run covers: one device storage, or every storage of every device that was free.
  * @export
  */
 export const IndexRunScope = {

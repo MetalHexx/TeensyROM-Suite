@@ -7,7 +7,10 @@ using TeensyRom.Cli.Services;
 using TeensyRom.Cli.Settings;
 using TeensyRom.Cli.Storage.Entities;
 using static TeensyRom.Cli.Tests.ApiTestSupport;
+using ApiFilterType = TeensyRom.Cli.Api.Generated.TeensyFilterType;
+using ApiScope = TeensyRom.Cli.Api.Generated.StorageScope;
 using ApiStorageType = TeensyRom.Cli.Api.Generated.TeensyStorageType;
+using StorageScope = TeensyRom.Cli.Storage.Entities.StorageScope;
 using TeensyFilterType = TeensyRom.Cli.Settings.TeensyFilterType;
 using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
@@ -198,7 +201,7 @@ public class LaunchServiceTests
     public async Task LaunchRandom_AsksTheApiToPickWithinTheScope_AndTakesTheFileItLaunched()
     {
         var api = Substitute.For<ITeensyRomApiClient>();
-        api.LaunchRandomAsync(DeviceId, ApiStorageType.USB, NullableOfTeensyFilterType.Music, Scope.DirShallow, "/demos", Arg.Any<CancellationToken>())
+        api.LaunchRandomAsync(DeviceId, ApiStorageType.USB, ApiFilterType.Music, ApiScope.DirShallow, "/demos", Arg.Any<CancellationToken>())
             .Returns(new LaunchRandomResponse
             {
                 IsCompatible = true,

@@ -1,6 +1,5 @@
 import type {
   DjLoopBoundaryDto,
-  DjLoopBoundaryDto2,
   DjLoopMarkerDto,
   DjMemoryLinkDto,
   DjRowTuneDto,
@@ -179,7 +178,7 @@ function toLoopMarkerDto(marker: LoopMarker): DjLoopMarkerDto {
   };
 }
 
-function toLoopBoundary(dto: DjLoopBoundaryDto | DjLoopBoundaryDto2): LoopBoundary {
+function toLoopBoundary(dto: DjLoopBoundaryDto): LoopBoundary {
   return { frame: dto.frame, offsetFrames: dto.offsetFrames };
 }
 

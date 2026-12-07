@@ -11,7 +11,7 @@ import {
   StorageCacheDto,
   FileItemDto,
   FileItemType as ApiFileItemType,
-  NullableOfTeensyFilterType,
+  TeensyFilterType,
   ResponseError,
   FetchError,
 } from '@teensyrom-nx/data-access/api-client';
@@ -351,7 +351,7 @@ describe('StorageService', () => {
         searchText,
         skip: 0,
         take: 1000,
-        filterType: NullableOfTeensyFilterType.Games,
+        filterType: TeensyFilterType.Games,
       });
       expect(result).toHaveLength(2);
       expect(result[0].name).toBe('test-game-1.prg');
@@ -446,7 +446,7 @@ describe('StorageService', () => {
         searchText,
         skip: 0,
         take: 1000,
-        filterType: NullableOfTeensyFilterType.All,
+        filterType: TeensyFilterType.All,
       });
     });
 
@@ -469,7 +469,7 @@ describe('StorageService', () => {
         expect.objectContaining({
           skip: 0,
           take: 1000,
-          filterType: NullableOfTeensyFilterType.Games,
+          filterType: TeensyFilterType.Games,
         })
       );
     });
@@ -493,7 +493,7 @@ describe('StorageService', () => {
         expect.objectContaining({
           skip: 0,
           take: 1000,
-          filterType: NullableOfTeensyFilterType.Music,
+          filterType: TeensyFilterType.Music,
         })
       );
     });
@@ -517,7 +517,7 @@ describe('StorageService', () => {
         expect.objectContaining({
           skip: 0,
           take: 1000,
-          filterType: NullableOfTeensyFilterType.Images,
+          filterType: TeensyFilterType.Images,
         })
       );
     });
@@ -541,7 +541,7 @@ describe('StorageService', () => {
         expect.objectContaining({
           skip: 0,
           take: 1000,
-          filterType: NullableOfTeensyFilterType.Hex,
+          filterType: TeensyFilterType.Hex,
         })
       );
     });

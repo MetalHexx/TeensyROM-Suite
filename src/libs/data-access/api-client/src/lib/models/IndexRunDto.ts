@@ -29,19 +29,20 @@ import {
 } from './IndexRunScope';
 
 /**
- * 
+ * Wire shape of the `IndexStarted` message sent by `IndexHub`, and of one entry of the active-runs list:
+ * a whole-storage or Index All run that is in flight.
  * @export
  * @interface IndexRunDto
  */
 export interface IndexRunDto {
     /**
-     * 
+     * The engine's id for the run.
      * @type {string}
      * @memberof IndexRunDto
      */
     runId: string;
     /**
-     * 
+     * The id the client that asked for the run gave it; null when it gave none.
      * @type {string}
      * @memberof IndexRunDto
      */
@@ -53,13 +54,13 @@ export interface IndexRunDto {
      */
     scope: IndexRunScope;
     /**
-     * 
+     * When the engine started the run.
      * @type {Date}
      * @memberof IndexRunDto
      */
     startedUtc: Date;
     /**
-     * 
+     * The devices the run is reading.
      * @type {Array<IndexRunTargetDto>}
      * @memberof IndexRunDto
      */

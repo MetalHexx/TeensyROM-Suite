@@ -67,7 +67,7 @@ This guide documents the complete distribution process for TeensyROM Suite, a se
 
 The published application:
 
-1. **Bundles .NET 9 runtime** - No .NET SDK required on target machine
+1. **Bundles .NET 11 runtime** - No .NET SDK required on target machine
 2. **Serves Angular SPA** - All frontend files embedded in wwwroot
 3. **Provides API endpoints** - RadEndpoints at `/api/*` paths
 4. **Enables SignalR hubs** - Real-time communication at `/api/logHub`, `/api/audioHub`, `/api/transferHub`, `/api/indexHub`
@@ -137,8 +137,7 @@ cli/
 ### Development Mode
 
 **Requirements**:
-- .NET 10 SDK
-- ASP.NET Core 9 runtime (the app runs on .NET 9)
+- .NET 11 SDK (includes the ASP.NET Core 11 runtime the app runs on)
 - Node.js 20.x + pnpm
 - Two separate processes
 
@@ -160,14 +159,14 @@ pnpm start
 ### Production Build
 
 **Requirements**:
-- .NET 10 SDK (build machine only)
+- .NET 11 SDK (build machine only)
 - Node.js 20.x + pnpm (build machine only)
 - **End users need nothing** (self-contained executable)
 
 **Single executable**:
 - Serves both API and frontend from port 10213
 - No external dependencies
-- Self-contained: each package bundles the .NET 9 runtime
+- Self-contained: each package bundles the .NET 11 runtime
 
 ---
 
@@ -552,7 +551,7 @@ Approximate sizes of the single-file `trom` (self-contained, uncompressed):
 | Linux x64 | 97 MB |
 | macOS ARM64 | 83 MB |
 
-The engine and the archives have not been re-measured since the layout change, so no figures are given for them; measure a package from `package.sh assemble` or a release when you need them. Most of the engine is the bundled .NET 9 runtime, plus the Angular build, application assemblies and embedded assets (SID database, images).
+The engine and the archives have not been re-measured since the layout change, so no figures are given for them; measure a package from `package.sh assemble` or a release when you need them. Most of the engine is the bundled .NET 11 runtime, plus the Angular build, application assemblies and embedded assets (SID database, images).
 
 **Compression**:
 - The engine's single file is compressed (`EnableCompressionInSingleFile`) on every RID except `osx-*`, where the engine is not published as a single file; the CLI's single file is not compressed
@@ -600,7 +599,7 @@ https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v1.2.0/TeensyROM-
 
 ### Code Signing
 
-**Current state**: No developer identity is used anywhere. On macOS, `trom` and `TeensyRom.Api` carry an ad-hoc signature, which the .NET 10 SDK writes on any build OS; Apple Silicon refuses to run a program without one. `package.sh assemble` runs `.github/scripts/mac_signatures.py` and fails a Mac package whose programs, or (in `osx-arm64`) whose libraries, are unsigned or do not match their signature. Windows executables are not signed.
+**Current state**: No developer identity is used anywhere. On macOS, `trom` and `TeensyRom.Api` carry an ad-hoc signature, which the .NET SDK (10 or later) writes on any build OS; Apple Silicon refuses to run a program without one. `package.sh assemble` runs `.github/scripts/mac_signatures.py` and fails a Mac package whose programs, or (in `osx-arm64`) whose libraries, are unsigned or do not match their signature. Windows executables are not signed.
 
 **Impact**:
 - **Windows**: SmartScreen warning on first launch ("Windows protected your PC")
