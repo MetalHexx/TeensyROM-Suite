@@ -39,7 +39,7 @@
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.0" />
     <PackageReference Include="PortAudioSharp2" Version="1.*" />
     <PackageReference Include="RadEndpoints" Version="1.0.0-alpha.22" />
-    <PackageReference Include="Scalar.AspNetCore" Version="3.3.0" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
     <PackageReference Include="SharpCompress" Version="0.48.0" />
   </ItemGroup>
 
