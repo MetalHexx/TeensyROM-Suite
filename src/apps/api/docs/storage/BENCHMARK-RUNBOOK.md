@@ -12,7 +12,7 @@ The harness is **not part of continuous integration** and must not gate a build.
 
 ## Prerequisites
 
-- A working `dotnet` environment with .NET 9.0 or later
+- The .NET 11 SDK (the root `global.json` pins it)
 - The local fixtures directory and data files (see below for paths and provenance)
 - For the real-data scenario: the original index file and its extracted fixture (both local; not in the repo)
 
