@@ -297,28 +297,34 @@ export class DeckHost implements OnDestroy {
 
   /**
    * Seeks like `seek`, and resolves once the playhead the screen shows has moved to the target.
-   * That is once the package has reported the seek landed and its picture no longer shows a target
-   * waiting for its image (a playing deck declares a frame it holds no image for, and plays on
-   * until the image is built), and then, for a deck that is moving, once its next update has come,
-   * since the update that tells where the playhead is can follow those reports. Resolves at once
-   * when the seek is refused, and after `SEEK_LAND_TIMEOUT_MS` whatever happens, because a seek the
-   * package turns down reports nothing and a caller holding the screen on it must never stick.
+   * That is once the package has reported the seek landed and, for a deck that is moving, its
+   * picture no longer shows a target waiting for its image (a playing deck declares a frame it
+   * holds no image for, and plays on until the image is built) and its next update has come, since
+   * the update that tells where the playhead is can follow those reports. A deck that is not
+   * moving has nothing more to wait for: a paused deck lands a seek at once, and one paused or
+   * stopped while the target waited never builds it. Resolves at once when the seek is refused,
+   * and after `SEEK_LAND_TIMEOUT_MS` whatever happens, because a seek the package turns down
+   * reports nothing and a caller holding the screen on it must never stick.
    */
   seekAndLand(slot: Slot, percent: number, eventTimeMs?: number): Promise<void> {
     const frame = this.seekFrame(slot, percent);
     if (frame === null) {
       return Promise.resolve();
     }
-    return new Promise<void>((resolve) => {
+    return new Promise<void>((resolve, reject) => {
       let landed = false;
       let settled = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopListening: () => void = () => undefined;
-      const finish = (): void => {
+      const finish = (failure?: { readonly error: unknown }): void => {
         settled = true;
         clearTimeout(timer);
         stopListening();
-        resolve();
+        if (failure === undefined) {
+          resolve();
+        } else {
+          reject(failure.error);
+        }
       };
       // Listening starts before the press, so no report of the seek can come ahead of it.
       stopListening = this.onReport((report) => {
@@ -332,21 +338,33 @@ export class DeckHost implements OnDestroy {
         ) {
           landed = true;
         }
-        // The picture shows a target still waiting for its image until the deck lands on it, and
-        // that picture can come before or after the `landed` report: a deck with no cartridge
-        // reports the landing at once, ahead of the picture that shows the wait.
-        if (!landed || (this.pictures[slot]?.waiting ?? null) !== null) {
+        if (!landed) {
           return;
         }
         const { status, varispeed } = this.store.decks()[slot];
-        if (report.kind === 'update' || (status !== 'playing' && !varispeed)) {
+        if (status !== 'playing' && !varispeed) {
+          finish();
+          return;
+        }
+        // The picture shows a target still waiting for its image until the deck lands on it. It
+        // can come either side of the `landed` report (the package's sink holds no frames, so the
+        // report goes out at once, ahead of the picture that shows the wait), so it is read as it
+        // stands at each report.
+        if (report.kind === 'update' && (this.pictures[slot]?.waiting ?? null) === null) {
           finish();
         }
       });
-      if (!this.press({ kind: 'seek', deck: slot, frame }, eventTimeMs)) {
+      let pressed: boolean;
+      try {
+        pressed = this.press({ kind: 'seek', deck: slot, frame }, eventTimeMs);
+      } catch (error) {
+        finish({ error });
+        return;
+      }
+      if (!pressed) {
         finish();
       } else if (!settled) {
-        timer = setTimeout(finish, SEEK_LAND_TIMEOUT_MS);
+        timer = setTimeout(() => finish(), SEEK_LAND_TIMEOUT_MS);
       }
     });
   }

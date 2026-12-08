@@ -620,15 +620,23 @@ describe('DeckHost', () => {
     });
 
     describe('seeking until it lands', () => {
-      /** Settles when `seekAndLand` does. */
-      function watchSeek(percent: number): { settled: () => boolean } {
+      /** Settles when `seekAndLand` does; `position` is the playhead the screen paints from then. */
+      function watchSeek(percent: number): {
+        settled: () => boolean;
+        position: () => number | null;
+      } {
         let settled = false;
-        void host.seekAndLand('A', percent).then(() => (settled = true));
-        return { settled: () => settled };
+        let position: number | null = null;
+        void host.seekAndLand('A', percent).then(() => {
+          settled = true;
+          position = host.latestUpdate('A')?.position ?? null;
+        });
+        return { settled: () => settled, position: () => position };
       }
 
-      /** Binds deck A to the cartridge's port, so the deck holds its frames until they are due and
-       *  reports an event only once its frame has passed. */
+      /** Binds deck A to the cartridge's port, so it plays through the real ASID sink on the
+       *  recording port, as it does with a cartridge. Like the sink a deck has with no output, that
+       *  sink holds no frames, so the package reports events at once in either case. */
       function bindDeckA(): void {
         store.setBinding({
           slot: 'A',
@@ -650,6 +658,18 @@ describe('DeckHost', () => {
         }
       }
 
+      /** The disposers `host.onReport` hands out from now on, each wrapped to count its calls. */
+      function watchDisposers(): ReturnType<typeof vi.fn>[] {
+        const disposers: ReturnType<typeof vi.fn>[] = [];
+        const onReport = host.onReport.bind(host);
+        vi.spyOn(host, 'onReport').mockImplementation((listener) => {
+          const dispose = vi.fn(onReport(listener));
+          disposers.push(dispose);
+          return dispose;
+        });
+        return disposers;
+      }
+
       it.each([
         ['with no cartridge bound', false],
         ['with a cartridge bound', true],
@@ -662,30 +682,23 @@ describe('DeckHost', () => {
           const started = await playTune();
           store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
           const before = host.latestUpdate('A')?.position ?? 0;
-          const seek = watchSeek(25);
-          let waited = false;
 
-          // The package reports the landing of a seek it must wait on before the target is there.
-          for (let step = 0; step < 600 && !seek.settled(); step++) {
-            time.ms += 5;
-            wake.fire();
-            await flush();
-            waited ||= !seek.settled() && (started.reportsOf('picture').at(-1)?.waiting ?? null) !== null;
-          }
+          const seek = watchSeek(25);
+          await runUntilSettled(seek);
 
           expect(started.commandsOf('seek')[0].frame).toBe(500);
-          expect(waited).toBe(true);
           expect(seek.settled()).toBe(true);
+          // The deck waited for the image: it reports a landing for the seek only once it is built.
           expect(started.reportsOf('jump-landed').map((e) => e.startFrame)).toContain(500);
           expect(started.reportsOf('picture').at(-1)?.waiting).toBeNull();
-          // What the screen paints from is already at the target, not where the deck was.
+          // What the screen paints from is at the target, not where the deck was.
           expect(before).toBeLessThan(500);
-          expect(host.latestUpdate('A')?.position).toBeGreaterThanOrEqual(500);
+          expect(seek.position()).toBeGreaterThanOrEqual(500);
         }
       );
 
-      it('holds until the playhead is back at a target the deck holds the image of', async () => {
-        const started = await playTune();
+      it('holds until the playhead is back at an earlier target', async () => {
+        await playTune();
         store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
         await run(300);
         const before = host.latestUpdate('A')?.position ?? 0;
@@ -694,9 +707,28 @@ describe('DeckHost', () => {
         const seek = watchSeek(0);
         await runUntilSettled(seek);
 
-        expect(started.commandsOf('seek')[0].frame).toBe(0);
         expect(seek.settled()).toBe(true);
-        expect(host.latestUpdate('A')?.position).toBeLessThan(before);
+        expect(seek.position()).toBeLessThan(before);
+      });
+
+      it('holds until the playhead is at a target the deck holds the image of', async () => {
+        const started = await playTune();
+        host.press({ kind: 'targets', frames: [500], deck: 'A' });
+        await run(300);
+        // After the run: a picture the targets change brings sets the tune's own length again.
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        const from = started.reports.length;
+
+        const seek = watchSeek(25);
+        await runUntilSettled(seek);
+
+        const after = started.reports.slice(from);
+        expect(started.commandsOf('seek')[0].frame).toBe(500);
+        expect(seek.settled()).toBe(true);
+        // It landed with the press, with no wait for an image.
+        expect(after.filter((r) => r.kind === 'picture' && r.waiting !== null)).toHaveLength(0);
+        expect(after.filter((r) => r.kind === 'jump-landed')).toHaveLength(0);
+        expect(seek.position()).toBeGreaterThanOrEqual(500);
       });
 
       it('settles for a paused deck with the playhead sampled at the target', async () => {
@@ -711,6 +743,20 @@ describe('DeckHost', () => {
         expect(started.commandsOf('seek')[0].frame).toBe(1000);
         expect(seek.settled()).toBe(true);
         expect(store.positions.A()).toBe(1000);
+      });
+
+      it('settles when the deck is paused while its target still waits for the image', async () => {
+        const started = await playTune();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+
+        const seek = watchSeek(25);
+        host.pause('A');
+        await runUntilSettled(seek);
+
+        // A paused deck never builds the wait, so settling cannot rest on the picture showing none.
+        expect(started.reportsOf('picture').at(-1)?.waiting).not.toBeNull();
+        expect(store.decks().A.status).toBe('paused');
+        expect(seek.settled()).toBe(true);
       });
 
       it('settles at once when the seek is refused, with no desk or no tune length', async () => {
@@ -744,15 +790,139 @@ describe('DeckHost', () => {
       it('stops listening to reports once it has settled', async () => {
         await playTune();
         store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
-        const listeners = (): number => (host as unknown as { listeners: Set<unknown> }).listeners.size;
-        const before = listeners();
+        const disposers = watchDisposers();
 
         const seek = watchSeek(25);
-        expect(listeners()).toBe(before + 1);
+        expect(disposers).toHaveLength(1);
+        expect(disposers[0]).not.toHaveBeenCalled();
         await runUntilSettled(seek);
 
         expect(seek.settled()).toBe(true);
-        expect(listeners()).toBe(before);
+        expect(disposers[0]).toHaveBeenCalledTimes(1);
+      });
+
+      it('stops listening, and says so, when the press itself fails', async () => {
+        await playTune();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        host.onPress(() => {
+          throw new Error('observer failed');
+        });
+        const disposers = watchDisposers();
+
+        await expect(host.seekAndLand('A', 25)).rejects.toThrow('observer failed');
+
+        expect(disposers).toHaveLength(1);
+        expect(disposers[0]).toHaveBeenCalledTimes(1);
+      });
+
+      describe('in the order the reports arrive', () => {
+        let started: RigDesk;
+        let seek: { settled: () => boolean };
+
+        /** A report of deck A like the package's latest, changed as `patch` says. */
+        function pictureWith(patch: { transport: 'playing' | 'paused'; waiting: boolean }) {
+          const latest = started
+            .reportsOf('picture')
+            .filter((p) => p.deck === 'A')
+            .at(-1);
+          if (latest === undefined) {
+            throw new Error('the deck has reported no picture');
+          }
+          return {
+            ...latest,
+            transport: patch.transport,
+            waiting: patch.waiting ? { startFrame: 500, endFrame: null } : null,
+          };
+        }
+
+        function updateAt(position: number) {
+          const latest = started
+            .reportsOf('update')
+            .filter((u) => u.deck === 'A')
+            .at(-1);
+          if (latest === undefined) {
+            throw new Error('the deck has reported no update');
+          }
+          return { ...latest, position };
+        }
+
+        function landedSeek() {
+          const command = { kind: 'seek', deck: 'A', frame: 500 } as const;
+          return {
+            kind: 'landed',
+            deck: 'A',
+            command,
+            fixed: { at: 'frame', frame: 0 },
+            frame: 0,
+            waitMs: null,
+          } as const;
+        }
+
+        /** Hands the host `report` and says whether `seekAndLand` has settled after it. */
+        async function settledAfter(report: Parameters<RigDesk['emit']>[0]): Promise<boolean> {
+          started.emit(report);
+          await flush();
+          return seek.settled();
+        }
+
+        beforeEach(async () => {
+          started = await playTune();
+          store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+          // The package takes the seek, but says nothing: the reports are scripted below.
+          const send = started.send.bind(started);
+          vi.spyOn(started, 'send').mockImplementation((message) => {
+            if (message.kind !== 'seek') {
+              send(message);
+            }
+          });
+          seek = watchSeek(25);
+        });
+
+        it('settles on the first update after the picture stops showing a wait, landed first', async () => {
+          expect(await settledAfter(landedSeek())).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: true }))).toBe(
+            false
+          );
+          expect(await settledAfter(updateAt(12))).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: false }))).toBe(
+            false
+          );
+          expect(await settledAfter(updateAt(500))).toBe(true);
+        });
+
+        it('settles on the same update when the picture showing the wait came before landed', async () => {
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: true }))).toBe(
+            false
+          );
+          expect(await settledAfter(landedSeek())).toBe(false);
+          expect(await settledAfter(updateAt(12))).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: false }))).toBe(
+            false
+          );
+          expect(await settledAfter(updateAt(500))).toBe(true);
+        });
+
+        it('does not settle on an update at the target that came before the wait was cleared', async () => {
+          expect(await settledAfter(landedSeek())).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: true }))).toBe(
+            false
+          );
+          expect(await settledAfter(updateAt(500))).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: false }))).toBe(
+            false
+          );
+          expect(await settledAfter(updateAt(501))).toBe(true);
+        });
+
+        it('settles on the picture of a deck paused while the wait stood', async () => {
+          expect(await settledAfter(landedSeek())).toBe(false);
+          expect(await settledAfter(pictureWith({ transport: 'playing', waiting: true }))).toBe(
+            false
+          );
+          expect(await settledAfter(pictureWith({ transport: 'paused', waiting: true }))).toBe(
+            true
+          );
+        });
       });
     });
 

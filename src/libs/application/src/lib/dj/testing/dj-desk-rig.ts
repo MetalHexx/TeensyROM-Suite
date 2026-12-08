@@ -112,6 +112,15 @@ export class RigDesk implements DjDesk {
     this.dj.dispose();
   }
 
+  /** Hands the listeners a report as the package would have, for a spec that scripts the order
+   *  reports arrive in. */
+  emit(report: DjReport): void {
+    this.reports.push(report);
+    for (const listener of [...this.listeners]) {
+      listener(report);
+    }
+  }
+
   /** The reports of one kind, oldest first. */
   reportsOf<K extends DjReport['kind']>(kind: K): Extract<DjReport, { kind: K }>[] {
     return this.reports.filter(
