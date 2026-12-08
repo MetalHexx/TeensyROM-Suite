@@ -88,7 +88,7 @@ describe('DeckService', () => {
       expect(h.host.play).not.toHaveBeenCalled();
       expect(h.host.pause).not.toHaveBeenCalled();
       expect(h.host.stop).not.toHaveBeenCalled();
-      expect(h.host.seek).not.toHaveBeenCalled();
+      expect(h.host.seekAndLand).not.toHaveBeenCalled();
     });
 
     it('stops a playing or paused deck only', () => {
@@ -106,7 +106,24 @@ describe('DeckService', () => {
 
       await h.deckService.seek('A', 30);
 
-      expect(h.host.seek).toHaveBeenCalledWith('A', 30);
+      expect(h.host.seekAndLand).toHaveBeenCalledWith('A', 30);
+    });
+
+    it('settles a seek only once the host says the playhead has landed', async () => {
+      h.makeShapeable('A');
+      let land: () => void = () => undefined;
+      h.host.seekAndLand.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (land = resolve))
+      );
+      let settled = false;
+
+      const seeking = h.deckService.seek('A', 30).then(() => (settled = true));
+      await Promise.resolve();
+      expect(settled).toBe(false);
+
+      land();
+      await seeking;
+      expect(settled).toBe(true);
     });
 
     it('reads the playhead from the deck’s latest update, else the store’s sample', () => {

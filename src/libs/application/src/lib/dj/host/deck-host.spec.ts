@@ -619,6 +619,143 @@ describe('DeckHost', () => {
       expect(started.commandsOf('seek')).toHaveLength(0);
     });
 
+    describe('seeking until it lands', () => {
+      /** Settles when `seekAndLand` does. */
+      function watchSeek(percent: number): { settled: () => boolean } {
+        let settled = false;
+        void host.seekAndLand('A', percent).then(() => (settled = true));
+        return { settled: () => settled };
+      }
+
+      /** Binds deck A to the cartridge's port, so the deck holds its frames until they are due and
+       *  reports an event only once its frame has passed. */
+      function bindDeckA(): void {
+        store.setBinding({
+          slot: 'A',
+          binding: {
+            device: { id: '1111', name: 'TR-1111' },
+            portId: 'port-1',
+            present: true,
+            error: null,
+          },
+        });
+      }
+
+      /** Runs the wake until `seek` settles, or `steps` of 5 ms are used up. */
+      async function runUntilSettled(seek: { settled: () => boolean }, steps = 600): Promise<void> {
+        for (let step = 0; step < steps && !seek.settled(); step++) {
+          time.ms += 5;
+          wake.fire();
+          await flush();
+        }
+      }
+
+      it.each([
+        ['with no cartridge bound', false],
+        ['with a cartridge bound', true],
+      ])(
+        'holds until the playhead is at a target whose image is not held yet, %s',
+        async (_name, bound) => {
+          if (bound) {
+            bindDeckA();
+          }
+          const started = await playTune();
+          store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+          const before = host.latestUpdate('A')?.position ?? 0;
+          const seek = watchSeek(25);
+          let waited = false;
+
+          // The package reports the landing of a seek it must wait on before the target is there.
+          for (let step = 0; step < 600 && !seek.settled(); step++) {
+            time.ms += 5;
+            wake.fire();
+            await flush();
+            waited ||= !seek.settled() && (started.reportsOf('picture').at(-1)?.waiting ?? null) !== null;
+          }
+
+          expect(started.commandsOf('seek')[0].frame).toBe(500);
+          expect(waited).toBe(true);
+          expect(seek.settled()).toBe(true);
+          expect(started.reportsOf('jump-landed').map((e) => e.startFrame)).toContain(500);
+          expect(started.reportsOf('picture').at(-1)?.waiting).toBeNull();
+          // What the screen paints from is already at the target, not where the deck was.
+          expect(before).toBeLessThan(500);
+          expect(host.latestUpdate('A')?.position).toBeGreaterThanOrEqual(500);
+        }
+      );
+
+      it('holds until the playhead is back at a target the deck holds the image of', async () => {
+        const started = await playTune();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        await run(300);
+        const before = host.latestUpdate('A')?.position ?? 0;
+        expect(before).toBeGreaterThan(20);
+
+        const seek = watchSeek(0);
+        await runUntilSettled(seek);
+
+        expect(started.commandsOf('seek')[0].frame).toBe(0);
+        expect(seek.settled()).toBe(true);
+        expect(host.latestUpdate('A')?.position).toBeLessThan(before);
+      });
+
+      it('settles for a paused deck with the playhead sampled at the target', async () => {
+        const started = await playTune();
+        host.pause('A');
+        await run(50);
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+
+        const seek = watchSeek(50);
+        await runUntilSettled(seek);
+
+        expect(started.commandsOf('seek')[0].frame).toBe(1000);
+        expect(seek.settled()).toBe(true);
+        expect(store.positions.A()).toBe(1000);
+      });
+
+      it('settles at once when the seek is refused, with no desk or no tune length', async () => {
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        await expect(host.seekAndLand('A', 50)).resolves.toBeUndefined();
+        expect(desk).toBeNull();
+
+        const started = start();
+        await expect(host.seekAndLand('B', 50)).resolves.toBeUndefined();
+        expect(started.commandsOf('seek')).toHaveLength(0);
+      });
+
+      it('gives up after five seconds when the package reports nothing more', async () => {
+        await playTune();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+          // The wake is never fired, so the target's image is never built and the deck never lands.
+          const seek = watchSeek(25);
+
+          await vi.advanceTimersByTimeAsync(4999);
+          expect(seek.settled()).toBe(false);
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(seek.settled()).toBe(true);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('stops listening to reports once it has settled', async () => {
+        await playTune();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        const listeners = (): number => (host as unknown as { listeners: Set<unknown> }).listeners.size;
+        const before = listeners();
+
+        const seek = watchSeek(25);
+        expect(listeners()).toBe(before + 1);
+        await runUntilSettled(seek);
+
+        expect(seek.settled()).toBe(true);
+        expect(listeners()).toBe(before);
+      });
+    });
+
     it('switches subtune as a load of the same tune, ending as the deck stood', async () => {
       const started = await playTune();
 

@@ -164,12 +164,15 @@ export class DeckService {
     this.host.stop(slot);
   }
 
+  /** Seeks to `percent` of the tune, and settles once the playhead has moved there (see
+   *  `DeckHost.seekAndLand`), so a scrub that holds the bar at the pointer until then does not let
+   *  go while the playhead is still at the old spot. */
   async seek(slot: Slot, percent: number): Promise<void> {
     const deck = this.store.deck(slot)();
     if (deck.busy || !RESUMABLE_STATUSES.includes(deck.status)) {
       return;
     }
-    this.host.seek(slot, percent);
+    await this.host.seekAndLand(slot, percent);
   }
 
   async selectSubtune(slot: Slot, subtune: number): Promise<void> {

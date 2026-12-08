@@ -78,6 +78,10 @@ export type PressObserver = (command: DeckCommand, fromController: boolean) => v
 
 const RESUMABLE_STATUSES: readonly DeckStatus[] = ['playing', 'paused', 'stopped'];
 
+/** How long `seekAndLand` waits for the package to report a seek landing before it gives up. A seek
+ *  the package refuses reports nothing, and a far target's image can take seconds to build. */
+const SEEK_LAND_TIMEOUT_MS = 5000;
+
 const HOME_VOICES: readonly DeckVoiceState[] = [
   { muted: false, held: false },
   { muted: false, held: false },
@@ -287,16 +291,76 @@ export class DeckHost implements OnDestroy {
 
   /** Seeks to `percent` (0 to 100) of the loaded tune's length. */
   seek(slot: Slot, percent: number, eventTimeMs?: number): boolean {
+    const frame = this.seekFrame(slot, percent);
+    return frame !== null && this.press({ kind: 'seek', deck: slot, frame }, eventTimeMs);
+  }
+
+  /**
+   * Seeks like `seek`, and resolves once the playhead the screen shows has moved to the target.
+   * That is once the package has reported the seek landed and its picture no longer shows a target
+   * waiting for its image (a playing deck declares a frame it holds no image for, and plays on
+   * until the image is built), and then, for a deck that is moving, once its next update has come,
+   * since the update that tells where the playhead is can follow those reports. Resolves at once
+   * when the seek is refused, and after `SEEK_LAND_TIMEOUT_MS` whatever happens, because a seek the
+   * package turns down reports nothing and a caller holding the screen on it must never stick.
+   */
+  seekAndLand(slot: Slot, percent: number, eventTimeMs?: number): Promise<void> {
+    const frame = this.seekFrame(slot, percent);
+    if (frame === null) {
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      let landed = false;
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let stopListening: () => void = () => undefined;
+      const finish = (): void => {
+        settled = true;
+        clearTimeout(timer);
+        stopListening();
+        resolve();
+      };
+      // Listening starts before the press, so no report of the seek can come ahead of it.
+      stopListening = this.onReport((report) => {
+        if (report.deck !== slot) {
+          return;
+        }
+        if (
+          report.kind === 'landed' &&
+          report.command.kind === 'seek' &&
+          report.command.frame === frame
+        ) {
+          landed = true;
+        }
+        // The picture shows a target still waiting for its image until the deck lands on it, and
+        // that picture can come before or after the `landed` report: a deck with no cartridge
+        // reports the landing at once, ahead of the picture that shows the wait.
+        if (!landed || (this.pictures[slot]?.waiting ?? null) !== null) {
+          return;
+        }
+        const { status, varispeed } = this.store.decks()[slot];
+        if (report.kind === 'update' || (status !== 'playing' && !varispeed)) {
+          finish();
+        }
+      });
+      if (!this.press({ kind: 'seek', deck: slot, frame }, eventTimeMs)) {
+        finish();
+      } else if (!settled) {
+        timer = setTimeout(finish, SEEK_LAND_TIMEOUT_MS);
+      }
+    });
+  }
+
+  /** The tune frame `percent` (0 to 100) of the loaded tune's length names; null, with a warning,
+   *  while the length is unknown. */
+  private seekFrame(slot: Slot, percent: number): number | null {
     const { lengthFrames } = this.store.decks()[slot];
     if (lengthFrames === null) {
       logWarn(`DeckHost: deck ${slot} has no tune length yet — seek refused.`);
-      return false;
+      return null;
     }
     const share = Math.min(100, Math.max(0, percent)) / 100;
-    return this.press(
-      { kind: 'seek', deck: slot, frame: Math.round(share * lengthFrames) },
-      eventTimeMs
-    );
+    return Math.round(share * lengthFrames);
   }
 
   /**

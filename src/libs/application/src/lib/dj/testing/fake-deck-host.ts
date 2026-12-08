@@ -76,6 +76,11 @@ export class FakeDeckHost {
   readonly seek = vi.fn((slot: Slot, percent: number) =>
     this.press({ kind: 'seek', deck: slot, frame: percent })
   );
+  /** Records the seek as `seek` does and settles at once, as a deck that lands it in the same
+   *  moment; a spec holds it by giving it another implementation. */
+  readonly seekAndLand = vi.fn(async (slot: Slot, percent: number) => {
+    this.press({ kind: 'seek', deck: slot, frame: percent });
+  });
   readonly identify = vi.fn();
   readonly fetchReference = vi.fn<(source: LoadSource) => Promise<TuneReference>>(async () => {
     throw new Error('FakeDeckHost.fetchReference needs an answer');
