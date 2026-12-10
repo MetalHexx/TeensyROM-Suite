@@ -348,7 +348,7 @@ namespace TeensyRom.Core.Device
 			{
 				log.InternalError($"v{reply.FirmwareVersion} is not supported by this app and may lead to unexpected results.");
 			}
-			log.InternalError("FW Download: https://github.com/SensoriumEmbedded/TeensyROM/tree/main/bin/TeensyROM");
+			log.InternalError("FW Download: https://github.com/SensoriumEmbedded/TeensyROM/releases/latest");
 			log.InternalError("FW Instructions: https://github.com/SensoriumEmbedded/TeensyROM/blob/main/docs/General_Usage.md#firmware-updates");
 		}
 
