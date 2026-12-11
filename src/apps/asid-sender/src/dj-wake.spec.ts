@@ -136,7 +136,6 @@ describe('createSenderWake', () => {
         },
         postTurn: () => undefined,
         release: () => undefined,
-        wake: () => undefined,
         recordWake: () => undefined,
       });
       const wake = createSenderWake(waiter, () => clock.t, {

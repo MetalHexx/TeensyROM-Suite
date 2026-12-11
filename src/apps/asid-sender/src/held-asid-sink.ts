@@ -108,7 +108,6 @@ export function createHeldAsidSink(deps: HeldAsidSinkDeps): SidSink {
 
     deliver(
       frame: SidFrame,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       frameNumber: Frames,
       dueAtMs: Milliseconds,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars

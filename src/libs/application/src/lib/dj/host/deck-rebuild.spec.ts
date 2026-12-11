@@ -103,6 +103,8 @@ describe('rebuilding the decks when the timing helper fails', () => {
   let time: FakeTime;
   let wake: ManualWake;
   let hashOfNextDrop: string;
+  /** Tunes the desks wait on before they read them: a heavy load that lands after a light one. */
+  let heldTunes: Map<string, Promise<void>>;
 
   function configure(sender: SenderHealthState): void {
     TestBed.resetTestingModule();
@@ -119,6 +121,7 @@ describe('rebuilding the decks when the timing helper fails', () => {
     midi = fakeMidiAccess((id) => pagePorts[id] ?? null, PORTS);
     helper = signal<SenderHealthState>(sender);
     alerts = { info: vi.fn(), warning: vi.fn() };
+    heldTunes = new Map();
     const factory = (
       placement: DeskPlacement,
       fetchTune: (tune: string) => Promise<Uint8Array>
@@ -132,7 +135,10 @@ describe('rebuilding the decks when the timing helper fails', () => {
           portFor: (id) =>
             (placement === 'sender' ? coverPorts[id] : midi.outputPortFor(id)) ?? null,
         },
-        fetchTune
+        async (tune) => {
+          await heldTunes.get(tune);
+          return fetchTune(tune);
+        }
       );
       desks.push(created);
       return created;
@@ -402,6 +408,40 @@ describe('rebuilding the decks when the timing helper fails', () => {
     settleEffects();
     helper.set('down');
     settleEffects();
+    helper.set('up');
+    settleEffects();
+    await run(300);
+
+    expect(desks).toHaveLength(3);
+    expect(commandsOn(desks[2], 'B').find((message) => message.kind === 'load')).toMatchObject({
+      tune: 'hash-c',
+      ends: 'playing',
+    });
+    expect(store.decks().B.loaded?.identity.sidHash).toBe('hash-c');
+    expect(store.decks().B.status).toBe('playing');
+  });
+
+  it('keeps a load made while the decks were down when the helper fails again after that deck landed it', async () => {
+    const first = await playBoth();
+    first.send({ kind: 'describe', deck: 'B' });
+    await run(5);
+
+    helper.set('down');
+    settleEffects();
+    hashOfNextDrop = 'hash-c';
+    await host.load('B', { ...SOURCE, path: '/music/other.sid' });
+    let release!: () => void;
+    heldTunes.set('hash-a', new Promise<void>((done) => (release = done)));
+    helper.set('up');
+    settleEffects();
+    await run(100);
+
+    expect(desks[1].reportsOf('loaded').map((report) => report.deck)).toEqual(['B']);
+    expect(alerts.info).not.toHaveBeenCalled();
+
+    helper.set('down');
+    settleEffects();
+    release();
     helper.set('up');
     settleEffects();
     await run(300);

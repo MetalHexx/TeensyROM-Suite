@@ -607,16 +607,9 @@ describe('DeckHost', () => {
       const started = await playTune();
       store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
 
-      host.seek('A', 25);
+      void host.seekAndLand('A', 25);
 
       expect(started.commandsOf('seek')[0].frame).toBe(500);
-    });
-
-    it('refuses a seek while the tune length is not known', () => {
-      const started = start();
-
-      expect(host.seek('A', 50)).toBe(false);
-      expect(started.commandsOf('seek')).toHaveLength(0);
     });
 
     describe('seeking until it lands', () => {
@@ -743,6 +736,43 @@ describe('DeckHost', () => {
         expect(started.commandsOf('seek')[0].frame).toBe(1000);
         expect(seek.settled()).toBe(true);
         expect(store.positions.A()).toBe(1000);
+      });
+
+      it("settles for a stopped deck on the package's report of the seek, not the timeout", async () => {
+        const started = await playTune();
+        host.stop('A');
+        await run(50);
+        expect(store.decks().A.status).toBe('stopped');
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+
+        const seek = watchSeek(50);
+        await runUntilSettled(seek, 20);
+
+        expect(started.commandsOf('seek')[0].frame).toBe(1000);
+        expect(started.reportsOf('landed').map((report) => report.command.kind)).toContain('seek');
+        expect(seek.settled()).toBe(true);
+      });
+
+      it('waits out the timeout for a seek the package refuses, and says nothing of it', async () => {
+        const started = start();
+        store.setDeckPicture({ slot: 'A', patch: { lengthFrames: 2000 } });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+          // The deck holds no tune, so the package refuses the press and reports nothing.
+          const seek = watchSeek(25);
+          await vi.advanceTimersByTimeAsync(4999);
+
+          expect(started.commandsOf('seek')).toHaveLength(1);
+          expect(
+            started.reportsOf('landed').filter((report) => report.command.kind === 'seek')
+          ).toHaveLength(0);
+          expect(seek.settled()).toBe(false);
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(seek.settled()).toBe(true);
+        } finally {
+          vi.useRealTimers();
+        }
       });
 
       it('settles when the deck is paused while its target still waits for the image', async () => {

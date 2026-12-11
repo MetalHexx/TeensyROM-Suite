@@ -73,10 +73,7 @@ export class FakeDeckHost {
   readonly play = vi.fn((slot: Slot) => this.press({ kind: 'play', deck: slot }));
   readonly pause = vi.fn((slot: Slot) => this.press({ kind: 'pause', deck: slot }));
   readonly stop = vi.fn((slot: Slot) => this.press({ kind: 'stop', deck: slot }));
-  readonly seek = vi.fn((slot: Slot, percent: number) =>
-    this.press({ kind: 'seek', deck: slot, frame: percent })
-  );
-  /** Records the seek as `seek` does and settles at once, as a deck that lands it in the same
+  /** Records the seek as a press and settles at once, as a deck that lands it in the same
    *  moment; a spec holds it by giving it another implementation. */
   readonly seekAndLand = vi.fn(async (slot: Slot, percent: number) => {
     this.press({ kind: 'seek', deck: slot, frame: percent });

@@ -173,8 +173,11 @@ export class DeckHost implements OnDestroy {
   /** Each deck's latest picture and update position since its latest load, kept for a rebuild. */
   private readonly pictures: Record<Slot, DeckPicture | null> = { A: null, B: null };
   private readonly positions: Record<Slot, number | null> = { A: null, B: null };
-  /** The `load` last sent to each deck's desk whose `loaded` has not come. */
+  /** The `load` last sent to each deck's desk whose `loaded` has not come. A rebuild keeps one
+   *  here until it finishes, whatever its desk reported. */
   private readonly inFlight: Record<Slot, DeckCommand | null> = { A: null, B: null };
+  /** The decks whose load ended while the rebuild still ran. */
+  private readonly settledInRebuild = new Set<Slot>();
   /** The history the wave feed last asked each deck to keep. */
   private readonly keepCapacities: Record<Slot, number> = { A: 0, B: 0 };
 
@@ -289,14 +292,9 @@ export class DeckHost implements OnDestroy {
     return this.press({ kind: 'stop', deck: slot }, eventTimeMs);
   }
 
-  /** Seeks to `percent` (0 to 100) of the loaded tune's length. */
-  seek(slot: Slot, percent: number, eventTimeMs?: number): boolean {
-    const frame = this.seekFrame(slot, percent);
-    return frame !== null && this.press({ kind: 'seek', deck: slot, frame }, eventTimeMs);
-  }
-
   /**
-   * Seeks like `seek`, and resolves once the playhead the screen shows has moved to the target.
+   * Seeks to `percent` (0 to 100) of the loaded tune's length, and resolves once the playhead the
+   * screen shows has moved to the target.
    * That is once the package has reported the seek landed and, for a deck that is moving, its
    * picture no longer shows a target waiting for its image (a playing deck declares a frame it
    * holds no image for, and plays on until the image is built) and its next update has come, since
@@ -589,6 +587,7 @@ export class DeckHost implements OnDestroy {
       return;
     }
     this.rebuilding = null;
+    this.settledInRebuild.clear();
     rebuilding.rebuild.cancel();
     rebuilding.stopReports();
     try {
@@ -639,6 +638,10 @@ export class DeckHost implements OnDestroy {
     this.rebuilding = null;
     this.recovery = null;
     this.desk = desk;
+    for (const slot of this.settledInRebuild) {
+      this.inFlight[slot] = null;
+    }
+    this.settledInRebuild.clear();
     for (const slot of DECK_SLOTS) {
       desk.send({ kind: 'describe', deck: slot });
     }
@@ -733,11 +736,21 @@ export class DeckHost implements OnDestroy {
       case 'loaded':
         this.pictures[slot] = null;
         this.positions[slot] = null;
-        this.inFlight[slot] = null;
+        this.settle(slot);
         return;
       case 'load-failed':
-        this.inFlight[slot] = null;
+        this.settle(slot);
         return;
+    }
+  }
+
+  /** A load on `slot` is over. While a rebuild runs the load stays in flight, so a second failure
+   *  before the rebuild ends still finds it; `finishRebuild` lets it go. */
+  private settle(slot: Slot): void {
+    if (this.rebuilding === null) {
+      this.inFlight[slot] = null;
+    } else {
+      this.settledInRebuild.add(slot);
     }
   }
 
