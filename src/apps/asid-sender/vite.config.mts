@@ -1,5 +1,6 @@
 /// <reference types='vitest' />
-import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
 export default defineConfig(() => ({
@@ -10,6 +11,12 @@ export default defineConfig(() => ({
   build: {
     outDir: '../../dist/apps/asid-sender',
     emptyOutDir: true,
+  },
+  server: {
+    fs: {
+      // @sidablist/* resolve to the sibling SIDablist repo, outside the workspace root vite serves by default.
+      allow: [searchForWorkspaceRoot(__dirname), resolve(__dirname, '../../../../SIDablist')],
+    },
   },
   worker: {
     format: 'es' as const,
