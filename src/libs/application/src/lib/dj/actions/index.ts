@@ -43,6 +43,8 @@ import { setSetsSaveStatus } from './set-sets-save-status';
 import { announceSets } from './announce-sets';
 import { setAsidLaunching } from './set-asid-launching';
 import { setSendSettings } from './set-send-settings';
+import { setDeckPicture } from './set-deck-picture';
+import { setDeckLoopPicture } from './set-deck-loop-picture';
 
 export function withDjActions() {
   return withMethods((store) => {
@@ -91,6 +93,8 @@ export function withDjActions() {
       ...announceSets(writableStore),
       ...setAsidLaunching(writableStore),
       ...setSendSettings(writableStore),
+      ...setDeckPicture(writableStore),
+      ...setDeckLoopPicture(writableStore),
     };
   });
 }

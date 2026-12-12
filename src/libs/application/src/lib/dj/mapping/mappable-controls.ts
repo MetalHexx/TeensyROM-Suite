@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { lengthLadder } from '@sidablist/analysis';
 import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
-import { DeckHand, type HandTarget } from '../deck-hand';
+import { DeckHandHost, type HandTarget } from '../host/deck-hand-host';
 import { DeckService } from '../deck.service';
 import { DjSets } from '../sets/dj-sets';
 import { DjStore } from '../dj-store';
-import { lengthLadder, MOVE_STEPS } from '../grid/beat-math';
+import { MOVE_STEPS } from '../grid/beat-math';
 import { markerKind, resolvedFrame } from '../loops/loop-marker-math';
 import type { MappingStyleKind } from '../ports';
 import { MixerService, type FilterKnob, type VoiceKnob } from '../mixer.service';
@@ -306,7 +307,7 @@ export class MappableControls {
   private readonly deckService = inject(DeckService);
   private readonly mixerService = inject(MixerService);
   private readonly djSets = inject(DjSets);
-  private readonly deckHand = inject(DeckHand);
+  private readonly deckHand = inject(DeckHandHost);
 
   readonly all: readonly MappableControl[];
 

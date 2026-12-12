@@ -1,4 +1,3 @@
-import { MAX_WAKE_ALARMS } from '@teensyrom-nx/asid-sender-protocol';
 import { ReleaseQueue, type HeldPacket } from './release-queue';
 import { PROBE_KEEP_ALIVE_MS, PROBE_MAX_MS, PROBE_MIN_MS, Waiter } from './waiter';
 import { MARGIN_FLOOR_MS, WakeMargin } from './wake-margin';
@@ -15,8 +14,7 @@ function rig(random = () => 0.5) {
   const armed: Armed[] = [];
   const probes: { seq: number; delayMs: number }[] = [];
   const released: { held: HeldPacket; nowMs: number }[] = [];
-  const woken: { id: number; askedAtMs: number; nowMs: number }[] = [];
-  /** Every send in the order it left, packets as their token and wakes as `wake:<id>`. */
+  /** Every send in the order it left, each packet as its token, the beat as `beat`. */
   const order: string[] = [];
   const wakes: { latenessMs: number; probe: boolean }[] = [];
   const counts = { disarms: 0, turns: 0 };
@@ -36,11 +34,6 @@ function rig(random = () => 0.5) {
     release: (held, nowMs) => {
       released.push({ held, nowMs });
       order.push(held.token);
-      clock.t += sendCostMs.value;
-    },
-    wake: (id, askedAtMs, nowMs) => {
-      woken.push({ id, askedAtMs, nowMs });
-      order.push(`wake:${id}`);
       clock.t += sendCostMs.value;
     },
     recordWake: (latenessMs, _nowMs, probe) => wakes.push({ latenessMs, probe }),
@@ -67,7 +60,6 @@ function rig(random = () => 0.5) {
     armed,
     probes,
     released,
-    woken,
     order,
     wakes,
     counts,
@@ -209,168 +201,140 @@ describe('Waiter', () => {
     });
   });
 
-  describe('wake alarms', () => {
-    it('sends a wake for a time already past on the next turn, at once from idle', () => {
+  describe('the package beat', () => {
+    it('sleeps until its first beat, spins into it and calls it once, then sleeps for the next', () => {
       const r = rig();
-      expect(r.waiter.arm(1, 990)).toBe(true);
-      expect(r.woken).toEqual([{ id: 1, askedAtMs: 990, nowMs: 1000 }]);
-      expect(r.armed).toHaveLength(0);
-    });
+      const beats: number[] = [];
+      r.waiter.startBeat(10, () => beats.push(r.clock.t));
+      expect(beats).toEqual([]);
+      expect(r.armed).toEqual([{ id: 1, delayMs: 10 - MARGIN_FLOOR_MS }]);
 
-    it('sleeps for a future wake, spins into it and sends it no earlier than its time', () => {
-      const r = rig();
-      r.waiter.arm(1, 1100);
-      expect(r.woken).toHaveLength(0);
-      expect(r.armed).toEqual([{ id: 1, delayMs: 100 - MARGIN_FLOOR_MS }]);
-
-      r.fireAlarm(0.4);
-      expect(r.woken).toHaveLength(0);
+      r.fireAlarm();
       expect(r.counts.turns).toBe(1);
-
-      r.clock.t = 1099.9;
+      r.clock.t = 1010;
       r.waiter.onTurn();
-      expect(r.woken).toHaveLength(0);
-      expect(r.counts.turns).toBe(2);
-
-      r.clock.t = 1100;
-      r.waiter.onTurn();
-      expect(r.woken).toEqual([{ id: 1, askedAtMs: 1100, nowMs: 1100 }]);
-      expect(r.counts.turns).toBe(2);
+      expect(beats).toEqual([1010]);
+      expect(r.armed[r.armed.length - 1]).toEqual({ id: 2, delayMs: 10 - MARGIN_FLOOR_MS });
     });
 
-    it('sends a due wake and a due packet in one turn, in time order', () => {
+    it('sends every due packet before the beat, whenever the beat fell due', () => {
       const r = rig();
-      r.waiter.arm(1, 1010);
+      r.waiter.startBeat(10, () => r.order.push('beat'));
       r.waiter.submit('a', BYTES, 1012);
       r.waiter.submit('b', BYTES, 1008);
       r.fireAlarm();
       r.clock.t = 1020;
       r.waiter.onTurn();
-      expect(r.order).toEqual(['b', 'wake:1', 'a']);
+      expect(r.order).toEqual(['b', 'a', 'beat']);
     });
 
-    it('sends the packet first when a wake and a packet fall due together', () => {
+    it('keeps its phase after a late turn and skips the beats it missed', () => {
       const r = rig();
-      r.waiter.arm(1, 1010);
-      r.waiter.submit('a', BYTES, 1010);
+      let calls = 0;
+      r.waiter.startBeat(10, () => calls++);
+      r.fireAlarm();
+      r.clock.t = 1045;
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+      // The next beat is due at 1050: 5 ms away, past the 3 ms margin, so it sleeps.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(5 - MARGIN_FLOOR_MS);
+    });
+
+    it('sets its next time after the call, so a long call does not make it fall due again at once', () => {
+      const r = rig();
+      let calls = 0;
+      r.waiter.startBeat(10, () => {
+        calls++;
+        r.clock.t += 25;
+      });
       r.fireAlarm();
       r.clock.t = 1010;
       r.waiter.onTurn();
-      expect(r.order).toEqual(['a', 'wake:1']);
+      expect(calls).toBe(1);
+      expect(r.clock.t).toBe(1035);
+      // Due at 1040 now, not already past.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(5 - MARGIN_FLOOR_MS);
     });
 
-    it('re-reads the clock after each send, so a wake that falls due during a send waits its turn', () => {
+    it('stops when asked, including from inside its own call', () => {
       const r = rig();
-      r.sendCostMs.value = 5;
-      r.waiter.submit('a', BYTES, 1010);
-      r.waiter.arm(1, 1013);
+      let calls = 0;
+      r.waiter.startBeat(10, () => {
+        calls++;
+        r.waiter.stopBeat();
+      });
       r.fireAlarm();
       r.clock.t = 1010;
       r.waiter.onTurn();
-      expect(r.order).toEqual(['a', 'wake:1']);
-      expect(r.woken[0].nowMs).toBe(1015);
-    });
-
-    it('replaces the time of an id armed again', () => {
-      const r = rig();
-      r.waiter.arm(1, 1100);
-      r.waiter.arm(1, 1300);
-      r.clock.t = 1100;
-      r.waiter.onAlarm(r.armed[r.armed.length - 1].id);
-      expect(r.woken).toHaveLength(0);
-
-      r.waiter.arm(1, 1050);
-      expect(r.woken).toEqual([{ id: 1, askedAtMs: 1050, nowMs: 1100 }]);
-    });
-
-    it('re-sleeps for an earlier wake than the one it sleeps for, and ignores the stale alarm', () => {
-      const r = rig();
-      r.waiter.arm(1, 1100);
-      r.waiter.arm(2, 1050);
-      expect(r.counts.disarms).toBe(1);
-      expect(r.armed).toEqual([
-        { id: 1, delayMs: 97 },
-        { id: 2, delayMs: 47 },
-      ]);
-      r.clock.t = 1100;
-      r.waiter.onAlarm(1);
-      expect(r.woken).toHaveLength(0);
-    });
-
-    it('leaves the alarm alone for a later wake, and re-sleeps for a wake before a held packet', () => {
-      const r = rig();
-      r.waiter.submit('a', BYTES, 1100);
-      r.waiter.arm(1, 1200);
-      expect(r.counts.disarms).toBe(0);
-      r.waiter.arm(2, 1050);
-      expect(r.counts.disarms).toBe(1);
-      expect(r.armed[r.armed.length - 1].delayMs).toBe(47);
-    });
-
-    it('sends nothing for a cancelled wake, though its sleep may wake early', () => {
-      const r = rig();
-      r.waiter.arm(1, 1100);
-      r.waiter.cancel(1);
-      r.fireAlarm();
-      r.waiter.onTurn();
-      expect(r.woken).toHaveLength(0);
       const armedAfter = r.armed.length;
+      expect(calls).toBe(1);
+
+      r.clock.t = 1100;
       r.waiter.onTurn();
+      expect(calls).toBe(1);
       expect(r.armed).toHaveLength(armedAfter);
     });
 
-    it('sleeps again for the packet that is left when the wake is cancelled', () => {
+    it('leaves a beat that restarted itself inside its call on its own new time', () => {
       const r = rig();
-      r.waiter.arm(1, 1050);
-      r.waiter.submit('a', BYTES, 1100);
-      r.waiter.cancel(1);
+      const periods: number[] = [];
+      const run = (periodMs: number) => () => {
+        periods.push(periodMs);
+        r.waiter.startBeat(20, run(20));
+      };
+      r.waiter.startBeat(10, run(10));
       r.fireAlarm();
-      expect(r.armed[r.armed.length - 1].delayMs).toBeCloseTo(1100 - 3 - r.clock.t, 6);
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      // The new beat is due 20 ms after the restart, at 1030.
+      expect(r.armed[r.armed.length - 1].delayMs).toBe(20 - MARGIN_FLOOR_MS);
+      r.fireAlarm();
+      r.clock.t = 1030;
+      r.waiter.onTurn();
+      expect(periods).toEqual([10, 20]);
     });
 
-    it('refuses a new id at capacity and still re-arms one that is armed', () => {
+    it('never calls the beat from a turn an enqueue started, and calls it on the next turn instead', () => {
       const r = rig();
-      for (let id = 1; id <= MAX_WAKE_ALARMS; id++) {
-        expect(r.waiter.arm(id, 5000 + id)).toBe(true);
+      let calls = 0;
+      r.waiter.startBeat(10, () => calls++);
+      r.clock.t = 1011; // the alarm is late, and a packet that fell due before the beat arrives
+      r.waiter.submit('a', BYTES, 1005);
+      expect(r.released).toHaveLength(1);
+      expect(calls).toBe(0);
+      expect(r.counts.turns).toBe(1);
+
+      r.waiter.onTurn();
+      expect(calls).toBe(1);
+    });
+
+    it('holds what the beat enqueues for the next turn, and sends it then', () => {
+      const r = rig();
+      r.waiter.startBeat(10, () => r.waiter.submit('a', BYTES, null));
+      r.fireAlarm();
+      r.clock.t = 1010;
+      r.waiter.onTurn();
+      expect(r.released).toHaveLength(0);
+      expect(r.counts.turns).toBe(2);
+
+      r.waiter.onTurn();
+      expect(r.released).toHaveLength(1);
+    });
+
+    it('keeps the steady check going while it runs, and lets it stop once the beat does', () => {
+      const r = rig();
+      r.waiter.startBeat(10, () => undefined);
+      for (let i = 0; i < 100; i++) {
+        expect(r.fireProbe()).toBe(true);
       }
-      const armedBefore = r.armed.length;
-      expect(r.waiter.arm(MAX_WAKE_ALARMS + 1, 1500)).toBe(false);
-      expect(r.armed).toHaveLength(armedBefore);
-      expect(r.waiter.arm(1, 6000)).toBe(true);
-    });
+      expect(r.clock.t - 1000).toBeGreaterThan(PROBE_KEEP_ALIVE_MS);
 
-    it('feeds the margin from a wake-up for a wake, as for a packet', () => {
-      const r = rig();
-      r.waiter.arm(1, 1100);
-      r.fireAlarm(2.5);
-      expect(r.wakes).toEqual([{ latenessMs: 2.5, probe: false }]);
-    });
-  });
-
-  describe('the steady check with wakes only', () => {
-    it('starts with the first wake armed and keeps the margin learning', () => {
-      const r = rig();
-      r.waiter.arm(1, 1000 + 5 * PROBE_KEEP_ALIVE_MS);
-      expect(r.probes).toHaveLength(1);
-      for (let i = 0; i < 25; i++) {
-        r.waiter.arm(1, 1000 + 5 * PROBE_KEEP_ALIVE_MS);
-        r.fireProbe(9);
-      }
-      expect(r.wakes.every((w) => w.probe && w.latenessMs === 9)).toBe(true);
-      expect(r.margin.marginMs).toBe(10);
-    });
-
-    it('stops 1,000 ms after the last wake was armed', () => {
-      const r = rig();
-      r.waiter.arm(1, 1000 + 5 * PROBE_KEEP_ALIVE_MS);
-      const armedAt = r.clock.t;
+      r.waiter.stopBeat();
       let rounds = 0;
       while (r.fireProbe()) {
         rounds++;
-        expect(rounds).toBeLessThan(200);
+        expect(rounds).toBeLessThan(5);
       }
-      expect(r.clock.t - armedAt).toBeGreaterThanOrEqual(PROBE_KEEP_ALIVE_MS);
-      expect(r.clock.t - armedAt).toBeLessThan(PROBE_KEEP_ALIVE_MS + PROBE_MAX_MS + 1);
     });
   });
 

@@ -21,17 +21,17 @@ export * from './lib/dj/selectors/settings-in-play';
 export * from './lib/dj/selectors/sets';
 export * from './lib/dj/cartridge-options';
 export * from './lib/dj/load-source';
-export * from './lib/dj/deck-runtime';
+export * from './lib/dj/host/dj-desk';
+export * from './lib/dj/host/deck-host';
 export * from './lib/dj/sender/sender-supervisor';
 export {
+  MIXER_SCHEDULE_AHEAD_MS,
   SENDER_LOOKAHEAD_CEILING_MS,
   SENDER_LOOKAHEAD_FLOOR_MS,
   SENDER_SCHEDULE_AHEAD_MS,
 } from './lib/dj/sender/deck-send-route';
 export type { SenderHealthState } from './lib/dj/sender/sender-health';
-export * from './lib/dj/deck-grid';
 export * from './lib/dj/grid/beat-math';
-export * from './lib/dj/tune-loader';
 export * from './lib/dj/sets/dj-sets';
 export * from './lib/dj/sets/set-limits';
 export * from './lib/dj/sets/row-host';
@@ -46,9 +46,7 @@ export * from './lib/dj/live-paint-clock';
 export * from './lib/dj/playhead-painter';
 export * from './lib/dj/playhead-targets';
 export * from './lib/dj/mixer.service';
-export * from './lib/dj/mixer-applier';
 export * from './lib/dj/mixer/panel-ranges';
-export * from './lib/dj/mixer/pitch';
 export * from './lib/dj/mixer/speed-range';
 export * from './lib/dj/mixer/speed-readout';
 export * from './lib/dj/mapping';

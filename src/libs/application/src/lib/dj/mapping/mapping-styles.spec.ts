@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { HandTarget } from '../deck-hand';
+import type { HandTarget } from '../host/deck-hand-host';
 import type { MappableControl, ValueDefaults } from './mappable-controls';
 import type { MappingStyleKind } from '../ports';
 import {

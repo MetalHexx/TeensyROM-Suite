@@ -1,9 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { frames } from '@sidablist/core';
+import type { DeckUpdate } from '@sidablist/dj';
 import type { MappableControl } from './mappable-controls';
 import { logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from '../deck-runtime';
 import { EMPTY_DECK_LOOPS } from '../dj-store';
 import {
   DECK_CONTROL_IDS,
@@ -133,14 +132,14 @@ describe('MappableControls', () => {
       expect(speed.read()).toBe(1.2);
     });
 
-    it("seek reads the engine's live playhead as a percentage, not the store's last sample", () => {
+    it("seek reads the deck's latest update as a percentage, not the store's last sample", () => {
       h.djStore.setDeckStructure({
         slot: 'A',
         structure: { loopStartFrame: null, loopPeriodFrames: null, endedAtFrame: null },
         lengthFrames: 200,
       });
       h.djStore.samplePosition({ slot: 'A', positionFrames: 10 });
-      vi.spyOn(TestBed.inject(DeckRuntime), 'position').mockReturnValue(frames(50));
+      h.host.updates.A = { position: 50 } as DeckUpdate;
 
       expect(pick('A', 'seek', 'value').read()).toBe(25);
     });

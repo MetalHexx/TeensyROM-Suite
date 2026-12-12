@@ -27,11 +27,11 @@ import {
 } from '@sidablist/tunes';
 import { ALERT_SERVICE, type IAlertService } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
+import { DeckHost } from '../host/deck-host';
 import { DjStore, type DeckHolding, type PendingRow, type RowPrep } from '../dj-store';
 import type { LoadSource } from '../load-source';
 import { DJ_LIBRARY_STATE_REPOSITORY, SET_STORE, TUNE_MEMORY_STORE } from '../ports';
 import { DECK_SLOTS, type Slot } from '../slot';
-import { TuneLoader } from '../tune-loader';
 import { encodeRowHost } from './row-host';
 import { MAX_ROWS_PER_SET, MAX_SETS, SET_NAME_MAX_LENGTH, sanitizeName } from './set-limits';
 
@@ -103,7 +103,7 @@ export class DjSets {
   private readonly libraryState = inject(DJ_LIBRARY_STATE_REPOSITORY);
   private readonly alertService: IAlertService = inject(ALERT_SERVICE);
   private readonly store = inject(DjStore);
-  private readonly loader = inject(TuneLoader);
+  private readonly host = inject(DeckHost);
 
   private hydration: Promise<void> | null = null;
   private savesSuppressed = false;
@@ -549,7 +549,7 @@ export class DjSets {
 
   private async fetchForAdd(source: LoadSource): Promise<TuneReference | null> {
     try {
-      return await this.loader.fetchReference(source);
+      return await this.host.fetchReference(source);
     } catch (error) {
       logWarn(`DjSets: fetching ${source.fileName} failed — ${describe(error)}`);
       const text = `${source.fileName} could not be fetched — it was not added.`;
@@ -643,7 +643,7 @@ export class DjSets {
     const markAnalyzing = (): void => this.store.setRowPrep({ rowId: row.id, prep: ANALYZING });
     markAnalyzing();
     try {
-      await this.loader.analyze(reference.identity, markAnalyzing);
+      await this.host.analyze(reference.identity, markAnalyzing);
       this.markAvailable(row.id);
     } catch (error) {
       this.markUnavailable(row.id, describe(error));

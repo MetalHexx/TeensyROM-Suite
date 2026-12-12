@@ -1,4 +1,5 @@
-import { ConnectGuard } from './connect-guard';
+import { createBrowserHeavyWork } from '@sidablist/dj/browser';
+import { ConnectGuard, type ConnectPorts } from './connect-guard';
 import type { MidiOutputLike } from './midi-outputs';
 import { Session } from './session';
 import type { AlarmClock, AlarmReply, AlarmRequest } from './waiter';
@@ -6,9 +7,9 @@ import type { AlarmClock, AlarmReply, AlarmRequest } from './waiter';
 const guard = new ConnectGuard(window);
 
 window.addEventListener('message', (event: MessageEvent) => {
-  const port = guard.accept(event);
-  if (port) {
-    connect(port);
+  const accepted = guard.accept(event);
+  if (accepted) {
+    connect(accepted);
   }
 });
 
@@ -25,7 +26,7 @@ function watchMidiPermission(listener: (state: string) => void): void {
     .catch((error: unknown) => console.warn('MIDI permission status unavailable', error));
 }
 
-function connect(port: MessagePort): void {
+function connect({ port, dj }: ConnectPorts<MessagePort>): void {
   const worker = new Worker(new URL('./alarm.worker.ts', import.meta.url), { type: 'module' });
   const askWorker = (request: AlarmRequest) => worker.postMessage(request);
   const alarm: AlarmClock = {
@@ -67,6 +68,20 @@ function connect(port: MessagePort): void {
     watchMidiPermission,
     visibility: () => (document.visibilityState === 'hidden' ? 'hidden' : 'visible'),
   });
+
+  if (dj !== null) {
+    session.serveDj(
+      dj,
+      createBrowserHeavyWork({
+        replay: () =>
+          new Worker(new URL('./workers/replay.worker.ts', import.meta.url), { type: 'module' }),
+        prepare: () =>
+          new Worker(new URL('./workers/replay.worker.ts', import.meta.url), { type: 'module' }),
+        scan: () =>
+          new Worker(new URL('./workers/scan.worker.ts', import.meta.url), { type: 'module' }),
+      })
+    );
+  }
 
   turns.port2.onmessage = () => session.onTurn();
   ticks.port2.onmessage = () => session.onTick();

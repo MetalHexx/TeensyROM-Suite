@@ -11,7 +11,7 @@ if (!existsSync(sidablist)) {
   process.exit(0);
 }
 
-const libs = ['core', 'analysis', 'tunes', 'asid'];
+const libs = ['core', 'analysis', 'tunes', 'asid', 'dj'];
 
 function run(command, cwd) {
   console.log(`> ${command}`);

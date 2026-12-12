@@ -1,16 +1,9 @@
 import { Injectable, NgZone, inject } from '@angular/core';
-import type {
-  AsidSenderEvent,
-  IAsidSenderLink,
-  SelfTestResult,
-  SenderWakeAlarm,
-} from '@teensyrom-nx/application';
+import type { AsidSenderEvent, IAsidSenderLink, SelfTestResult } from '@teensyrom-nx/application';
 import {
   ASID_SENDER_IDENTITY,
   ASID_SENDER_PATH,
   ASID_SENDER_PROTOCOL_VERSION,
-  MAX_WAKE_ALARMS,
-  fromSharedTime,
   isSenderToApp,
   pairedLocalOrigin,
   toSharedTime,
@@ -19,7 +12,6 @@ import {
   type SenderTimingReport,
   type SenderToApp,
 } from '@teensyrom-nx/asid-sender-protocol';
-import { logWarn } from '@teensyrom-nx/utils';
 import { SENDER_PAGE } from './sender-page';
 
 const SELF_TEST_ATTEMPTS = 3;
@@ -31,24 +23,18 @@ const TIMING_REPLY_TIMEOUT_MS = 3000;
 interface Connection {
   readonly frame: HTMLIFrameElement;
   readonly port: MessagePort;
+  /** This end of the DJ package's carry. */
+  readonly dj: MessagePort;
   /** True once `connect` has been posted to the frame. */
   connected: boolean;
 }
 
 type Settle = (reply: SenderToApp | null) => void;
 
-interface WakeHandlers {
-  readonly onWake: (askedAtMs: number, sentAtMs: number, nowMs: number) => void;
-  readonly onBeat: (nowMs: number) => void;
-}
-
 /**
  * The page's link to the sender frame: the hidden frame on the other local name, the message channel
- * to it, the steady ticker, the own-thread hold, and the wake alarms. It carries events up and
- * packets down; the application layer decides when to use it.
- *
- * A wake is handed to its alarm outside Angular's zone, so a deck's frame is made without a change
- * detection pass after each one; every other message runs inside the zone, as it did before.
+ * to it, the steady ticker and the own-thread hold. It carries events up and packets down; the
+ * application layer decides when to use it.
  */
 @Injectable({ providedIn: 'root' })
 export class AsidSenderLinkService implements IAsidSenderLink {
@@ -60,10 +46,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
   private pingSeq = 0;
   private requestId = 0;
   private readonly pending = new Map<string, Settle>();
-  /** Alarm ids run from 1 and, with their handlers, outlive `close()` and `open()`. */
-  private lastAlarmId = 0;
-  private readonly alarms = new Map<number, WakeHandlers>();
-  private wakeDropWarned = false;
+  private readonly djLogListeners = new Set<(level: 'warn' | 'error', message: string) => void>();
 
   senderUrl(): string | null {
     const origin = pairedLocalOrigin(this.page.location());
@@ -82,10 +65,6 @@ export class AsidSenderLinkService implements IAsidSenderLink {
         this.post({ k: 'ping', seq: ++this.pingSeq });
       }
       this.raise({ kind: 'tick' });
-      const nowMs = this.page.now();
-      for (const { onBeat } of this.alarms.values()) {
-        onBeat(nowMs);
-      }
     });
   }
 
@@ -97,8 +76,14 @@ export class AsidSenderLinkService implements IAsidSenderLink {
       return;
     }
     const channel = this.page.createChannel();
+    const dj = this.page.createChannel();
     const frame = this.page.appendFrame(src);
-    const connection: Connection = { frame, port: channel.port1, connected: false };
+    const connection: Connection = {
+      frame,
+      port: channel.port1,
+      dj: dj.port1,
+      connected: false,
+    };
     this.connection = connection;
 
     this.zone.runOutsideAngular(() => {
@@ -118,7 +103,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
         identity: ASID_SENDER_IDENTITY,
         version: ASID_SENDER_PROTOCOL_VERSION,
       };
-      target.postMessage(connect, origin, [channel.port2]);
+      target.postMessage(connect, origin, [channel.port2, dj.port2]);
       connection.connected = true;
     });
   }
@@ -131,6 +116,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     this.connection = null;
     connection.port.onmessage = null;
     connection.port.close();
+    connection.dj.close();
     connection.frame.remove();
     const settles = [...this.pending.values()];
     this.pending.clear();
@@ -146,6 +132,30 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     }
     const due = dueAtMs === undefined ? null : toSharedTime(dueAtMs, this.page.timeOrigin());
     connection.port.postMessage({ k: 'packet', token: deviceToken, bytes, due });
+  }
+
+  djPort(): MessagePort | null {
+    return this.connection?.connected === true ? this.connection.dj : null;
+  }
+
+  sendDeckOutput(
+    deck: string,
+    token: string | null,
+    lookaheadMs: number,
+    targetClockHz: number | null
+  ): void {
+    this.post({ k: 'deck-output', deck, token, lookaheadMs, targetClockHz });
+  }
+
+  sendDeckText(deck: string, text: string): void {
+    this.post({ k: 'deck-text', deck, text });
+  }
+
+  onDjLog(listener: (level: 'warn' | 'error', message: string) => void): () => void {
+    this.djLogListeners.add(listener);
+    return () => {
+      this.djLogListeners.delete(listener);
+    };
   }
 
   async selfTest(canHold: () => boolean): Promise<SelfTestResult> {
@@ -197,38 +207,6 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     this.post({ k: 'timing-clear' });
   }
 
-  wakeAlarm(
-    onWake: (askedAtMs: number, sentAtMs: number, nowMs: number) => void,
-    onBeat: (nowMs: number) => void
-  ): SenderWakeAlarm {
-    if (this.alarms.size >= MAX_WAKE_ALARMS) {
-      throw new RangeError(`at most ${MAX_WAKE_ALARMS} wake alarms per link`);
-    }
-    const id = ++this.lastAlarmId;
-    this.alarms.set(id, { onWake, onBeat });
-    return {
-      arm: (atMs) => this.armWake(id, atMs),
-      cancel: () => {
-        this.post({ k: 'wake-cancel', id });
-      },
-    };
-  }
-
-  /** Posts the arm; a request dropped for want of a connected frame is logged once per stretch. */
-  private armWake(id: number, atMs: number): void {
-    const posted = this.post({
-      k: 'wake-at',
-      id,
-      at: toSharedTime(atMs, this.page.timeOrigin()),
-    });
-    if (posted) {
-      this.wakeDropWarned = false;
-    } else if (!this.wakeDropWarned) {
-      this.wakeDropWarned = true;
-      logWarn('AsidSenderLink: wake request dropped: no sender frame connected');
-    }
-  }
-
   /** Posts `message` on the connected channel; false when no frame is connected and it was dropped. */
   private post(message: AppToSender): boolean {
     if (this.connection?.connected !== true) {
@@ -260,17 +238,10 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     if (!isSenderToApp(data)) {
       return;
     }
-    if (data.k === 'wake') {
-      const origin = this.page.timeOrigin();
-      this.alarms
-        .get(data.id)
-        ?.onWake(fromSharedTime(data.at, origin), fromSharedTime(data.t, origin), this.page.now());
-      return;
-    }
     this.zone.run(() => this.dispatch(data));
   }
 
-  private dispatch(data: Exclude<SenderToApp, { k: 'wake' }>): void {
+  private dispatch(data: SenderToApp): void {
     switch (data.k) {
       case 'hello':
         this.raise({ kind: 'hello', identity: data.identity, version: data.version });
@@ -294,6 +265,11 @@ export class AsidSenderLinkService implements IAsidSenderLink {
             ? { kind: 'fault', fault: data.fault, detail: data.detail }
             : { kind: 'fault', fault: data.fault, token: data.token, detail: data.detail }
         );
+        break;
+      case 'dj-log':
+        for (const listener of [...this.djLogListeners]) {
+          listener(data.level, data.message);
+        }
         break;
       case 'test-armed':
       case 'test-result':

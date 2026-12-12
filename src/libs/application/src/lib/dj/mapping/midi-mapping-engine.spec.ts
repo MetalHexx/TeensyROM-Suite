@@ -1,10 +1,10 @@
+import { lengthLadder } from '@sidablist/analysis';
+import { SETTING } from '@sidablist/dj';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { logWarn } from '@teensyrom-nx/utils';
 import { PressOrigin } from '../bench/press-origin';
-import type { HandTarget } from '../deck-hand';
-import { DeckRuntime } from '../deck-runtime';
-import { lengthLadder } from '../grid/beat-math';
+import type { HandTarget } from '../host/deck-hand-host';
 import type { ControlIdentity, MappingStyle, MidiSource, SourceEvent } from './mapping.models';
 import {
   LAUNCH_CONTROL,
@@ -57,26 +57,18 @@ describe('MidiMappingEngine', () => {
   const speed = (): number => h.djStore.deck('A')().speed;
 
   describe('press timing, in a dev build', () => {
-    interface Mark {
-      readonly kind: string;
-      readonly startMs: number;
-      readonly fromController: boolean;
-    }
-    let marks: Mark[];
     let origin: PressOrigin;
 
-    /** Records each press as the runtime sees it when it is marked, with the start it would use. */
+    /** What each press reaching the host was stamped with, and whether a controller caused it. */
+    const marks = (): { setting: number | null; startMs: number | undefined; fromController: boolean }[] =>
+      h.host.presses.map((press, i) => ({
+        setting: press.kind === 'setting' ? press.setting : null,
+        startMs: press.pressedAtMs,
+        fromController: h.host.fromController[i],
+      }));
+
     beforeEach(() => {
-      marks = [];
       origin = TestBed.inject(PressOrigin);
-      vi.spyOn(TestBed.inject(DeckRuntime), 'markPress').mockImplementation((_slot, kind) => {
-        const nowMs = performance.now();
-        marks.push({
-          kind,
-          startMs: origin.startMs(nowMs),
-          fromController: origin.fromController(nowMs),
-        });
-      });
     });
 
     it('starts a knob turned on a controller at the message arrival', () => {
@@ -85,16 +77,18 @@ describe('MidiMappingEngine', () => {
 
       h.engine.handle(cc(9, 100, 1, LAUNCH_CONTROL, arrived));
 
-      expect(marks).toEqual([{ kind: 'knob', startMs: arrived, fromController: true }]);
+      expect(marks()).toEqual([
+        { setting: SETTING.CUTOFF_OFFSET, startMs: arrived, fromController: true },
+      ]);
     });
 
-    it('marks the key as a knob', () => {
+    it('sends the key as the key setting', () => {
       map(ccSource(7), KEY_A, style('absolute'));
 
       h.engine.handle(cc(7, 127, 1, LAUNCH_CONTROL, performance.now() - 3));
 
-      expect(marks.map((mark) => mark.kind)).toEqual(['knob']);
-      expect(marks[0].fromController).toBe(true);
+      expect(marks().map((mark) => mark.setting)).toEqual([SETTING.KEY]);
+      expect(marks()[0].fromController).toBe(true);
     });
 
     it('starts a button press at the message arrival', () => {
@@ -103,7 +97,9 @@ describe('MidiMappingEngine', () => {
 
       h.engine.handle(note(40, 127, 1, LAUNCH_CONTROL, arrived));
 
-      expect(marks).toEqual([{ kind: 'mute', startMs: arrived, fromController: true }]);
+      expect(marks()).toEqual([
+        { setting: SETTING.VOICE_1_MUTE, startMs: arrived, fromController: true },
+      ]);
     });
 
     it('leaves no arrival behind once the message is handled', () => {
@@ -129,13 +125,15 @@ describe('MidiMappingEngine', () => {
     it('starts a press from the screen at its mark, as before', () => {
       h.mixerService.setKeySemitones('A', 2);
 
-      expect(marks).toEqual([{ kind: 'knob', startMs: expect.any(Number), fromController: false }]);
+      expect(marks()).toEqual([
+        { setting: SETTING.KEY, startMs: expect.any(Number), fromController: false },
+      ]);
     });
 
     it('applies an unmapped message as before, with nothing marked', () => {
       h.engine.handle(cc(99, 100, 1, LAUNCH_CONTROL, performance.now() - 5));
 
-      expect(marks).toEqual([]);
+      expect(marks()).toEqual([]);
       expect(origin.fromController(performance.now())).toBe(false);
     });
   });

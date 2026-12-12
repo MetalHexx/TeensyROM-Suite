@@ -1,107 +1,17 @@
 import { signal, type Provider, type WritableSignal } from '@angular/core';
-import { vi } from 'vitest';
-import { FakeClock, milliseconds } from '@sidablist/core';
-import type { RegisterRecord, ReplayRunner } from '@sidablist/core';
+import { milliseconds } from '@sidablist/core';
 import type { MidiOutputPort } from '@sidablist/asid';
 import type { Playable } from '@sidablist/tunes';
 import type { IMidiAccess, MidiAccessState, MidiPermission, MidiPortOption } from '../ports/midi-access';
-import type {
-  AsidSenderEvent,
-  DeckFrameClock,
-  IAsidSenderLink,
-  RegisterRecorder,
-  SelfTestResult,
-  SenderWakeAlarm,
-  TickSource,
-  WakeReadings,
-} from '../ports';
+import type { AsidSenderEvent, IAsidSenderLink, SelfTestResult } from '../ports';
 import { ENGINE_LOG, ENGINE_TIME } from '../ports';
 import type { SenderTimingReport } from '@teensyrom-nx/asid-sender-protocol';
 
-/** Only `dispose()` is exercised in most specs, so `run` is never expected to be called. */
-export class FakeReplayRunner implements ReplayRunner {
-  disposed = false;
-  run = vi.fn();
-  dispose(): void {
-    this.disposed = true;
-  }
-}
-
-const NO_LATENESS = { count: 0, p50: 0, p99: 0, max: 0 };
-const NO_WAKES: WakeReadings = {
-  wakes: 0,
-  early: 0,
-  guardRearms: 0,
-  senderLateMs: NO_LATENESS,
-  mixerLateMs: NO_LATENESS,
-};
-
-/** A `FakeClock` that also keeps the tick source it was handed, and reads the wakes a spec sets. */
-export class FakeDeckClock extends FakeClock implements DeckFrameClock {
-  source: TickSource = 'audio';
-  wakeResets = 0;
-  wakes: WakeReadings = NO_WAKES;
-
-  setSource(source: TickSource): void {
-    this.source = source;
-  }
-
-  wakeReadings(): WakeReadings {
-    return this.wakes;
-  }
-
-  resetWakeReadings(): void {
-    this.wakeResets++;
-  }
-}
-
-/** A recorder whose scans the spec settles by hand. */
-export class FakeRegisterRecorder implements RegisterRecorder {
-  disposed = false;
-  readonly requests: {
-    readonly bytes: Uint8Array;
-    readonly subtune: number;
-    readonly frames: number;
-  }[] = [];
-  private readonly settlers: {
-    resolve: (record: RegisterRecord | null) => void;
-    reject: (error: unknown) => void;
-  }[] = [];
-
-  record(bytes: Uint8Array, subtune: number, frames: number): Promise<RegisterRecord | null> {
-    this.requests.push({ bytes, subtune, frames });
-    return new Promise((resolve, reject) => this.settlers.push({ resolve, reject }));
-  }
-
-  dispose(): void {
-    this.disposed = true;
-  }
-
-  /** Answers the `index`th request. */
-  answer(index: number, record: RegisterRecord | null): void {
-    this.settlers[index].resolve(record);
-  }
-
-  fail(index: number, error: unknown): void {
-    this.settlers[index].reject(error);
-  }
-}
-
-/** The engine's time source and log, for a spec that builds a `DeckRuntime` and does not look at them. */
+/** The host's time source and log, for a spec that builds the host and does not look at them. */
 export const ENGINE_TEST_PROVIDERS: Provider[] = [
   { provide: ENGINE_TIME, useValue: { now: () => milliseconds(performance.now()) } },
   { provide: ENGINE_LOG, useValue: { warn: () => undefined, error: () => undefined } },
 ];
-
-export function recordOf(frames: number): RegisterRecord {
-  return {
-    frames,
-    values: new Uint8Array(frames * 25),
-    retriggerEntries: new Uint32Array(0),
-    retriggerRegisters: new Uint8Array(0),
-    retriggerValues: new Uint8Array(0),
-  };
-}
 
 export interface RecordingPort extends MidiOutputPort {
   readonly sent: readonly Uint8Array[];
@@ -247,8 +157,20 @@ export class FakeSenderLink implements IAsidSenderLink {
     this.timingClears++;
   }
 
-  wakeAlarm(): SenderWakeAlarm {
-    return { arm: (): void => undefined, cancel: (): void => undefined };
+  djPort(): MessagePort | null {
+    return null;
+  }
+
+  sendDeckOutput(): void {
+    this.timeline.push('link:deck-output');
+  }
+
+  sendDeckText(): void {
+    this.timeline.push('link:deck-text');
+  }
+
+  onDjLog(): () => void {
+    return (): void => undefined;
   }
 
   /** Raises an event as the helper's frame would. */

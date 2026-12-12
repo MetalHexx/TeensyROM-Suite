@@ -1,18 +1,10 @@
-import { Injectable, inject, signal, type Signal } from '@angular/core';
+import { MAX_DECK_LOOKAHEAD_MS, MIN_DECK_LOOKAHEAD_MS } from '@teensyrom-nx/asid-sender-protocol';
 import { milliseconds } from '@sidablist/core';
 import type { Milliseconds } from '@sidablist/core';
-import { ASID_SENDER_LINK } from '../ports';
-import type { TickSource } from '../ports';
 
 /** Where the decks' packets go: `'mixer'` is today's sending, from the mixer page's own MIDI
  *  access; `'sender'` is the timing helper's hidden frame. */
 export type SendPath = 'mixer' | 'sender';
-
-/** The tick source a deck's clock runs from on this path: the sender's wake on the sender path, the
- *  audio graph otherwise. */
-export function tickSourceOf(path: SendPath): TickSource {
-  return path === 'sender' ? 'sender' : 'audio';
-}
 
 /**
  * How far past its due time each frame is stamped for the MIDI stack: not at all, so Chrome sends
@@ -64,10 +56,10 @@ export const SENDER_SCHEDULE_AHEAD_MS: Milliseconds = milliseconds(15);
  * and ASID-DJ-22 did not sweep below it. The API's `MidiSettingsAllowLists.LookaheadMinMs` holds
  * the same value.
  */
-export const SENDER_LOOKAHEAD_FLOOR_MS = 15;
+export const SENDER_LOOKAHEAD_FLOOR_MS = MIN_DECK_LOOKAHEAD_MS;
 
 /** The highest lookahead the DJ can set: the ASID sink's cap for a port that cannot cancel. */
-export const SENDER_LOOKAHEAD_CEILING_MS = 40;
+export const SENDER_LOOKAHEAD_CEILING_MS = MAX_DECK_LOOKAHEAD_MS;
 
 /** Rounds to a whole ms and clamps to [floor, ceiling]; a non-finite value gives the shipped default. */
 export function clampLookaheadMs(ms: number): number {
@@ -75,56 +67,4 @@ export function clampLookaheadMs(ms: number): number {
     return SENDER_SCHEDULE_AHEAD_MS;
   }
   return Math.min(SENDER_LOOKAHEAD_CEILING_MS, Math.max(SENDER_LOOKAHEAD_FLOOR_MS, Math.round(ms)));
-}
-
-/**
- * Which way the decks' packets go right now and at what lookahead, plus the cartridges the timing
- * helper currently lists. The supervisor decides the path; `DeckRuntime`'s port façade reads it on
- * every send. With no `ASID_SENDER_LINK` provided the path never leaves `'mixer'`, so a deck sends
- * exactly as it did before the helper existed.
- */
-@Injectable({ providedIn: 'root' })
-export class DeckSendRoute {
-  private readonly link = inject(ASID_SENDER_LINK, { optional: true });
-  private readonly currentPath = signal<SendPath>('mixer');
-  private readonly lookaheads: Record<SendPath, Milliseconds> = {
-    mixer: MIXER_SCHEDULE_AHEAD_MS,
-    sender: SENDER_SCHEDULE_AHEAD_MS,
-  };
-  private senderTokens: ReadonlySet<string> = new Set();
-
-  readonly path: Signal<SendPath> = this.currentPath.asReadonly();
-
-  lookaheadFor(path: SendPath): Milliseconds {
-    return this.lookaheads[path];
-  }
-
-  /** Replaces one path's lookahead until the page reloads; the decks take it up the next time they
-   *  are routed onto that path. The dev bench's `lookahead` sets the live path's value here. */
-  setLookahead(path: SendPath, ms: Milliseconds): void {
-    this.lookaheads[path] = ms;
-  }
-
-  /** Switches the path. Does nothing with no link provided: there is no other path to take. */
-  setPath(path: SendPath): void {
-    if (this.link !== null) {
-      this.currentPath.set(path);
-    }
-  }
-
-  /** Replaces the cartridges the sender lists and returns the set it replaced. */
-  setSenderTokens(tokens: readonly string[]): ReadonlySet<string> {
-    const previous = this.senderTokens;
-    this.senderTokens = new Set(tokens);
-    return previous;
-  }
-
-  isListedBySender(token: string): boolean {
-    return this.senderTokens.has(token);
-  }
-
-  /** Hands a packet to the link; a no-op with no link provided. */
-  sendToSender(token: string, bytes: Uint8Array, dueAtMs?: number): void {
-    this.link?.send(token, bytes, dueAtMs);
-  }
 }

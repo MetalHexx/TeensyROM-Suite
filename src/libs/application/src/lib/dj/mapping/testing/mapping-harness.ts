@@ -1,26 +1,23 @@
-import { signal, type WritableSignal } from '@angular/core';
+import { signal, type Provider, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { SID_REGISTER_COUNT } from '@sidablist/core';
-import type { RegisterRecord, ReplayRunner } from '@sidablist/core';
 import { InMemorySetStore, InMemoryTuneMemoryStore, createRow, createSet } from '@sidablist/tunes';
 import type { TuneReference } from '@sidablist/tunes';
 import { ALERT_SERVICE, FILE_CONTENT_SERVICE, type Device } from '@teensyrom-nx/domain';
 import { DeviceStore } from '../../../device/device-store';
+import { PressOrigin } from '../../bench/press-origin';
 import { DeckBindings } from '../../deck-bindings';
 import { DeckService } from '../../deck.service';
+import { DeckHost } from '../../host/deck-host';
 import { DjStore, EMPTY_DECK_LOOPS } from '../../dj-store';
 import { MidiSettingsPersistence } from '../../midi-settings-persistence';
 import { MixerService } from '../../mixer.service';
 import {
   DJ_LIBRARY_STATE_REPOSITORY,
-  FRAME_CLOCK_FACTORY,
   MIDI_ACCESS,
   MIDI_INPUT,
   MIDI_SETTINGS_REPOSITORY,
   PITCH_BEND_CENTRE,
-  REGISTER_RECORDER_FACTORY,
-  REPLAY_RUNNER_FACTORY,
   SET_STORE,
   TUNE_INSERTER,
   BEAT_GRID_STORE,
@@ -33,10 +30,10 @@ import type {
   MidiPermission,
   MidiPortOption,
   MidiSettingsRecord,
-  RegisterRecorder,
 } from '../../ports';
 import type { Slot } from '../../slot';
-import { ENGINE_TEST_PROVIDERS, FakeDeckClock } from '../../testing/deck-runtime-fakes';
+import { ENGINE_TEST_PROVIDERS } from '../../testing/deck-runtime-fakes';
+import { FakeDeckHost } from '../../testing/fake-deck-host';
 import { MappableControls } from '../mappable-controls';
 import { FakeMidiInput } from './fake-midi-input';
 import type { MidiSource, SourceEvent } from '../mapping.models';
@@ -65,44 +62,6 @@ const TUNE: TuneReference = {
   byteLength: 1234,
 };
 
-/** The play calls the harness's register record covers unless a spec says otherwise. */
-export const RECORD_FRAMES = 6000;
-
-/**
- * A register record of `frames` entries that names its own entry. Registers 5 and 6 (voice 1's
- * attack/decay and sustain/release) carry the entry index in two bytes: the output stage scales
- * only frequency bytes, so the index survives a held or stroked record, which a frequency would
- * not.
- */
-export function indexedRecord(frames: number): RegisterRecord {
-  const values = new Uint8Array(frames * SID_REGISTER_COUNT);
-  for (let entry = 0; entry < frames; entry++) {
-    values[entry * SID_REGISTER_COUNT + 5] = entry & 0xff;
-    values[entry * SID_REGISTER_COUNT + 6] = (entry >> 8) & 0xff;
-  }
-  return {
-    frames,
-    values,
-    retriggerEntries: new Uint32Array(0),
-    retriggerRegisters: new Uint8Array(0),
-    retriggerValues: new Uint8Array(0),
-  };
-}
-
-/** The entry index an `indexedRecord` frame names, from the registers as written. */
-export function entryIndexOf(written: Uint8Array): number {
-  return written[5] | (written[6] << 8);
-}
-
-/** The recorder the harness hands every deck slot: it answers `answer` to every request, and
- *  remembers what it was asked. */
-export interface FakeRegisterRecorder {
-  /** What each request asked for, in order. */
-  readonly requests: { readonly subtune: number; readonly frames: number }[];
-  /** What `record` answers; null answers a failed scan. */
-  answer: RegisterRecord | null;
-}
-
 export interface MappingHarness {
   readonly djStore: InstanceType<typeof DjStore>;
   readonly mappingStore: InstanceType<typeof MidiMappingStore>;
@@ -118,9 +77,8 @@ export interface MappingHarness {
   readonly midiInput: FakeMidiInput;
   readonly accessState: WritableSignal<MidiAccessState>;
   readonly requestAccess: ReturnType<typeof vi.fn>;
-  /** The frame clock each deck slot built, in build order: A then B. */
-  readonly clocks: FakeDeckClock[];
-  readonly recorder: FakeRegisterRecorder;
+  /** The host the services press into: what reaches it is kept, and nothing plays. */
+  readonly host: FakeDeckHost;
   /** What `TUNE_RESOLVER.resolve` answers; unset it answers nothing. */
   readonly resolve: ReturnType<typeof vi.fn>;
   readonly alerts: { warning: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
@@ -137,18 +95,14 @@ export interface MappingHarness {
 }
 
 /**
- * The mapping TestBed: the real stores, services, engine and mappable controls over the real deck
- * runtime, with fakes only at the ports — the settings repository, MIDI access, the frame clock,
- * replay and register recorder factories, the alert service and the tune sources. `DeckBindings` is
- * the one non-port fake: nothing here binds a cartridge. Replays are refused unless a spec brings
- * a runner that answers them.
+ * The mapping TestBed: the real stores, services, engine and mappable controls over the real
+ * host's collaborators, with fakes at the ports — the settings repository, MIDI access, the alert
+ * service and the tune sources — and a fake host in place of the DJ package: a spec asserts on what
+ * reaches it. `DeckBindings` is the one non-port fake: nothing here binds a cartridge.
  */
 export function setUpMappingHarness(
   settings: MidiSettingsRecord = EMPTY_SETTINGS,
-  replay: ReplayRunner = {
-    run: () => Promise.reject(new Error('no replay in this spec')),
-    dispose: () => undefined,
-  }
+  providers: Provider[] = []
 ): MappingHarness {
   const repository = {
     load: vi.fn().mockResolvedValue(settings),
@@ -169,9 +123,7 @@ export function setUpMappingHarness(
     release: (): void => undefined,
     outputPortFor: () => null,
   };
-  const clocks: FakeDeckClock[] = [];
   const resolve = vi.fn();
-  const recorder: FakeRegisterRecorder = { requests: [], answer: indexedRecord(RECORD_FRAMES) };
 
   TestBed.configureTestingModule({
     providers: [
@@ -181,26 +133,8 @@ export function setUpMappingHarness(
         provide: DeckBindings,
         useValue: { hydrate: vi.fn(), bindDevice: vi.fn(), enableMidi: vi.fn(), identify: vi.fn() },
       },
-      {
-        provide: FRAME_CLOCK_FACTORY,
-        useValue: (): FakeDeckClock => {
-          const clock = new FakeDeckClock();
-          clocks.push(clock);
-          return clock;
-        },
-      },
       ...ENGINE_TEST_PROVIDERS,
-      { provide: REPLAY_RUNNER_FACTORY, useValue: (): ReplayRunner => replay },
-      {
-        provide: REGISTER_RECORDER_FACTORY,
-        useValue: (): RegisterRecorder => ({
-          record: async (_bytes, subtune, frames) => {
-            recorder.requests.push({ subtune, frames });
-            return recorder.answer;
-          },
-          dispose: () => undefined,
-        }),
-      },
+      { provide: DeckHost, useFactory: () => host },
       { provide: MIDI_ACCESS, useValue: midiAccess },
       { provide: MIDI_INPUT, useValue: midiInput },
       { provide: FILE_CONTENT_SERVICE, useValue: { getFileContent: vi.fn() } },
@@ -214,10 +148,12 @@ export function setUpMappingHarness(
         useValue: { load: vi.fn().mockResolvedValue(null), save: vi.fn().mockResolvedValue(undefined) },
       },
       { provide: DeviceStore, useValue: { usableDevices: signal<Device[]>([]) } },
+      ...providers,
     ],
   });
 
   const djStore = TestBed.inject(DjStore);
+  const host = new FakeDeckHost(djStore, TestBed.inject(PressOrigin));
   return {
     djStore,
     mappingStore: TestBed.inject(MidiMappingStore),
@@ -233,8 +169,7 @@ export function setUpMappingHarness(
     midiInput,
     accessState,
     requestAccess,
-    clocks,
-    recorder,
+    host,
     resolve,
     alerts,
     repository,

@@ -68,6 +68,7 @@
           "exclude": [
             "@sidablist/core",
             "@sidablist/asid",
+            "@sidablist/dj",
             "@sidablist/analysis",
             "@sidablist/tunes"
           ]

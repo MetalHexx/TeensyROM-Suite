@@ -1,11 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { NTSC_PHI2_HZ, PAL_PHI2_HZ } from '@sidablist/core';
-import { ALERT_SERVICE, DeviceVideoStandard, type Device } from '@teensyrom-nx/domain';
+import { ALERT_SERVICE, type Device } from '@teensyrom-nx/domain';
 import { DeviceStore } from '../device/device-store';
 import { DeckBindings } from './deck-bindings';
-import { DeckRuntime } from './deck-runtime';
 import { DjStore } from './dj-store';
 import { MIDI_ACCESS, MIDI_SETTINGS_REPOSITORY } from './ports';
 import type {
@@ -90,11 +88,6 @@ function device(deviceId: string, name: string): Device {
   return { deviceId, name } as Device;
 }
 
-/** A device that reports the video standard of the machine it sits in. */
-function machine(deviceId: string, videoStandard: DeviceVideoStandard): Device {
-  return { deviceId, name: `TR-${deviceId}`, videoStandard } as Device;
-}
-
 /** A repository holding one settings set in memory, the way the server does. */
 function fakeRepository(initial: MidiSettingsRecord = NO_SETTINGS) {
   let stored = initial;
@@ -118,14 +111,6 @@ describe('DeckBindings', () => {
   let service: DeckBindings;
   let store: InstanceType<typeof DjStore>;
   let midiAccess: FakeMidiAccess;
-  let runtime: {
-    setPort: ReturnType<typeof vi.fn>;
-    setTargetClock: ReturnType<typeof vi.fn>;
-    identify: ReturnType<typeof vi.fn>;
-    snapshot: ReturnType<typeof vi.fn>;
-    resync: ReturnType<typeof vi.fn>;
-  };
-  let transport: 'stopped' | 'playing' | 'paused';
   let repository: ReturnType<typeof fakeRepository>;
   let alertService: { error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
   let devices: ReturnType<typeof signal<Device[]>>;
@@ -134,14 +119,6 @@ describe('DeckBindings', () => {
     TestBed.resetTestingModule();
     repository = keepRepository ? repository : fakeRepository(initial);
     midiAccess = new FakeMidiAccess();
-    transport = 'stopped';
-    runtime = {
-      setPort: vi.fn(),
-      setTargetClock: vi.fn(),
-      identify: vi.fn(),
-      snapshot: vi.fn(() => ({ transport })),
-      resync: vi.fn(),
-    };
     alertService = { error: vi.fn(), warning: vi.fn() };
     devices = signal<Device[]>([]);
 
@@ -149,7 +126,6 @@ describe('DeckBindings', () => {
       providers: [
         DeckBindings,
         DjStore,
-        { provide: DeckRuntime, useValue: runtime },
         { provide: MIDI_SETTINGS_REPOSITORY, useValue: repository },
         { provide: MIDI_ACCESS, useValue: midiAccess },
         { provide: ALERT_SERVICE, useValue: alertService },
@@ -191,7 +167,7 @@ describe('DeckBindings', () => {
         present: true,
         error: null,
       });
-      expect(runtime.setPort).toHaveBeenCalledWith('A', 'port-1');
+      expect(store.binding('A')().portId).toBe('port-1');
     });
 
     it('leaves a saved cartridge whose port is missing absent, with its device kept', async () => {
@@ -203,7 +179,7 @@ describe('DeckBindings', () => {
       expect(binding.device).toEqual({ id: '1111', name: 'TR-1' });
       expect(binding.present).toBe(false);
       expect(binding.portId).toBeNull();
-      expect(runtime.setPort).toHaveBeenCalledWith('A', null);
+      expect(store.binding('A')().portId).toBeNull();
     });
 
     it('leaves both decks unbound and sends no save for the session when the load fails', async () => {
@@ -218,15 +194,6 @@ describe('DeckBindings', () => {
       expect(alertService.warning).toHaveBeenCalledTimes(1);
       expect(repository.save).not.toHaveBeenCalled();
     });
-
-    it('does not resync a cartridge found at startup while nothing is playing', async () => {
-      configure(settingsWith({ slot: 'A', deviceId: '1111', lastSeenName: 'TR-1' }));
-      midiAccess.ports.set([PORT_1]);
-
-      await service.hydrate();
-
-      expect(runtime.resync).not.toHaveBeenCalled();
-    });
   });
 
   describe('auto-connect on hydrate', () => {
@@ -238,7 +205,7 @@ describe('DeckBindings', () => {
 
       expect(midiAccess.requestAccessCalls).toBe(1);
       expect(store.binding('A')().present).toBe(true);
-      expect(runtime.setPort).toHaveBeenCalledWith('A', 'port-1');
+      expect(store.binding('A')().portId).toBe('port-1');
       expect(alertService.error).not.toHaveBeenCalled();
     });
 
@@ -274,7 +241,6 @@ describe('DeckBindings', () => {
       midiAccess.ports.set([PORT_1]);
       await service.hydrate();
       TestBed.flushEffects();
-      runtime.setPort.mockClear();
     }
 
     it('a port that disappears flips the slot to absent and keeps the device', async () => {
@@ -287,57 +253,19 @@ describe('DeckBindings', () => {
       expect(binding.present).toBe(false);
       expect(binding.portId).toBeNull();
       expect(binding.device).toEqual({ id: '1111', name: 'TR-1' });
-      expect(runtime.setPort).toHaveBeenCalledWith('A', null);
+      expect(store.binding('A')().portId).toBeNull();
     });
 
     it('a returning port re-attaches the slot with no call from the UI', async () => {
       await hydrateBound();
       midiAccess.ports.set([]);
       TestBed.flushEffects();
-      runtime.setPort.mockClear();
 
       midiAccess.ports.set([PORT_1]);
       TestBed.flushEffects();
 
       expect(store.binding('A')().present).toBe(true);
-      expect(runtime.setPort).toHaveBeenCalledWith('A', 'port-1');
-    });
-
-    it.each(['playing', 'paused'] as const)(
-      'a returning port re-sends the start handshake while the deck is %s',
-      async (state) => {
-        await hydrateBound();
-        midiAccess.ports.set([]);
-        TestBed.flushEffects();
-        transport = state;
-
-        midiAccess.ports.set([PORT_1]);
-        TestBed.flushEffects();
-
-        expect(runtime.resync).toHaveBeenCalledTimes(1);
-        expect(runtime.resync).toHaveBeenCalledWith('A');
-      }
-    );
-
-    it('a returning port does not resync a stopped deck', async () => {
-      await hydrateBound();
-      midiAccess.ports.set([]);
-      TestBed.flushEffects();
-
-      midiAccess.ports.set([PORT_1]);
-      TestBed.flushEffects();
-
-      expect(runtime.resync).not.toHaveBeenCalled();
-    });
-
-    it('re-enumerating while the cartridge stays present does not resync', async () => {
-      await hydrateBound();
-      transport = 'playing';
-
-      midiAccess.ports.set([PORT_1, PORT_2]);
-      TestBed.flushEffects();
-
-      expect(runtime.resync).not.toHaveBeenCalled();
+      expect(store.binding('A')().portId).toBe('port-1');
     });
 
     it('a different cartridge appearing never takes the slot', async () => {
@@ -350,7 +278,7 @@ describe('DeckBindings', () => {
 
       expect(store.binding('A')().present).toBe(false);
       expect(store.binding('A')().device?.id).toBe('1111');
-      expect(runtime.setPort).not.toHaveBeenCalledWith('A', 'port-2');
+      expect(store.binding('A')().portId).not.toBe('port-2');
     });
 
     it('releases the claim on a port that vanished', async () => {
@@ -406,60 +334,6 @@ describe('DeckBindings', () => {
     });
   });
 
-  describe('machine clock', () => {
-    /** The last φ2 the runtime was told for `slot`, `undefined` when it was never told one. */
-    function lastClockFor(slot: 'A' | 'B'): number | null | undefined {
-      return runtime.setTargetClock.mock.calls.filter(([called]) => called === slot).at(-1)?.[1];
-    }
-
-    it("tells the deck the φ2 of the machine its cartridge sits in", () => {
-      devices.set([machine('1111', DeviceVideoStandard.Pal), machine('2222', DeviceVideoStandard.Ntsc)]);
-      midiAccess.ports.set([PORT_1, PORT_2]);
-
-      service.bindDevice('A', '1111');
-      service.bindDevice('B', '2222');
-
-      expect(lastClockFor('A')).toBe(PAL_PHI2_HZ);
-      expect(lastClockFor('B')).toBe(NTSC_PHI2_HZ);
-    });
-
-    it('follows DeviceStore when the bound machine reports its standard', async () => {
-      configure(settingsWith({ slot: 'A', deviceId: '1111', lastSeenName: 'TR-1' }));
-      devices.set([machine('1111', DeviceVideoStandard.Unknown)]);
-      midiAccess.ports.set([PORT_1]);
-      await service.hydrate();
-      TestBed.flushEffects();
-      expect(lastClockFor('A')).toBeNull();
-
-      devices.set([machine('1111', DeviceVideoStandard.Ntsc)]);
-      TestBed.flushEffects();
-
-      expect(lastClockFor('A')).toBe(NTSC_PHI2_HZ);
-    });
-
-    it('keeps the clock of a bound cartridge whose port is missing', () => {
-      devices.set([machine('1111', DeviceVideoStandard.Pal)]);
-
-      service.bindDevice('A', '1111');
-
-      expect(store.binding('A')().present).toBe(false);
-      expect(lastClockFor('A')).toBe(PAL_PHI2_HZ);
-    });
-
-    it('names none for a cartridge DeviceStore does not know, and none once the slot is cleared', () => {
-      devices.set([machine('1111', DeviceVideoStandard.Pal)]);
-      midiAccess.ports.set([PORT_1, PORT_2]);
-
-      service.bindDevice('A', '2222');
-      expect(lastClockFor('A')).toBeNull();
-
-      service.bindDevice('B', '1111');
-      expect(lastClockFor('B')).toBe(PAL_PHI2_HZ);
-      service.bindDevice('B', null);
-      expect(lastClockFor('B')).toBeNull();
-    });
-  });
-
   describe('bindDevice', () => {
     it('binds a cartridge, takes its name from DeviceStore, claims its port and saves it', async () => {
       devices.set([device('1111', 'TR-1')]);
@@ -474,7 +348,7 @@ describe('DeckBindings', () => {
         present: true,
         error: null,
       });
-      expect(runtime.setPort).toHaveBeenCalledWith('A', 'port-1');
+      expect(store.binding('A')().portId).toBe('port-1');
       expect(midiAccess.holderOf('port-1')).toBe('A');
       expect(repository.saved.at(-1)?.deckBindings).toEqual([
         { slot: 'A', deviceId: '1111', lastSeenName: 'TR-1' },
@@ -497,7 +371,7 @@ describe('DeckBindings', () => {
 
       expect(store.binding('A')().present).toBe(false);
       expect(store.binding('A')().device?.id).toBe('1111');
-      expect(runtime.setPort).toHaveBeenCalledWith('A', null);
+      expect(store.binding('A')().portId).toBeNull();
       expect(repository.saved.at(-1)?.deckBindings).toHaveLength(1);
     });
 
@@ -551,7 +425,7 @@ describe('DeckBindings', () => {
 
       expect(store.binding('A')().device).toBeNull();
       expect(store.binding('A')().present).toBe(false);
-      expect(runtime.setPort).toHaveBeenLastCalledWith('A', null);
+      expect(store.binding('A')().portId).toBeNull();
       expect(midiAccess.holderOf('port-1')).toBeNull();
       expect(repository.saved.at(-1)?.deckBindings).toEqual([]);
 
@@ -559,28 +433,6 @@ describe('DeckBindings', () => {
       service.bindDevice('A', '1111');
       service.bindDevice('A', null);
       expect(store.binding('A')().device).toBeNull();
-    });
-
-    it('rebinding a slot to another cartridge while playing re-sends the handshake to its port', () => {
-      midiAccess.ports.set([PORT_1, PORT_2]);
-      service.bindDevice('A', '1111');
-      transport = 'playing';
-      runtime.resync.mockClear();
-
-      service.bindDevice('A', '2222');
-
-      expect(runtime.resync).toHaveBeenCalledWith('A');
-      expect(runtime.setPort).toHaveBeenLastCalledWith('A', 'port-2');
-    });
-
-    it('rebinding a slot to the cartridge it already holds does not resync', () => {
-      midiAccess.ports.set([PORT_1]);
-      service.bindDevice('A', '1111');
-      transport = 'playing';
-
-      service.bindDevice('A', '1111');
-
-      expect(runtime.resync).not.toHaveBeenCalled();
     });
   });
 
@@ -595,12 +447,6 @@ describe('DeckBindings', () => {
 
     expect(midiAccess.requestAccessCalls).toBe(1);
     expect(store.binding('A')().present).toBe(true);
-    expect(runtime.setPort).toHaveBeenCalledWith('A', 'port-1');
-  });
-
-  it('identify reaches the runtime with DECK A', () => {
-    service.identify('A');
-
-    expect(runtime.identify).toHaveBeenCalledWith('A', 'DECK A');
+    expect(store.binding('A')().portId).toBe('port-1');
   });
 });

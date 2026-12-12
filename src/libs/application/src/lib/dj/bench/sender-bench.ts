@@ -1,23 +1,21 @@
-import { milliseconds } from '@sidablist/core';
 import type {
   CartridgeTiming,
   LatenessSummary,
   TimelineRow,
 } from '@teensyrom-nx/asid-sender-protocol';
-import type { DeckRuntime } from '../deck-runtime';
+import type { DeckHost } from '../host/deck-host';
 import type { IAsidSenderLink } from '../ports';
 import { DECK_SLOTS, type Slot } from '../slot';
-import type { DeckSendRoute, SendPath } from '../sender/deck-send-route';
+import type { SendPath } from '../sender/deck-send-route';
 import type { SenderHealthState } from '../sender/sender-health';
 
 export interface SenderBenchDeps {
   readonly supervisor: {
     readonly state: () => SenderHealthState;
-    flip(): void;
     breakOnPurpose(): void;
   };
-  readonly route: DeckSendRoute;
-  readonly runtime: DeckRuntime;
+  /** The host, looked up when a reading asks for it. */
+  readonly host: () => DeckHost;
   readonly link: IAsidSenderLink;
 }
 
@@ -41,23 +39,25 @@ export interface SenderReading {
 
 type BenchHandle = Record<string, unknown> & {
   reset?: () => void;
-  lookahead?: (ms: number) => number[];
 };
 
 let installed: SenderBench | null = null;
 
 /**
- * Dev builds only, from inside an injection context: the sender's bench tools — the `i` and `b`
- * keys, and `djBench.sender()`, `lookahead` and `reset` on the handle the runtime
- * installed. One bench lives per window: installing again first removes the earlier one.
+ * Dev builds only, from inside an injection context: the sender's bench tools — the `b` key, and
+ * `djBench.sender()` and a `reset` that also clears the sender's timing record, on the handle the
+ * deck bench installed. One bench lives per window: installing again first removes the earlier one.
+ *
+ * `path` is where the decks run: `'sender'` in the timing helper, `'mixer'` on this page. A deck's
+ * timing is read from the helper's record by the token of the cartridge its output points at.
  */
 export function installSenderBench(deps: SenderBenchDeps): SenderBench {
   installed?.uninstall();
 
-  const { supervisor, route, runtime, link } = deps;
+  const { supervisor, host, link } = deps;
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'i' && event.key !== 'b') {
+    if (event.key !== 'b') {
       return;
     }
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
@@ -69,11 +69,7 @@ export function installSenderBench(deps: SenderBenchDeps): SenderBench {
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.key === 'i') {
-      supervisor.flip();
-    } else {
-      supervisor.breakOnPurpose();
-    }
+    supervisor.breakOnPurpose();
   };
   window.addEventListener('keydown', onKeyDown, true);
 
@@ -81,32 +77,22 @@ export function installSenderBench(deps: SenderBenchDeps): SenderBench {
   const bench = (globalThis as { djBench?: BenchHandle }).djBench;
   if (bench) {
     const originalReset = bench.reset;
-    const originalLookahead = bench.lookahead;
     bench.reset = (): void => {
       originalReset?.();
       link.clearTiming();
-    };
-    bench.lookahead = (ms: number): number[] => {
-      route.setLookahead(route.path(), milliseconds(ms));
-      const effective = DECK_SLOTS.map((slot) => {
-        runtime.setScheduleAhead(slot, route.lookaheadFor(route.path()));
-        return runtime.scheduleAheadOf(slot);
-      });
-      bench.reset?.();
-      return effective;
     };
     bench['sender'] = async (): Promise<SenderReading> => {
       const report = await link.readTiming();
       const decks: Partial<Record<Slot, CartridgeTiming>> = {};
       for (const slot of DECK_SLOTS) {
-        const token = runtime.deviceToken(slot);
+        const token = host().outputOf(slot)?.cartridge?.token ?? null;
         const timing = report?.cartridges.find((cartridge) => cartridge.token === token);
         if (token !== null && timing !== undefined) {
           decks[slot] = timing;
         }
       }
       const result: SenderReading = {
-        path: route.path(),
+        path: host().placementOf() === 'sender' ? 'sender' : 'mixer',
         state: supervisor.state(),
         answered: report !== null,
         marginMs: report ? { ...report.marginMs } : null,
@@ -121,7 +107,6 @@ export function installSenderBench(deps: SenderBenchDeps): SenderBench {
     };
     restores.push(() => {
       bench.reset = originalReset;
-      bench.lookahead = originalLookahead;
       delete bench['sender'];
     });
   }

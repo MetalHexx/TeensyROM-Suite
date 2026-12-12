@@ -1,9 +1,10 @@
 import { Injectable, computed, effect, inject, type Signal } from '@angular/core';
-import { DeckRuntime } from './deck-runtime';
-import { DeckSlip } from './deck-slip';
+import { beatsPerMinute, inGridSpan } from '@sidablist/analysis';
+import { clamp } from '@sidablist/core';
+import type { DeckUpdate } from '@sidablist/dj';
+import { DeckHost } from './host/deck-host';
 import { DjStore, type DeckBeatGrid, type DeckLoopsState } from './dj-store';
-import { bpmOf, formatBpm, inGridSpan } from './grid/beat-math';
-import { clamp } from './loops/loop-marker-math';
+import { formatBpm } from './grid/beat-math';
 import { formatElapsed } from './selectors/transport-time';
 import type { DeckPlayheadTargets } from './playhead-targets';
 import type { Slot } from './slot';
@@ -33,15 +34,11 @@ function sameLap(a: LapSpan | null, b: LapSpan | null): boolean {
   return a === b || (a !== null && b !== null && a.start === b.start && a.end === b.end);
 }
 
-/** How far `positionFrames` is through `lap`, held to 0–100; 0 with no loop running. */
-function lapPercent(positionFrames: number, lap: LapSpan | null): number {
-  return lap === null
-    ? 0
-    : clamp(((positionFrames - lap.start) / (lap.end - lap.start)) * 100, 0, 100);
-}
-
 /** The deck state a paint reads, each through its own narrow signal. */
 interface SlotSources {
+  readonly status: Signal<string>;
+  readonly varispeed: Signal<boolean>;
+  readonly sampled: Signal<number>;
   readonly lengthFrames: Signal<number | null>;
   readonly playCallIntervalUs: Signal<number | null>;
   readonly beatGrid: Signal<DeckBeatGrid | null>;
@@ -86,8 +83,10 @@ function createSlotPaint(): SlotPaint {
  * the slip's second playhead, hidden outside a departure or where it meets the playhead —
  * straight into their targets, bypassing the store and change detection. The
  * decks' animation-frame loop calls `paint` on the frames it paints on, about 30 a second, when the
- * playhead moved, and `paintReturn` when it did not; each paint reads the live position from the engine and writes only the readouts
- * whose shown value changed. While the deck is not playing that loop does not paint it, so one
+ * playhead moved, and `paintReturn` when it did not. Each paint reads the deck's latest `DeckUpdate`
+ * — its `position`, its `lapProgress` as the loop's live progress and its `slipPosition` as the
+ * return position — so it shows what the package delivered about a frame ago, and writes only the
+ * readouts whose shown value changed. While the deck is not playing that loop does not paint it, so one
  * extra paint is scheduled for anything that changes what the readouts show in the meantime: a
  * stop, pause, seek or load sampling the playhead into the store, the tune's length or play-call
  * interval, the beat grid, the speed, the running loop, a hand letting go. A scrub drag pins the transport to the pointer
@@ -95,9 +94,8 @@ function createSlotPaint(): SlotPaint {
  */
 @Injectable({ providedIn: 'root' })
 export class PlayheadPainter {
-  private readonly runtime = inject(DeckRuntime);
+  private readonly host = inject(DeckHost);
   private readonly store = inject(DjStore);
-  private readonly deckSlip = inject(DeckSlip);
   private readonly slots: Record<Slot, SlotPaint> = { A: createSlotPaint(), B: createSlotPaint() };
   private readonly sources: Record<Slot, SlotSources>;
 
@@ -142,7 +140,8 @@ export class PlayheadPainter {
       return;
     }
     const { lengthFrames, playCallIntervalUs, beatGrid, speed, lap } = this.sources[slot];
-    const position = this.runtime.position(slot);
+    const update = this.liveUpdate(slot);
+    const position = this.positionOf(slot, update);
     const length = lengthFrames();
     const pin = state.pin;
     const shownFrames = pin === null ? position : (pin / 100) * (length ?? 0);
@@ -153,7 +152,7 @@ export class PlayheadPainter {
       targets.transport.setLivePosition(percent);
     }
 
-    this.writeReturn(slot, state, targets, position, length);
+    this.writeReturn(state, targets, position, length, update);
 
     const elapsedText = formatElapsed(shownFrames, playCallIntervalUs());
     if (state.elapsedText !== elapsedText) {
@@ -167,7 +166,7 @@ export class PlayheadPainter {
       targets.transport.setLiveFrame(`frame ${labelFrame}`);
     }
 
-    const progress = lapPercent(position, lap());
+    const progress = lap() === null ? 0 : clamp((update?.lapProgress ?? 0) * 100, 0, 100);
     if (state.lapPercent !== progress) {
       state.lapPercent = progress;
       targets.loops.setLiveProgress(progress);
@@ -177,7 +176,7 @@ export class PlayheadPainter {
     const interval = playCallIntervalUs();
     const bpmText = formatBpm(
       grid && interval && inGridSpan(grid, position)
-        ? bpmOf(grid.beatFrames, interval, speed())
+        ? beatsPerMinute(grid.beatFrames, interval, speed())
         : null
     );
     if (state.bpmText !== bpmText) {
@@ -194,25 +193,37 @@ export class PlayheadPainter {
     if (state.targets === null) {
       return;
     }
+    const update = this.liveUpdate(slot);
     this.writeReturn(
-      slot,
       state,
       state.targets,
-      this.runtime.position(slot),
-      this.sources[slot].lengthFrames()
+      this.positionOf(slot, update),
+      this.sources[slot].lengthFrames(),
+      update
     );
+  }
+
+  /** The deck's latest update while it is moving; null otherwise, when the store's sampled playhead
+   *  is the one to show. */
+  private liveUpdate(slot: Slot): DeckUpdate | null {
+    const { status, varispeed } = this.sources[slot];
+    return status() === 'playing' || varispeed() ? this.host.latestUpdate(slot) : null;
+  }
+
+  private positionOf(slot: Slot, update: DeckUpdate | null): number {
+    return update === null ? this.sources[slot].sampled() : update.position;
   }
 
   /** Writes the second playhead when it changed: hidden with no departure or where it meets the
    *  playhead, else the return frame's share of the tune. */
   private writeReturn(
-    slot: Slot,
     state: SlotPaint,
     targets: DeckPlayheadTargets,
     position: number,
-    length: number | null
+    length: number | null,
+    update: DeckUpdate | null
   ): void {
-    const returnFrame = this.deckSlip.returnFrame(slot);
+    const returnFrame = update?.slipPosition ?? null;
     const returnPercent =
       returnFrame === null || returnFrame === position ? null : scrubPercent(returnFrame, length);
     if (state.returnPercent !== returnPercent) {
@@ -255,7 +266,7 @@ export class PlayheadPainter {
       }
     });
 
-    return { lengthFrames, playCallIntervalUs, beatGrid, speed, lap };
+    return { status, varispeed, sampled, lengthFrames, playCallIntervalUs, beatGrid, speed, lap };
   }
 
   /** Schedules one paint on the next animation frame, at most one pending per deck. */

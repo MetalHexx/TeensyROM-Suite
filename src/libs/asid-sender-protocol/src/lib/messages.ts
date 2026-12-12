@@ -2,19 +2,30 @@ import { isTeensyRomToken } from './teensyrom-token';
 import type { SenderTimingReport } from './timing-report';
 
 export const ASID_SENDER_IDENTITY = 'teensyrom-asid-sender';
-export const ASID_SENDER_PROTOCOL_VERSION = 2;
+export const ASID_SENDER_PROTOCOL_VERSION = 4;
+
+/** The lookahead bounds a hosted deck may use, in ms. Application's clamp reads these. */
+export const MIN_DECK_LOOKAHEAD_MS = 15;
+export const MAX_DECK_LOOKAHEAD_MS = 40;
+
+/** The longest deck id and deck display text the sender accepts, in characters. */
+export const MAX_DECK_ID_CHARS = 32;
+export const MAX_DECK_TEXT_CHARS = 40;
+
+/** The longest `dj-log` message the app accepts, in characters. */
+export const MAX_DJ_LOG_CHARS = 2000;
 
 /** The smallest and largest packet the sender accepts, in bytes. */
 export const MIN_PACKET_BYTES = 3;
 export const MAX_PACKET_BYTES = 1024;
 
-/** The most wake alarms the sender holds armed at once. */
-export const MAX_WAKE_ALARMS = 8;
-
 const SYSEX_START = 0xf0;
 const SYSEX_END = 0xf7;
 
-/** Posted once by the parent through `window.postMessage`, with the channel's port transferred. */
+/**
+ * Posted once by the parent through `window.postMessage`, with two ports transferred: `ports[0]` the
+ * sender channel, `ports[1]` the DJ package's carry (required from version 3).
+ */
 export interface ConnectMessage {
   readonly k: 'connect';
   readonly identity: string;
@@ -42,9 +53,15 @@ export type AppToSender =
     }
   | { readonly k: 'timing'; readonly id: number }
   | { readonly k: 'timing-clear' }
-  /** `at` is the shared clock. Replaces any wake armed under `id`. */
-  | { readonly k: 'wake-at'; readonly id: number; readonly at: number }
-  | { readonly k: 'wake-cancel'; readonly id: number };
+  /** Points a hosted deck's output at one cartridge (null = none) with its lookahead and the target's clock rate. */
+  | {
+      readonly k: 'deck-output';
+      readonly deck: string;
+      readonly token: string | null;
+      readonly lookaheadMs: number;
+      readonly targetClockHz: number | null;
+    }
+  | { readonly k: 'deck-text'; readonly deck: string; readonly text: string };
 
 /** Everything the sender sends back over the connected `MessagePort`. */
 export type SenderToApp =
@@ -63,8 +80,8 @@ export type SenderToApp =
       readonly token?: string;
       readonly detail: string;
     }
-  /** A due wake. `at` is the time asked for, `t` when the sender sent it; both the shared clock. */
-  | { readonly k: 'wake'; readonly id: number; readonly at: number; readonly t: number };
+  /** The DJ package's log inside the sender (refusals, warnings), relayed to the page's engine log. */
+  | { readonly k: 'dj-log'; readonly level: 'warn' | 'error'; readonly message: string };
 
 type Fields = Record<string, unknown>;
 
@@ -80,12 +97,24 @@ function hasNumbers(value: unknown, keys: readonly string[]): boolean {
   return isFields(value) && keys.every((key) => isNumber(value[key]));
 }
 
-function isWakeId(value: unknown): boolean {
-  return Number.isSafeInteger(value) && (value as number) > 0;
-}
-
 function isVisibility(value: unknown): boolean {
   return value === 'visible' || value === 'hidden';
+}
+
+function isDeckOutput(value: Fields): boolean {
+  const { token, lookaheadMs, targetClockHz } = value;
+  return (
+    isDeckId(value['deck']) &&
+    (token === null || isTeensyRomToken(token)) &&
+    isNumber(lookaheadMs) &&
+    lookaheadMs >= MIN_DECK_LOOKAHEAD_MS &&
+    lookaheadMs <= MAX_DECK_LOOKAHEAD_MS &&
+    (targetClockHz === null || (isNumber(targetClockHz) && targetClockHz > 0))
+  );
+}
+
+function isDeckId(value: unknown): boolean {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_DECK_ID_CHARS;
 }
 
 function isPacket(value: Fields): boolean {
@@ -114,7 +143,9 @@ export function isConnectMessage(value: unknown): value is ConnectMessage {
 /**
  * An app message of a known kind with well-formed fields. A `packet` passes only when it is
  * valid: a token of the TeensyROM pattern, 3 to 1024 bytes that start with 0xF0 and end with
- * 0xF7, and a due time that is null or finite. A wake's `id` must be a positive safe integer.
+ * 0xF7, and a due time that is null or finite. A deck message names a deck of 1 to 32
+ * characters; `deck-output` carries a lookahead within `MIN_DECK_LOOKAHEAD_MS..MAX_DECK_LOOKAHEAD_MS`
+ * and a clock rate that is null or positive.
  */
 export function isAppToSender(value: unknown): value is AppToSender {
   if (!isFields(value)) {
@@ -132,10 +163,14 @@ export function isAppToSender(value: unknown): value is AppToSender {
       return hasNumbers(value, ['id', 'holdStart', 'holdEnd']);
     case 'timing-clear':
       return true;
-    case 'wake-at':
-      return isWakeId(value['id']) && isNumber(value['at']);
-    case 'wake-cancel':
-      return isWakeId(value['id']);
+    case 'deck-output':
+      return isDeckOutput(value);
+    case 'deck-text':
+      return (
+        isDeckId(value['deck']) &&
+        typeof value['text'] === 'string' &&
+        value['text'].length <= MAX_DECK_TEXT_CHARS
+      );
     default:
       return false;
   }
@@ -224,8 +259,12 @@ export function isSenderToApp(value: unknown): value is SenderToApp {
         (value['token'] === undefined || typeof value['token'] === 'string') &&
         typeof value['detail'] === 'string'
       );
-    case 'wake':
-      return isWakeId(value['id']) && hasNumbers(value, ['at', 't']);
+    case 'dj-log':
+      return (
+        (value['level'] === 'warn' || value['level'] === 'error') &&
+        typeof value['message'] === 'string' &&
+        value['message'].length <= MAX_DJ_LOG_CHARS
+      );
     default:
       return false;
   }

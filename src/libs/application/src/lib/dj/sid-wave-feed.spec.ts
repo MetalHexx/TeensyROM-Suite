@@ -1,11 +1,12 @@
 import { isDevMode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { SID_REGISTER_COUNT } from '@sidablist/core';
+import { SID_REGISTER_COUNT, createDeliveryBatch } from '@sidablist/core';
 import type { DeliveryBatch } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
-import { DeckRuntime } from './deck-runtime';
 import { DjStore } from './dj-store';
+import { DeckHost } from './host/deck-host';
+import { FakeDeckHost } from './testing/fake-deck-host';
 import { SidWaveFeed } from './sid-wave-feed';
 import type { Slot } from './slot';
 import { WAVE_HISTORY_CAPACITY } from './wave-feed-targets';
@@ -53,6 +54,23 @@ describe('SidWaveFeed', () => {
   let drains: ScriptedDrain[];
   let keepDeliveries: ReturnType<typeof vi.fn>;
   let drainDeliveries: ReturnType<typeof vi.fn>;
+
+  /** A host that keeps the history on request and answers a drain with what the spec scripted. */
+  function deckHost(): FakeDeckHost {
+    const host = new FakeDeckHost();
+    host.request = (request) => {
+      host.requests.push(request);
+      if (request.kind === 'keep-deliveries') {
+        keepDeliveries(request.deck, request.capacity);
+      } else if (request.kind === 'deliveries') {
+        const batch = createDeliveryBatch(WAVE_HISTORY_CAPACITY);
+        drainDeliveries(request.deck, batch);
+        host.emit({ kind: 'deliveries', deck: request.deck, batch });
+      }
+      return true;
+    };
+    return host;
+  }
 
   let calls: RecordedCall[];
   let states: WaveDeckState[];
@@ -122,7 +140,7 @@ describe('SidWaveFeed', () => {
     vi.mocked(logWarn).mockClear();
 
     TestBed.configureTestingModule({
-      providers: [{ provide: DeckRuntime, useValue: { keepDeliveries, drainDeliveries } }],
+      providers: [{ provide: DeckHost, useValue: deckHost() }],
     });
     feed = TestBed.inject(SidWaveFeed);
     store = TestBed.inject(DjStore);
@@ -151,18 +169,7 @@ describe('SidWaveFeed', () => {
       expect(keepDeliveries).not.toHaveBeenCalled();
     });
 
-    it('warns once and does not throw for a slot the runtime has not built', () => {
-      keepDeliveries.mockImplementation(() => {
-        throw new Error('DeckRuntime: slot A has not been built');
-      });
-
-      expect(() => feed.attach('A', target)).not.toThrow();
-      feed.attach('A', target);
-
-      expect(vi.mocked(logWarn).mock.calls.filter(([m]) => m.startsWith('SidWaveFeed'))).toHaveLength(1);
-    });
-
-    it('never touches the runtime when a paint finds nothing attached', () => {
+    it('never touches the host when a paint finds nothing attached', () => {
       feed.paint('A');
 
       expect(keepDeliveries).not.toHaveBeenCalled();
@@ -332,23 +339,24 @@ describe('SidWaveFeed', () => {
       expect(drainDeliveries).not.toHaveBeenCalled();
     });
 
-    it('discards a checked-out writer, warns once and carries on when a fault interrupts the paint', () => {
-      drainDeliveries.mockImplementationOnce(() => {
+    it('warns once and carries on when a fault interrupts the hand-off', () => {
+      drain({ entries: [{ timeMs: 1 }] });
+      drain({ entries: [{ timeMs: 2 }] });
+      submit.mockImplementationOnce(() => {
         throw new Error('boom');
       });
-      drainDeliveries.mockImplementationOnce(() => {
+      submit.mockImplementationOnce(() => {
         throw new Error('boom');
       });
 
       feed.paint('A');
       feed.paint('A');
 
-      expect(discard).toHaveBeenCalledTimes(2);
       expect(vi.mocked(logWarn).mock.calls.filter(([m]) => m.startsWith('SidWaveFeed'))).toHaveLength(1);
 
       drain({ entries: [{ timeMs: 1 }] });
       feed.paint('A');
-      expect(submit).toHaveBeenCalledTimes(1);
+      expect(submit).toHaveBeenCalledTimes(3);
     });
 
     it('does nothing while suppressed and turns the history back on when released', () => {
@@ -453,7 +461,7 @@ describe('SidWaveFeed', () => {
       (globalThis as { djBench?: unknown }).djBench = handle;
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
-        providers: [{ provide: DeckRuntime, useValue: { keepDeliveries, drainDeliveries } }],
+        providers: [{ provide: DeckHost, useValue: deckHost() }],
       });
       const created = TestBed.inject(SidWaveFeed);
       TestBed.flushEffects();
@@ -486,16 +494,11 @@ describe('SidWaveFeed', () => {
       expect(benchedFeed.stats()['handOffMaxMs']).toBeGreaterThanOrEqual(0);
     });
 
-    it('switches only the engine history on history(on), for each slot that is built', () => {
+    it('switches only the engine history on history(on), for each deck', () => {
       const { bench, feed: benchedFeed } = benchFeed();
       const detail = recordingTarget();
       benchedFeed.attach('A', detail);
       keepDeliveries.mockClear();
-      keepDeliveries.mockImplementation((slot: Slot) => {
-        if (slot === 'B') {
-          throw new Error('DeckRuntime: slot B has not been built');
-        }
-      });
 
       bench?.history(true);
       expect(keepDeliveries).toHaveBeenCalledWith('A', WAVE_HISTORY_CAPACITY);
@@ -529,7 +532,7 @@ describe('SidWaveFeed', () => {
       delete (globalThis as { djBench?: unknown }).djBench;
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
-        providers: [{ provide: DeckRuntime, useValue: { keepDeliveries, drainDeliveries } }],
+        providers: [{ provide: DeckHost, useValue: deckHost() }],
       });
       expect(() => TestBed.inject(SidWaveFeed)).not.toThrow();
       expect((globalThis as { djBench?: unknown }).djBench).toBeUndefined();
