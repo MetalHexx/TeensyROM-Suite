@@ -16,7 +16,7 @@
         "reportsDirectory": "../../coverage/{projectRoot}"
       },
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "executor": "@nx/vite:test"
+      "executor": "@nx/vitest:test"
     }
   }
 }

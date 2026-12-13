@@ -5,10 +5,9 @@
   "sourceRoot": "apps/teensyrom-ui-e2e/src",
   "tags": ["scope:e2e"],
   "implicitDependencies": ["teensyrom-ui"],
-  "// targets": "to see all targets run: nx show project teensyrom-ui-e2e --web",
   "targets": {
     "test": {
-      "executor": "@nx/vite:test",
+      "executor": "@nx/vitest:test",
       "outputs": ["{projectRoot}/coverage"],
       "options": {
         "passWithNoTests": true,

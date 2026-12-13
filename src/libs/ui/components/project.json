@@ -7,7 +7,7 @@
   "tags": ["scope:shared", "type:ui"],
   "targets": {
     "test": {
-      "executor": "@nx/vite:test",
+      "executor": "@nx/vitest:test",
       "outputs": ["{options.reportsDirectory}"],
       "options": {
         "reportsDirectory": "../../../coverage/libs/ui/components",
@@ -24,7 +24,14 @@
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
         "compodoc": true,
-        "compodocArgs": ["-p", "libs/ui/components/tsconfig.lib.json", "-e", "json", "-d", "libs/ui/components"],
+        "compodocArgs": [
+          "-p",
+          "libs/ui/components/tsconfig.lib.json",
+          "-e",
+          "json",
+          "-d",
+          "libs/ui/components"
+        ],
         "styles": ["libs/ui/styles/src/lib/theme/styles.scss"],
         "stylePreprocessorOptions": {
           "includePaths": ["libs/ui/styles/src/lib"]
@@ -44,7 +51,14 @@
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
         "compodoc": true,
-        "compodocArgs": ["-p", "libs/ui/components/tsconfig.lib.json", "-e", "json", "-d", "libs/ui/components"],
+        "compodocArgs": [
+          "-p",
+          "libs/ui/components/tsconfig.lib.json",
+          "-e",
+          "json",
+          "-d",
+          "libs/ui/components"
+        ],
         "styles": ["libs/ui/styles/src/lib/theme/styles.scss"],
         "stylePreprocessorOptions": {
           "includePaths": ["libs/ui/styles/src/lib"]

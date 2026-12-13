@@ -2,17 +2,25 @@ packages:
   - 'apps/*'
   - 'libs/*'
 
-ignoredBuiltDependencies:
-  - '@nestjs/core'
-  - '@openapitools/openapi-generator-cli'
-  - '@parcel/watcher'
-  - '@swc/core'
-  - esbuild
-  - lmdb
-  - msgpackr-extract
-  - msw
-  - nx
-  - unrs-resolver
-onlyBuiltDependencies:
-  - cypress
-  - electron
+# Moved from .npmrc, which pnpm reads only for auth, registry, TLS and proxy now.
+autoInstallPeers: true
+strictPeerDependencies: false
+
+# Refuse any release younger than a week (minutes). Setting it makes the check strict.
+minimumReleaseAge: 10080
+
+# Install scripts: only `true` entries run. A new `true` needs a reason in a comment.
+allowBuilds:
+  cypress: true # downloads the Cypress binary
+  electron: true # downloads the Electron binary
+  '@nestjs/core': false
+  '@openapitools/openapi-generator-cli': false
+  '@parcel/watcher': false
+  '@swc/core': false
+  electron-winstaller: false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+  msw: false
+  nx: false
+  unrs-resolver: false
