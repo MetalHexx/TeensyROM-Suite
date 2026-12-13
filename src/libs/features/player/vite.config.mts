@@ -35,11 +35,7 @@ export default defineConfig(() => ({
     // runner's fixed RAM at once - that combined peak, not this project in isolation,
     // is what crashed a worker on CI. Lowered further to reduce this project's own
     // peak footprint during that shared window.
-    poolOptions: {
-      threads: {
-        maxThreads: 2,
-      },
-    },
+    maxWorkers: 2,
     onConsoleLog(log) {
       if (log.includes('Could not parse CSS stylesheet')) {
         return false;

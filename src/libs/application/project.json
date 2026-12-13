@@ -13,7 +13,7 @@
     "test": {
       "options": {
         "passWithNoTests": true,
-        "reportsDirectory": "../../coverage/{projectRoot}"
+        "reportsDirectory": "coverage/{projectRoot}"
       },
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "executor": "@nx/vitest:test"

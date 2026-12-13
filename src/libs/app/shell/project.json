@@ -13,7 +13,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "reportsDirectory": "../../../coverage/libs/app/shell"
+        "reportsDirectory": "coverage/libs/app/shell"
       }
     }
   }

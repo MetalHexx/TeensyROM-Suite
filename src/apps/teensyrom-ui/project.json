@@ -102,7 +102,7 @@
       "executor": "@nx/vitest:test",
       "outputs": ["{options.reportsDirectory}"],
       "options": {
-        "reportsDirectory": "../../coverage/apps/teensyrom-ui"
+        "reportsDirectory": "coverage/apps/teensyrom-ui"
       }
     },
     "test-ui-watch": {

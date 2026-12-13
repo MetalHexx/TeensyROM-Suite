@@ -10,7 +10,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "reportsDirectory": "../../../coverage/libs/features/devices"
+        "reportsDirectory": "coverage/libs/features/devices"
       }
     },
     "lint": {

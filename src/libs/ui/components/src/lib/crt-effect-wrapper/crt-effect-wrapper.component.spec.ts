@@ -37,7 +37,9 @@ const mockRendererInstance: {
 
 vi.mock('./webgl/crt-renderer', () => ({
   CrtRenderer: Object.assign(
-    vi.fn(() => mockRendererInstance),
+    vi.fn(function () {
+      return mockRendererInstance;
+    }),
     { isSupported: vi.fn(() => false) }
   ),
 }));
