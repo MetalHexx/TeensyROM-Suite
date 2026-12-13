@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { DirectoryNavigateComponent } from './directory-navigate/directory-navigate.component';
 import { DirectoryBreadcrumbComponent } from './directory-breadcrumb/directory-breadcrumb.component';
 
@@ -34,6 +34,7 @@ import { DirectoryBreadcrumbComponent } from './directory-breadcrumb/directory-b
   standalone: true,
   imports: [DirectoryNavigateComponent, DirectoryBreadcrumbComponent],
   templateUrl: './directory-trail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './directory-trail.component.scss',
 })
 export class DirectoryTrailComponent {

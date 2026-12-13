@@ -12,61 +12,118 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  CategoryMapping,
-  ContentEntryContainerV2,
-  ContentItem,
-  Preset,
-} from '../models/index';
 import {
+    type CategoryMapping,
     CategoryMappingFromJSON,
     CategoryMappingToJSON,
+} from '../models/CategoryMapping';
+import {
+    type ContentEntryContainerV2,
     ContentEntryContainerV2FromJSON,
     ContentEntryContainerV2ToJSON,
+} from '../models/ContentEntryContainerV2';
+import {
+    type ContentItem,
     ContentItemFromJSON,
     ContentItemToJSON,
+} from '../models/ContentItem';
+import {
+    type Preset,
     PresetFromJSON,
     PresetToJSON,
-} from '../models/index';
+} from '../models/Preset';
 
 export interface AqlQueryRequest {
+    /**
+     * 
+     */
     query?: string;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface AqlQuery1Request {
+    /**
+     * 
+     */
     offset: number;
+    /**
+     * 
+     */
     query?: string;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface AqlQuery2Request {
+    /**
+     * 
+     */
     offset: number;
+    /**
+     * 
+     */
     limit: number;
+    /**
+     * 
+     */
     query?: string;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetCategoriesRequest {
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetContentEntry1Request {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetFile1Request {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * 
+     */
     fileId: string;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface PresetsRequest {
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
@@ -76,8 +133,9 @@ export interface PresetsRequest {
 export class SearchFacadeApiService extends runtime.BaseAPI {
 
     /**
+     * Creates request options for aqlQuery without sending the request
      */
-    async aqlQueryRaw(requestParameters: AqlQueryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+    async aqlQueryRequestOpts(requestParameters: AqlQueryRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['query'] != null) {
@@ -90,12 +148,22 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/aql`,
+
+        let urlPath = `/search/aql`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async aqlQueryRaw(requestParameters: AqlQueryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+        const requestOptions = await this.aqlQueryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(ContentItemFromJSON));
     }
@@ -108,8 +176,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for aqlQuery1 without sending the request
      */
-    async aqlQuery1Raw(requestParameters: AqlQuery1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+    async aqlQuery1RequestOpts(requestParameters: AqlQuery1Request): Promise<runtime.RequestOpts> {
         if (requestParameters['offset'] == null) {
             throw new runtime.RequiredError(
                 'offset',
@@ -129,12 +198,23 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/aql/{offset}`.replace(`{${"offset"}}`, encodeURIComponent(String(requestParameters['offset']))),
+
+        let urlPath = `/search/aql/{offset}`;
+        urlPath = urlPath.replace('{offset}', encodeURIComponent(String(requestParameters['offset'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async aqlQuery1Raw(requestParameters: AqlQuery1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+        const requestOptions = await this.aqlQuery1RequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(ContentItemFromJSON));
     }
@@ -147,8 +227,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for aqlQuery2 without sending the request
      */
-    async aqlQuery2Raw(requestParameters: AqlQuery2Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+    async aqlQuery2RequestOpts(requestParameters: AqlQuery2Request): Promise<runtime.RequestOpts> {
         if (requestParameters['offset'] == null) {
             throw new runtime.RequiredError(
                 'offset',
@@ -175,12 +256,24 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/aql/{offset}/{limit}`.replace(`{${"offset"}}`, encodeURIComponent(String(requestParameters['offset']))).replace(`{${"limit"}}`, encodeURIComponent(String(requestParameters['limit']))),
+
+        let urlPath = `/search/aql/{offset}/{limit}`;
+        urlPath = urlPath.replace('{offset}', encodeURIComponent(String(requestParameters['offset'])));
+        urlPath = urlPath.replace('{limit}', encodeURIComponent(String(requestParameters['limit'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async aqlQuery2Raw(requestParameters: AqlQuery2Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+        const requestOptions = await this.aqlQuery2RequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(ContentItemFromJSON));
     }
@@ -193,8 +286,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getCategories without sending the request
      */
-    async getCategoriesRaw(requestParameters: GetCategoriesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<CategoryMapping>>> {
+    async getCategoriesRequestOpts(requestParameters: GetCategoriesRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -203,12 +297,22 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/categories`,
+
+        let urlPath = `/search/categories`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getCategoriesRaw(requestParameters: GetCategoriesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<CategoryMapping>>> {
+        const requestOptions = await this.getCategoriesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(CategoryMappingFromJSON));
     }
@@ -221,8 +325,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getContentEntry1 without sending the request
      */
-    async getContentEntry1Raw(requestParameters: GetContentEntry1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentEntryContainerV2>> {
+    async getContentEntry1RequestOpts(requestParameters: GetContentEntry1Request): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -245,12 +350,24 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/entries/{itemId}/{categoryId}`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))),
+
+        let urlPath = `/search/entries/{itemId}/{categoryId}`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getContentEntry1Raw(requestParameters: GetContentEntry1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentEntryContainerV2>> {
+        const requestOptions = await this.getContentEntry1RequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ContentEntryContainerV2FromJSON(jsonValue));
     }
@@ -263,8 +380,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getFile1 without sending the request
      */
-    async getFile1Raw(requestParameters: GetFile1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async getFile1RequestOpts(requestParameters: GetFile1Request): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -294,12 +412,25 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/bin/{itemId}/{categoryId}/{fileId}`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))).replace(`{${"fileId"}}`, encodeURIComponent(String(requestParameters['fileId']))),
+
+        let urlPath = `/search/bin/{itemId}/{categoryId}/{fileId}`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+        urlPath = urlPath.replace('{fileId}', encodeURIComponent(String(requestParameters['fileId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getFile1Raw(requestParameters: GetFile1Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.getFile1RequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<string>(response);
@@ -316,8 +447,9 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for presets without sending the request
      */
-    async presetsRaw(requestParameters: PresetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<Preset>>> {
+    async presetsRequestOpts(requestParameters: PresetsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -326,12 +458,22 @@ export class SearchFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/aql/presets`,
+
+        let urlPath = `/search/aql/presets`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async presetsRaw(requestParameters: PresetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<Preset>>> {
+        const requestOptions = await this.presetsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(PresetFromJSON));
     }

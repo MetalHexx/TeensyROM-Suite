@@ -1,4 +1,5 @@
 import 'zone.js';
+import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { getTestBed } from '@angular/core/testing';
 import {
   BrowserDynamicTestingModule,
@@ -22,4 +23,10 @@ if (!globalThis.ReadableStream) {
 }
 
 // Initialize Angular testing environment
-getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
+@NgModule({ providers: [provideZoneChangeDetection()] })
+export class ZoneChangeDetectionModule {}
+
+getTestBed().initTestEnvironment(
+  [ZoneChangeDetectionModule, BrowserDynamicTestingModule],
+  platformBrowserDynamicTesting()
+);

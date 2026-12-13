@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface VideoSettingsDto {
     /**
      * Enable video capture component visibility in player view.
-     * @type {boolean}
-     * @memberof VideoSettingsDto
      */
     enableVideo: boolean;
     /**
      * Identifier of the video device to use for capture.
-     * @type {string}
-     * @memberof VideoSettingsDto
      */
     videoDeviceId: string;
 }

@@ -192,7 +192,7 @@ pnpm nx test player --watch=false
 **Maintain consistency and best practices**:
 
 - Use signal-based inputs/outputs (`input()`, `output()`)
-- Follow modern Angular 19 control flow (`@if`, `@for`, `@switch`)
+- Follow modern Angular 22 control flow (`@if`, `@for`, `@switch`)
 - Respect Clean Architecture layer boundaries
 - Use domain contracts via injection tokens
 - Map API client types to domain enums

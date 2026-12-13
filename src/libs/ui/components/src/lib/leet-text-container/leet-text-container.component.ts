@@ -7,8 +7,9 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import type { AnimationParentMode } from '../shared/animation.types';
 import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
 
@@ -32,12 +33,13 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
  */
 @Component({
   selector: 'lib-leet-text-container',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './leet-text-container.component.html',
   styleUrl: './leet-text-container.component.scss',
   host: {
     '[class.animating]': 'isAnimating()',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: PARENT_ANIMATION_COMPLETE,

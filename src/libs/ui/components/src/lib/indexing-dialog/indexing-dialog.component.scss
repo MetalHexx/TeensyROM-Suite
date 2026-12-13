@@ -270,7 +270,7 @@
   @include dialog.bottom-bar;
 
   &.progress-success {
-    --mdc-linear-progress-active-indicator-color: var(--color-success);
+    --mat-progress-bar-active-indicator-color: var(--color-success);
   }
 }
 

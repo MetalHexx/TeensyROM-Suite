@@ -21,44 +21,30 @@ import { mapValues } from '../runtime';
 export interface DeviceThemePartDto {
     /**
      * Menu background color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     background: number;
     /**
      * Menu border color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     border: number;
     /**
      * Banner color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     banner: number;
     /**
      * Clock color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     time: number;
     /**
      * Menu option color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     option: number;
     /**
      * Sources line color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     sources: number;
     /**
      * Device name color, 0-15.
-     * @type {number}
-     * @memberof DeviceThemePartDto
      */
     name: number;
 }

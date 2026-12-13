@@ -1,5 +1,15 @@
-import { Component, input, output, signal, computed, inject, Self, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  computed,
+  inject,
+  Self,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { trigger, style, transition, animate } from '@angular/animations';
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';
 import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
@@ -32,7 +42,7 @@ export type ContainerAnimationDirection = AnimationDirection | 'slide-down' | 's
  */
 @Component({
   selector: 'lib-sliding-container',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './sliding-container.component.html',
   styleUrl: './sliding-container.component.scss',
   host: {
@@ -49,6 +59,7 @@ export type ContainerAnimationDirection = AnimationDirection | 'slide-down' | 's
       deps: [[new Self(), SlidingContainerComponent]],
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('containerAnimation', [
       transition(

@@ -29,8 +29,6 @@ import {
 export interface SetWatchFolderFileTypesResponse {
     /**
      * 
-     * @type {WatchFolderDto}
-     * @memberof SetWatchFolderFileTypesResponse
      */
     watchFolder: WatchFolderDto;
 }

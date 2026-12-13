@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface YouTubeVideoDto {
     /**
      * The YouTube video ID.
-     * @type {string}
-     * @memberof YouTubeVideoDto
      */
     videoId: string;
     /**
      * The full URL to the YouTube video.
-     * @type {string}
-     * @memberof YouTubeVideoDto
      */
     url: string;
     /**
      * The YouTube channel name.
-     * @type {string}
-     * @memberof YouTubeVideoDto
      */
     channel: string;
     /**
      * The subtune number associated with this video.
-     * @type {number}
-     * @memberof YouTubeVideoDto
      */
     subtune: number;
 }

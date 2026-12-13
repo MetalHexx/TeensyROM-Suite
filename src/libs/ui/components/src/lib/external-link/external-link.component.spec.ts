@@ -1,3 +1,4 @@
+import { provideNgReflectAttributes } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ExternalLinkComponent } from './external-link.component';
 
@@ -8,6 +9,7 @@ describe('ExternalLinkComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ExternalLinkComponent],
+      providers: [provideNgReflectAttributes()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ExternalLinkComponent);

@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface PingDeviceResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof PingDeviceResponse
      */
     message: string;
 }

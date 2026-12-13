@@ -1,5 +1,5 @@
-import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipDirective, TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
@@ -43,8 +43,9 @@ export type IconButtonColor = 'normal' | 'highlight' | 'success' | 'error' | 'di
  */
 @Component({
   selector: 'lib-icon-button',
-  imports: [CommonModule, MatButtonModule, MatIconModule, TooltipDirective],
+  imports: [MatButtonModule, MatIconModule, TooltipDirective],
   templateUrl: './icon-button.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './icon-button.component.scss',
 })
 export class IconButtonComponent {

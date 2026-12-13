@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface DjLibraryStateDto {
     /**
      * The id of the current set, or null when none is.
-     * @type {string}
-     * @memberof DjLibraryStateDto
      */
     currentSetId?: string | null;
 }
@@ -44,7 +42,7 @@ export function DjLibraryStateDtoFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'currentSetId': json['currentSetId'] == null ? undefined : json['currentSetId'],
+        'currentSetId': json['currentSetId'] === undefined ? undefined : json['currentSetId'] === null ? null : json['currentSetId'],
     };
 }
 

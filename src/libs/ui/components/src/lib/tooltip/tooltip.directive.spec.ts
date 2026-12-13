@@ -1,4 +1,4 @@
-import { Component, DebugElement, signal } from '@angular/core';
+import { Component, DebugElement, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -12,6 +12,7 @@ import { PreferencesService } from '@teensyrom-nx/ui/styles';
 @Component({
   standalone: true,
   imports: [TooltipDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div
       [libTooltip]="tooltipConfig()"

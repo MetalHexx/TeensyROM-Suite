@@ -36,20 +36,14 @@ import {
 export interface StorageCacheDto {
     /**
      * The list of subdirectories in the cached directory.
-     * @type {Array<DirectoryItemDto>}
-     * @memberof StorageCacheDto
      */
     directories: Array<DirectoryItemDto>;
     /**
      * The list of files in the cached directory.
-     * @type {Array<FileItemDto>}
-     * @memberof StorageCacheDto
      */
     files: Array<FileItemDto>;
     /**
      * The full path to the cached directory.
-     * @type {string}
-     * @memberof StorageCacheDto
      */
     path: string;
 }

@@ -29,8 +29,6 @@ import {
 export interface SealJobResponse {
     /**
      * 
-     * @type {TransferJobDto}
-     * @memberof SealJobResponse
      */
     job: TransferJobDto;
 }

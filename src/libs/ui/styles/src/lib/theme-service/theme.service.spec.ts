@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ThemeService } from './theme.service';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/core';
 
 describe('ThemeService', () => {
   let service: ThemeService;

@@ -1,4 +1,4 @@
-import { Component, input, computed, inject, output } from '@angular/core';
+import { Component, input, computed, inject, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -51,6 +51,7 @@ const HARDWARE_LABELS: Partial<Record<DeviceHardwareVariant, string>> = {
     StorageItemComponent,
   ],
   templateUrl: './device-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './device-item.component.scss',
 })
 export class DeviceItemComponent {

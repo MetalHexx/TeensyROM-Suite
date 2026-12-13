@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { StorageType } from '@teensyrom-nx/domain';
@@ -7,6 +7,7 @@ import { BrowseTreeComponent, BrowseTreeModel } from './browse-tree.component';
 @Component({
   standalone: true,
   imports: [BrowseTreeComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-browse-tree
       [model]="model()"

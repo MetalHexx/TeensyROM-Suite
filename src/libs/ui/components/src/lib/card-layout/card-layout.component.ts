@@ -8,8 +8,9 @@ import {
   signal,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatCardModule } from '@angular/material/card';
 import type { GlassyIntensity } from '../shared/glassy.types';
 
@@ -43,10 +44,11 @@ import type { GlassyIntensity } from '../shared/glassy.types';
  */
 @Component({
   selector: 'lib-card-layout',
-  imports: [CommonModule, MatCardModule],
+  imports: [MatCardModule],
   templateUrl: './card-layout.component.html',
   styleUrl: './card-layout.component.scss',
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.no-overflow]': 'enableOverflow() === false',
     '[style.--card-layout-corner-reserve.px]': 'cornerReservePx()',
@@ -98,12 +100,12 @@ export class CardLayoutComponent implements AfterViewInit, OnDestroy {
    */
   protected computedCardClass = computed(() => {
     const classes: string[] = [];
-    
+
     // Add custom cardClass if provided
     if (this.cardClass()) {
       classes.push(this.cardClass());
     }
-    
+
     // Add glassy classes if enabled
     if (this.glassy()) {
       const intensity = this.glassyIntensity();
@@ -114,7 +116,7 @@ export class CardLayoutComponent implements AfterViewInit, OnDestroy {
         classes.push('elevated-card');
       }
     }
-    
+
     return classes.join(' ');
   });
 

@@ -10,7 +10,7 @@ import {
   DestroyRef,
   ComponentRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Overlay, OverlayModule, OverlayRef, ConnectedPosition } from '@angular/cdk/overlay';
 import { ComponentPortal, PortalModule } from '@angular/cdk/portal';
 import { CrtSettingsPanelComponent } from './crt-settings-panel.component';
@@ -54,7 +54,7 @@ import { AnyPresetName, CrtPresetName } from '../crt-effect-wrapper/crt-settings
 @Component({
   selector: 'lib-crt-settings-panel-overlay',
   standalone: true,
-  imports: [CommonModule, OverlayModule, PortalModule],
+  imports: [OverlayModule, PortalModule],
   template: `
     <!-- Invisible anchor element for overlay positioning -->
     <div #anchor class="overlay-anchor"></div>

@@ -21,50 +21,34 @@ import { mapValues } from '../runtime';
 export interface FlipInfoEntry {
     /**
      * 
-     * @type {string}
-     * @memberof FlipInfoEntry
      */
     diskName?: string;
     /**
      * 
-     * @type {number}
-     * @memberof FlipInfoEntry
      */
     length?: number;
     /**
      * 
-     * @type {string}
-     * @memberof FlipInfoEntry
      */
     id?: string;
     /**
      * 
-     * @type {number}
-     * @memberof FlipInfoEntry
      */
     category?: number;
     /**
      * 
-     * @type {string}
-     * @memberof FlipInfoEntry
      */
     name?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FlipInfoEntry
      */
     group?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FlipInfoEntry
      */
     event?: string;
     /**
      * 
-     * @type {number}
-     * @memberof FlipInfoEntry
      */
     year?: number;
 }

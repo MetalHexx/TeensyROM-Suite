@@ -1,5 +1,5 @@
-import { Component, input, output, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { IconButtonComponent } from '../icon-button/icon-button.component';
@@ -35,7 +35,6 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
   selector: 'lib-confirmation-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MatSlideToggleModule,
     IconButtonComponent,
@@ -43,6 +42,7 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
     StyledIconComponent,
   ],
   templateUrl: './confirmation-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './confirmation-dialog.component.scss',
 })
 export class ConfirmationDialogComponent {

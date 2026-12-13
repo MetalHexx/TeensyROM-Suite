@@ -1,5 +1,12 @@
-import { Component, inject, input, computed, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  inject,
+  input,
+  computed,
+  ChangeDetectionStrategy,
+  booleanAttribute,
+} from '@angular/core';
+
 import {
   ScalingCompactCardComponent,
   IconButtonComponent,
@@ -17,7 +24,6 @@ import { VolumePopupComponent } from '../player-toolbar/volume-control/volume-po
 @Component({
   selector: 'lib-player-toolbar-mini',
   imports: [
-    CommonModule,
     ScalingCompactCardComponent,
     IconButtonComponent,
     SlidingContainerComponent,

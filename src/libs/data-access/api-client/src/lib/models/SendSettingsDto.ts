@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface SendSettingsDto {
     /**
      * Whole milliseconds each frame is stamped past its due time on the sender path: from the floor to 40.
-     * @type {number}
-     * @memberof SendSettingsDto
      */
     lookaheadMs: number;
     /**
      * Whether the decks send through the timing helper.
-     * @type {boolean}
-     * @memberof SendSettingsDto
      */
     senderEnabled: boolean;
 }

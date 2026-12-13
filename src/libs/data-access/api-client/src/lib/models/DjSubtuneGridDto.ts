@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface DjSubtuneGridDto {
     /**
      * The subtune number, 1-256.
-     * @type {number}
-     * @memberof DjSubtuneGridDto
      */
     subtune: number;
     /**
      * The length of one beat in frames, 1-4096.
-     * @type {number}
-     * @memberof DjSubtuneGridDto
      */
     beatFrames: number;
     /**
      * The frame the first beat falls on, 0 or more.
-     * @type {number}
-     * @memberof DjSubtuneGridDto
      */
     beatOneFrame: number;
 }

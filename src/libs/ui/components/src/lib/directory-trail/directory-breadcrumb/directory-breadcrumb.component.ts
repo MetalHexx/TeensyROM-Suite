@@ -9,6 +9,7 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { DropdownMenuComponent } from '../../dropdown-menu/dropdown-menu.component';
@@ -44,6 +45,7 @@ interface PathSegment {
   standalone: true,
   imports: [MatChipsModule, DropdownMenuComponent, DropdownMenuItemComponent, IconButtonComponent],
   templateUrl: './directory-breadcrumb.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './directory-breadcrumb.component.scss',
 })
 export class DirectoryBreadcrumbComponent implements AfterViewInit, OnDestroy {
@@ -148,7 +150,9 @@ export class DirectoryBreadcrumbComponent implements AfterViewInit, OnDestroy {
 
     // Measure each chip + separator from the hidden measuring row (always full path)
     const chips = Array.from(measure.querySelectorAll('.measure-chip')) as HTMLElement[];
-    const separators = Array.from(measure.querySelectorAll('.breadcrumb-separator')) as HTMLElement[];
+    const separators = Array.from(
+      measure.querySelectorAll('.breadcrumb-separator')
+    ) as HTMLElement[];
 
     if (chips.length !== segments.length) return;
 
@@ -170,7 +174,8 @@ export class DirectoryBreadcrumbComponent implements AfterViewInit, OnDestroy {
     const triggerEl = container.querySelector('.hidden-trigger') as HTMLElement | null;
     const triggerReserveEstimate = 56; // conservative estimate for medium icon-button + layout
     const separatorReserve = separators[0] ? this.outerWidth(separators[0]) : 24;
-    const prefixReserve = (triggerEl ? this.outerWidth(triggerEl) : triggerReserveEstimate) + separatorReserve;
+    const prefixReserve =
+      (triggerEl ? this.outerWidth(triggerEl) : triggerReserveEstimate) + separatorReserve;
 
     const visibleCount = this.calculateVisibleCount({
       availableWidth,

@@ -192,7 +192,7 @@ C) Try a different approach you suggest"
 **Try to maintain**:
 
 - Signal-based inputs/outputs (`input()`, `output()`)
-- Modern Angular 19 control flow (`@if`, `@for`, `@switch`)
+- Modern Angular 22 control flow (`@if`, `@for`, `@switch`)
 - Clean Architecture layer boundaries (when practical)
 - Proper TypeScript typing (avoid `any` unless desperate)
 

@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface DeleteDjSetResponse {
     /**
      * A message indicating the result of the delete operation.
-     * @type {string}
-     * @memberof DeleteDjSetResponse
      */
     message: string;
 }

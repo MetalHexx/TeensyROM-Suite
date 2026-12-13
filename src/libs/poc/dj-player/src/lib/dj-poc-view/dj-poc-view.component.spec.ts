@@ -74,9 +74,20 @@ describe('DjPocViewComponent', () => {
       const expected = computeGridLayout(DECKS);
       const gridEl: HTMLElement = fixture.nativeElement.querySelector('.grid');
 
-      expect(gridEl.style.gridTemplateColumns).toBe(expected.columns);
-      expect(gridEl.style.gridTemplateRows).toBe(expected.rows);
-      expect(gridEl.style.gridTemplateAreas).toBe(expected.areas);
+      // jsdom serialises zero lengths as `0px`, so each expectation goes through the same CSSOM.
+      const serialised = (property: string, value: string) => {
+        const probe = document.createElement('div');
+        probe.style.setProperty(property, value);
+        return probe.style.getPropertyValue(property);
+      };
+
+      expect(gridEl.style.gridTemplateColumns).toBe(
+        serialised('grid-template-columns', expected.columns)
+      );
+      expect(gridEl.style.gridTemplateRows).toBe(serialised('grid-template-rows', expected.rows));
+      expect(gridEl.style.gridTemplateAreas).toBe(
+        serialised('grid-template-areas', expected.areas)
+      );
     });
   });
 

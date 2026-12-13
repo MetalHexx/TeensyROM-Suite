@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { DeviceThemePartDto } from './DeviceThemePartDto';
 import {
     DeviceThemePartDtoFromJSON,
@@ -29,32 +29,22 @@ import {
 export interface DeviceThemeRecordDto {
     /**
      * The unique ID of the TeensyROM device.
-     * @type {string}
-     * @memberof DeviceThemeRecordDto
      */
     deviceId: string;
     /**
      * 
-     * @type {DeviceThemePartDto}
-     * @memberof DeviceThemeRecordDto
      */
     colors: DeviceThemePartDto;
     /**
      * The theme the colors came from, or null when they were not taken from a stored theme.
-     * @type {string}
-     * @memberof DeviceThemeRecordDto
      */
     themeId?: string | null;
     /**
      * When the colors were applied, or null when nothing has been recorded for the device.
-     * @type {Date}
-     * @memberof DeviceThemeRecordDto
      */
     appliedAt?: Date | null;
     /**
      * False when the device has no record and the factory colors are reported instead.
-     * @type {boolean}
-     * @memberof DeviceThemeRecordDto
      */
     isRecorded: boolean;
 }
@@ -81,8 +71,8 @@ export function DeviceThemeRecordDtoFromJSONTyped(json: any, ignoreDiscriminator
         
         'deviceId': json['deviceId'],
         'colors': DeviceThemePartDtoFromJSON(json['colors']),
-        'themeId': json['themeId'] == null ? undefined : json['themeId'],
-        'appliedAt': json['appliedAt'] == null ? undefined : (new Date(json['appliedAt'])),
+        'themeId': json['themeId'] === undefined ? undefined : json['themeId'] === null ? null : json['themeId'],
+        'appliedAt': json['appliedAt'] === undefined ? undefined : json['appliedAt'] === null ? null : (parseDateTime(json['appliedAt'])),
         'isRecorded': json['isRecorded'],
     };
 }
@@ -101,7 +91,7 @@ export function DeviceThemeRecordDtoToJSONTyped(value?: DeviceThemeRecordDto | n
         'deviceId': value['deviceId'],
         'colors': DeviceThemePartDtoToJSON(value['colors']),
         'themeId': value['themeId'],
-        'appliedAt': value['appliedAt'] == null ? undefined : ((value['appliedAt'] as any).toISOString()),
+        'appliedAt': value['appliedAt'] == null ? value['appliedAt'] : serializeDateTime(value['appliedAt']),
         'isRecorded': value['isRecorded'],
     };
 }

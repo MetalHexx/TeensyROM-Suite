@@ -21,7 +21,9 @@ vi.mock('opus-decoder', () => {
   };
 
   return {
-    OpusDecoder: vi.fn(() => mockDecoder),
+    OpusDecoder: vi.fn(function () {
+      return mockDecoder;
+    }),
     __mockDecoder: mockDecoder,
   };
 });
@@ -46,7 +48,9 @@ vi.mock('@microsoft/signalr', () => {
   };
 
   return {
-    HubConnectionBuilder: vi.fn(() => mockBuilder),
+    HubConnectionBuilder: vi.fn(function () {
+      return mockBuilder;
+    }),
     // Export mock references via global for test access
     __mockHubConnection: mockHubConnection,
     __mockBuilder: mockBuilder,
@@ -90,7 +94,9 @@ const mockAudioContext = {
 
 vi.stubGlobal(
   'AudioContext',
-  vi.fn(() => mockAudioContext)
+  vi.fn(function () {
+    return mockAudioContext;
+  })
 );
 
 // Get mock references

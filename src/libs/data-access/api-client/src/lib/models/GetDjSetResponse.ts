@@ -29,8 +29,6 @@ import {
 export interface GetDjSetResponse {
     /**
      * 
-     * @type {DjSetDto}
-     * @memberof GetDjSetResponse
      */
     set?: DjSetDto | null;
 }
@@ -52,7 +50,7 @@ export function GetDjSetResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
-        'set': json['set'] == null ? undefined : DjSetDtoFromJSON(json['set']),
+        'set': json['set'] === undefined ? undefined : json['set'] === null ? null : DjSetDtoFromJSON(json['set']),
     };
 }
 

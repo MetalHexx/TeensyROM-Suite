@@ -29,20 +29,14 @@ import {
 export interface SaveFavoriteResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof SaveFavoriteResponse
      */
     message: string;
     /**
      * 
-     * @type {FileItemDto}
-     * @memberof SaveFavoriteResponse
      */
     favoriteFile: FileItemDto;
     /**
      * The directory path where the favorite file was saved.
-     * @type {string}
-     * @memberof SaveFavoriteResponse
      */
     favoritePath: string;
 }

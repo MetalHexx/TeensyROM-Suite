@@ -12,93 +12,153 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  DeleteDjSetResponse,
-  DjLibraryStateDto,
-  DjSetDto,
-  DjTuneGridsDto,
-  DjTuneMemoryDto,
-  GetDjLibraryStateResponse,
-  GetDjSetResponse,
-  GetTuneGridsResponse,
-  GetTuneMemoryResponse,
-  HttpValidationProblemDetails,
-  ListDjSetsResponse,
-  ProblemDetails,
-  SaveDjLibraryStateResponse,
-  SaveDjSetResponse,
-  SaveTuneGridsResponse,
-  SaveTuneMemoryResponse,
-} from '../models/index';
 import {
+    type DeleteDjSetResponse,
     DeleteDjSetResponseFromJSON,
     DeleteDjSetResponseToJSON,
+} from '../models/DeleteDjSetResponse';
+import {
+    type DjLibraryStateDto,
     DjLibraryStateDtoFromJSON,
     DjLibraryStateDtoToJSON,
+} from '../models/DjLibraryStateDto';
+import {
+    type DjSetDto,
     DjSetDtoFromJSON,
     DjSetDtoToJSON,
+} from '../models/DjSetDto';
+import {
+    type DjTuneGridsDto,
     DjTuneGridsDtoFromJSON,
     DjTuneGridsDtoToJSON,
+} from '../models/DjTuneGridsDto';
+import {
+    type DjTuneMemoryDto,
     DjTuneMemoryDtoFromJSON,
     DjTuneMemoryDtoToJSON,
+} from '../models/DjTuneMemoryDto';
+import {
+    type GetDjLibraryStateResponse,
     GetDjLibraryStateResponseFromJSON,
     GetDjLibraryStateResponseToJSON,
+} from '../models/GetDjLibraryStateResponse';
+import {
+    type GetDjSetResponse,
     GetDjSetResponseFromJSON,
     GetDjSetResponseToJSON,
+} from '../models/GetDjSetResponse';
+import {
+    type GetTuneGridsResponse,
     GetTuneGridsResponseFromJSON,
     GetTuneGridsResponseToJSON,
+} from '../models/GetTuneGridsResponse';
+import {
+    type GetTuneMemoryResponse,
     GetTuneMemoryResponseFromJSON,
     GetTuneMemoryResponseToJSON,
+} from '../models/GetTuneMemoryResponse';
+import {
+    type HttpValidationProblemDetails,
     HttpValidationProblemDetailsFromJSON,
     HttpValidationProblemDetailsToJSON,
+} from '../models/HttpValidationProblemDetails';
+import {
+    type ListDjSetsResponse,
     ListDjSetsResponseFromJSON,
     ListDjSetsResponseToJSON,
+} from '../models/ListDjSetsResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type SaveDjLibraryStateResponse,
     SaveDjLibraryStateResponseFromJSON,
     SaveDjLibraryStateResponseToJSON,
+} from '../models/SaveDjLibraryStateResponse';
+import {
+    type SaveDjSetResponse,
     SaveDjSetResponseFromJSON,
     SaveDjSetResponseToJSON,
+} from '../models/SaveDjSetResponse';
+import {
+    type SaveTuneGridsResponse,
     SaveTuneGridsResponseFromJSON,
     SaveTuneGridsResponseToJSON,
+} from '../models/SaveTuneGridsResponse';
+import {
+    type SaveTuneMemoryResponse,
     SaveTuneMemoryResponseFromJSON,
     SaveTuneMemoryResponseToJSON,
-} from '../models/index';
+} from '../models/SaveTuneMemoryResponse';
 
 export interface DeleteDjSetRequest {
+    /**
+     * 
+     */
     setId: string;
 }
 
 export interface GetDjSetRequest {
+    /**
+     * 
+     */
     setId: string;
 }
 
 export interface GetTuneGridsRequest {
+    /**
+     * 
+     */
     sidHash: string;
 }
 
 export interface GetTuneMemoryRequest {
+    /**
+     * 
+     */
     sidHash: string;
 }
 
 export interface SaveDjLibraryStateRequest {
+    /**
+     * The JSON request body carrying the state.
+     */
     djLibraryStateDto: DjLibraryStateDto;
 }
 
 export interface SaveDjSetRequest {
+    /**
+     * 
+     */
     setId: string;
+    /**
+     * The JSON request body carrying the set. Its id must equal the route id.
+     */
     djSetDto: DjSetDto;
 }
 
 export interface SaveTuneGridsRequest {
+    /**
+     * 
+     */
     sidHash: string;
+    /**
+     * The JSON request body carrying the grids. Its SID hash must equal the route SID hash.
+     */
     djTuneGridsDto: DjTuneGridsDto;
 }
 
 export interface SaveTuneMemoryRequest {
+    /**
+     * 
+     */
     sidHash: string;
+    /**
+     * The JSON request body carrying the memory. Its SID hash must equal the route SID hash.
+     */
     djTuneMemoryDto: DjTuneMemoryDto;
 }
 
@@ -108,10 +168,9 @@ export interface SaveTuneMemoryRequest {
 export class DjLibraryApiService extends runtime.BaseAPI {
 
     /**
-     * Deletes a DJ set file. Deleting a set that does not exist succeeds.  Tune memory is kept.  **Validation:** - The set id is a lowercase GUID in the hyphenated format
-     * Delete DJ Set
+     * Creates request options for deleteDjSet without sending the request
      */
-    async deleteDjSetRaw(requestParameters: DeleteDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteDjSetResponse>> {
+    async deleteDjSetRequestOpts(requestParameters: DeleteDjSetRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['setId'] == null) {
             throw new runtime.RequiredError(
                 'setId',
@@ -123,12 +182,25 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/sets/{setId}`.replace(`{${"setId"}}`, encodeURIComponent(String(requestParameters['setId']))),
+
+        let urlPath = `/api/dj/sets/{setId}`;
+        urlPath = urlPath.replace('{setId}', encodeURIComponent(String(requestParameters['setId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Deletes a DJ set file. Deleting a set that does not exist succeeds.  Tune memory is kept.  **Validation:** - The set id is a lowercase GUID in the hyphenated format
+     * Delete DJ Set
+     */
+    async deleteDjSetRaw(requestParameters: DeleteDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteDjSetResponse>> {
+        const requestOptions = await this.deleteDjSetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => DeleteDjSetResponseFromJSON(jsonValue));
     }
@@ -143,20 +215,31 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads which set is current. The current set id is null when none was saved or the file is corrupt.
-     * Get DJ Library State
+     * Creates request options for getDjLibraryState without sending the request
      */
-    async getDjLibraryStateRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDjLibraryStateResponse>> {
+    async getDjLibraryStateRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/library`,
+
+        let urlPath = `/api/dj/library`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads which set is current. The current set id is null when none was saved or the file is corrupt.
+     * Get DJ Library State
+     */
+    async getDjLibraryStateRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDjLibraryStateResponse>> {
+        const requestOptions = await this.getDjLibraryStateRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetDjLibraryStateResponseFromJSON(jsonValue));
     }
@@ -171,10 +254,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads one DJ set with its rows and their memory.  The set is null when none exists with that id or its file is corrupt; a corrupt file is left on disk.  **Validation:** - The set id is a lowercase GUID in the hyphenated format
-     * Get DJ Set
+     * Creates request options for getDjSet without sending the request
      */
-    async getDjSetRaw(requestParameters: GetDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDjSetResponse>> {
+    async getDjSetRequestOpts(requestParameters: GetDjSetRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['setId'] == null) {
             throw new runtime.RequiredError(
                 'setId',
@@ -186,12 +268,25 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/sets/{setId}`.replace(`{${"setId"}}`, encodeURIComponent(String(requestParameters['setId']))),
+
+        let urlPath = `/api/dj/sets/{setId}`;
+        urlPath = urlPath.replace('{setId}', encodeURIComponent(String(requestParameters['setId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads one DJ set with its rows and their memory.  The set is null when none exists with that id or its file is corrupt; a corrupt file is left on disk.  **Validation:** - The set id is a lowercase GUID in the hyphenated format
+     * Get DJ Set
+     */
+    async getDjSetRaw(requestParameters: GetDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDjSetResponse>> {
+        const requestOptions = await this.getDjSetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetDjSetResponseFromJSON(jsonValue));
     }
@@ -206,10 +301,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads the beat grids a DJ tapped for one tune: a beat length and first-beat frame per subtune.  The grids are null when none exist for the tune or their file is corrupt; a corrupt file is left on disk.  **Validation:** - The SID hash is 32 lowercase hexadecimal characters
-     * Get Tune Grids
+     * Creates request options for getTuneGrids without sending the request
      */
-    async getTuneGridsRaw(requestParameters: GetTuneGridsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetTuneGridsResponse>> {
+    async getTuneGridsRequestOpts(requestParameters: GetTuneGridsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['sidHash'] == null) {
             throw new runtime.RequiredError(
                 'sidHash',
@@ -221,12 +315,25 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/tunes/{sidHash}/grids`.replace(`{${"sidHash"}}`, encodeURIComponent(String(requestParameters['sidHash']))),
+
+        let urlPath = `/api/dj/tunes/{sidHash}/grids`;
+        urlPath = urlPath.replace('{sidHash}', encodeURIComponent(String(requestParameters['sidHash'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads the beat grids a DJ tapped for one tune: a beat length and first-beat frame per subtune.  The grids are null when none exist for the tune or their file is corrupt; a corrupt file is left on disk.  **Validation:** - The SID hash is 32 lowercase hexadecimal characters
+     * Get Tune Grids
+     */
+    async getTuneGridsRaw(requestParameters: GetTuneGridsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetTuneGridsResponse>> {
+        const requestOptions = await this.getTuneGridsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetTuneGridsResponseFromJSON(jsonValue));
     }
@@ -241,10 +348,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads the memory kept for one tune: last subtune, loop markers and settings per subtune.  The memory is null when none exists for the tune or its file is corrupt; a corrupt file is left on disk.  **Validation:** - The SID hash is 32 lowercase hexadecimal characters
-     * Get Tune Memory
+     * Creates request options for getTuneMemory without sending the request
      */
-    async getTuneMemoryRaw(requestParameters: GetTuneMemoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetTuneMemoryResponse>> {
+    async getTuneMemoryRequestOpts(requestParameters: GetTuneMemoryRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['sidHash'] == null) {
             throw new runtime.RequiredError(
                 'sidHash',
@@ -256,12 +362,25 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/tunes/{sidHash}/memory`.replace(`{${"sidHash"}}`, encodeURIComponent(String(requestParameters['sidHash']))),
+
+        let urlPath = `/api/dj/tunes/{sidHash}/memory`;
+        urlPath = urlPath.replace('{sidHash}', encodeURIComponent(String(requestParameters['sidHash'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads the memory kept for one tune: last subtune, loop markers and settings per subtune.  The memory is null when none exists for the tune or its file is corrupt; a corrupt file is left on disk.  **Validation:** - The SID hash is 32 lowercase hexadecimal characters
+     * Get Tune Memory
+     */
+    async getTuneMemoryRaw(requestParameters: GetTuneMemoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetTuneMemoryResponse>> {
+        const requestOptions = await this.getTuneMemoryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetTuneMemoryResponseFromJSON(jsonValue));
     }
@@ -276,20 +395,31 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Lists a summary of every stored DJ set: id, name, row count and last update.  Sets live as files under the engine home. A set whose file is corrupt is skipped and left on disk.
-     * List DJ Sets
+     * Creates request options for listDjSets without sending the request
      */
-    async listDjSetsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListDjSetsResponse>> {
+    async listDjSetsRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/dj/sets`,
+
+        let urlPath = `/api/dj/sets`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Lists a summary of every stored DJ set: id, name, row count and last update.  Sets live as files under the engine home. A set whose file is corrupt is skipped and left on disk.
+     * List DJ Sets
+     */
+    async listDjSetsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListDjSetsResponse>> {
+        const requestOptions = await this.listDjSetsRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ListDjSetsResponseFromJSON(jsonValue));
     }
@@ -304,10 +434,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves which set is current.  **Validation:** - The current set id is null or a lowercase GUID in the hyphenated format  Anything outside these rules is rejected with a 400 and nothing is written.
-     * Save DJ Library State
+     * Creates request options for saveDjLibraryState without sending the request
      */
-    async saveDjLibraryStateRaw(requestParameters: SaveDjLibraryStateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveDjLibraryStateResponse>> {
+    async saveDjLibraryStateRequestOpts(requestParameters: SaveDjLibraryStateRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['djLibraryStateDto'] == null) {
             throw new runtime.RequiredError(
                 'djLibraryStateDto',
@@ -321,13 +450,25 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/dj/library`,
+
+        let urlPath = `/api/dj/library`;
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: DjLibraryStateDtoToJSON(requestParameters['djLibraryStateDto']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves which set is current.  **Validation:** - The current set id is null or a lowercase GUID in the hyphenated format  Anything outside these rules is rejected with a 400 and nothing is written.
+     * Save DJ Library State
+     */
+    async saveDjLibraryStateRaw(requestParameters: SaveDjLibraryStateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveDjLibraryStateResponse>> {
+        const requestOptions = await this.saveDjLibraryStateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveDjLibraryStateResponseFromJSON(jsonValue));
     }
@@ -342,10 +483,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves a DJ set, replacing any stored set with the same id.  **Validation:** - The set id and the body id are the same lowercase GUID - Name and placeholder are 1-64 characters after trimming, with no control characters - Created and updated are ISO-8601 timestamps - At most 1000 sets in the library and 1000 rows per set; row ids are unique GUIDs and each SID appears once - Tune: SID hash is 32 lowercase hex characters; title, author and released are at most 64 characters; 1-256 subtunes; 1-1048576 bytes - Copied-from SID hash equals the SID hash of the row tune - Last subtune and each memory subtune are within 1 to the subtune count; memory subtunes are unique - At most 128 markers per subtune with unique ids of 1-64 letters, digits, hyphens or underscores - Marker name is null or 1-48 characters after trimming; frame is a finite number 0 or more and may be fractional; offset is within 1000000 either way; 1-3 distinct voices in 0-2 - Host and settings values are null or at most 8192 characters of JSON  Anything outside these rules is rejected with a 400 and nothing is written.
-     * Save DJ Set
+     * Creates request options for saveDjSet without sending the request
      */
-    async saveDjSetRaw(requestParameters: SaveDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveDjSetResponse>> {
+    async saveDjSetRequestOpts(requestParameters: SaveDjSetRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['setId'] == null) {
             throw new runtime.RequiredError(
                 'setId',
@@ -366,13 +506,26 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/dj/sets/{setId}`.replace(`{${"setId"}}`, encodeURIComponent(String(requestParameters['setId']))),
+
+        let urlPath = `/api/dj/sets/{setId}`;
+        urlPath = urlPath.replace('{setId}', encodeURIComponent(String(requestParameters['setId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: DjSetDtoToJSON(requestParameters['djSetDto']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves a DJ set, replacing any stored set with the same id.  **Validation:** - The set id and the body id are the same lowercase GUID - Name and placeholder are 1-64 characters after trimming, with no control characters - Created and updated are ISO-8601 timestamps - At most 1000 sets in the library and 1000 rows per set; row ids are unique GUIDs and each SID appears once - Tune: SID hash is 32 lowercase hex characters; title, author and released are at most 64 characters; 1-256 subtunes; 1-1048576 bytes - Copied-from SID hash equals the SID hash of the row tune - Last subtune and each memory subtune are within 1 to the subtune count; memory subtunes are unique - At most 128 markers per subtune with unique ids of 1-64 letters, digits, hyphens or underscores - Marker name is null or 1-48 characters after trimming; frame is a finite number 0 or more and may be fractional; offset is within 1000000 either way; 1-3 distinct voices in 0-2 - Host and settings values are null or at most 8192 characters of JSON  Anything outside these rules is rejected with a 400 and nothing is written.
+     * Save DJ Set
+     */
+    async saveDjSetRaw(requestParameters: SaveDjSetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveDjSetResponse>> {
+        const requestOptions = await this.saveDjSetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveDjSetResponseFromJSON(jsonValue));
     }
@@ -387,10 +540,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves the beat grids kept for one tune, replacing any stored grids for the same SID hash.  **Validation:** - The route SID hash and the body SID hash are the same 32 lowercase hexadecimal characters - At most 256 subtune grids, unique and within 1-256 - Beat frames is 1-4096; beat one frame is 0 or more - Updated is an ISO-8601 timestamp  Anything outside these rules is rejected with a 400 and nothing is written.
-     * Save Tune Grids
+     * Creates request options for saveTuneGrids without sending the request
      */
-    async saveTuneGridsRaw(requestParameters: SaveTuneGridsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveTuneGridsResponse>> {
+    async saveTuneGridsRequestOpts(requestParameters: SaveTuneGridsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['sidHash'] == null) {
             throw new runtime.RequiredError(
                 'sidHash',
@@ -411,13 +563,26 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/dj/tunes/{sidHash}/grids`.replace(`{${"sidHash"}}`, encodeURIComponent(String(requestParameters['sidHash']))),
+
+        let urlPath = `/api/dj/tunes/{sidHash}/grids`;
+        urlPath = urlPath.replace('{sidHash}', encodeURIComponent(String(requestParameters['sidHash'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: DjTuneGridsDtoToJSON(requestParameters['djTuneGridsDto']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves the beat grids kept for one tune, replacing any stored grids for the same SID hash.  **Validation:** - The route SID hash and the body SID hash are the same 32 lowercase hexadecimal characters - At most 256 subtune grids, unique and within 1-256 - Beat frames is 1-4096; beat one frame is 0 or more - Updated is an ISO-8601 timestamp  Anything outside these rules is rejected with a 400 and nothing is written.
+     * Save Tune Grids
+     */
+    async saveTuneGridsRaw(requestParameters: SaveTuneGridsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveTuneGridsResponse>> {
+        const requestOptions = await this.saveTuneGridsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveTuneGridsResponseFromJSON(jsonValue));
     }
@@ -432,10 +597,9 @@ export class DjLibraryApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves the memory kept for one tune, replacing any stored memory for the same SID hash.  **Validation:** - The route SID hash and the body SID hash are the same 32 lowercase hexadecimal characters - Last subtune is 1-256; memory subtunes are unique and within 1-256 - Updated is an ISO-8601 timestamp - At most 128 markers per subtune with unique ids of 1-64 letters, digits, hyphens or underscores - Marker name is null or 1-48 characters after trimming; frame is a finite number 0 or more and may be fractional; offset is within 1000000 either way; 1-3 distinct voices in 0-2 - Settings values are null or at most 8192 characters of JSON  Anything outside these rules is rejected with a 400 and nothing is written.
-     * Save Tune Memory
+     * Creates request options for saveTuneMemory without sending the request
      */
-    async saveTuneMemoryRaw(requestParameters: SaveTuneMemoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveTuneMemoryResponse>> {
+    async saveTuneMemoryRequestOpts(requestParameters: SaveTuneMemoryRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['sidHash'] == null) {
             throw new runtime.RequiredError(
                 'sidHash',
@@ -456,13 +620,26 @@ export class DjLibraryApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/dj/tunes/{sidHash}/memory`.replace(`{${"sidHash"}}`, encodeURIComponent(String(requestParameters['sidHash']))),
+
+        let urlPath = `/api/dj/tunes/{sidHash}/memory`;
+        urlPath = urlPath.replace('{sidHash}', encodeURIComponent(String(requestParameters['sidHash'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: DjTuneMemoryDtoToJSON(requestParameters['djTuneMemoryDto']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves the memory kept for one tune, replacing any stored memory for the same SID hash.  **Validation:** - The route SID hash and the body SID hash are the same 32 lowercase hexadecimal characters - Last subtune is 1-256; memory subtunes are unique and within 1-256 - Updated is an ISO-8601 timestamp - At most 128 markers per subtune with unique ids of 1-64 letters, digits, hyphens or underscores - Marker name is null or 1-48 characters after trimming; frame is a finite number 0 or more and may be fractional; offset is within 1000000 either way; 1-3 distinct voices in 0-2 - Settings values are null or at most 8192 characters of JSON  Anything outside these rules is rejected with a 400 and nothing is written.
+     * Save Tune Memory
+     */
+    async saveTuneMemoryRaw(requestParameters: SaveTuneMemoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveTuneMemoryResponse>> {
+        const requestOptions = await this.saveTuneMemoryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveTuneMemoryResponseFromJSON(jsonValue));
     }

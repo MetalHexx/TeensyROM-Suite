@@ -43,38 +43,26 @@ import {
 export interface DjSetRowDto {
     /**
      * The row id: a lowercase GUID in the hyphenated format, unique within the set.
-     * @type {string}
-     * @memberof DjSetRowDto
      */
     id: string;
     /**
      * 
-     * @type {DjRowTuneDto}
-     * @memberof DjSetRowDto
      */
     tune: DjRowTuneDto;
     /**
      * 
-     * @type {DjMemoryLinkDto}
-     * @memberof DjSetRowDto
      */
     copiedFrom?: DjMemoryLinkDto | null;
     /**
      * The subtune last played, from 1 up to the tune's subtune count.
-     * @type {number}
-     * @memberof DjSetRowDto
      */
     lastSubtune: number;
     /**
      * Per-subtune memory held by this row. Subtune numbers are unique and within the tune's subtune count.
-     * @type {Array<DjSubtuneMemoryDto>}
-     * @memberof DjSetRowDto
      */
     subtunes: Array<DjSubtuneMemoryDto>;
     /**
      * 
-     * @type {any}
-     * @memberof DjSetRowDto
      */
     host?: any | null;
 }
@@ -102,10 +90,10 @@ export function DjSetRowDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
         
         'id': json['id'],
         'tune': DjRowTuneDtoFromJSON(json['tune']),
-        'copiedFrom': json['copiedFrom'] == null ? undefined : DjMemoryLinkDtoFromJSON(json['copiedFrom']),
+        'copiedFrom': json['copiedFrom'] === undefined ? undefined : json['copiedFrom'] === null ? null : DjMemoryLinkDtoFromJSON(json['copiedFrom']),
         'lastSubtune': json['lastSubtune'],
         'subtunes': ((json['subtunes'] as Array<any>).map(DjSubtuneMemoryDtoFromJSON)),
-        'host': json['host'] == null ? undefined : json['host'],
+        'host': json['host'] === undefined ? undefined : json['host'] === null ? null : json['host'],
     };
 }
 

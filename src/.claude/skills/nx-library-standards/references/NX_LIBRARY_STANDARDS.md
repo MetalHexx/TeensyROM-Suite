@@ -55,12 +55,14 @@ This document defines standards for creating and managing libraries within the t
 
 ## Library Creation Commands
 
+`--directory` is the library's own folder, including its name; the generator does not append `--name` to it.
+
 ### Domain Services Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=services \
-  --directory=libs/domain/[domain] \
+  --directory=libs/domain/[domain]/services \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/domain/[domain]/services
@@ -69,9 +71,9 @@ npx nx generate @nrwl/angular:library \
 ### Domain State Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=state \
-  --directory=libs/domain/[domain] \
+  --directory=libs/domain/[domain]/state \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/domain/[domain]/state
@@ -80,9 +82,9 @@ npx nx generate @nrwl/angular:library \
 ### Feature Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=[feature] \
-  --directory=libs/features \
+  --directory=libs/features/[feature] \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/features/[feature]
@@ -91,9 +93,9 @@ npx nx generate @nrwl/angular:library \
 ### UI Component Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=[category] \
-  --directory=libs/ui \
+  --directory=libs/ui/[category] \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/ui/[category]
@@ -118,14 +120,11 @@ npx nx generate @nrwl/angular:library \
   "prefix": "lib",
   "projectType": "library",
   "tags": ["scope:domain", "type:contracts"], // Required: Clean Architecture tags
-  "implicitDependencies": ["[domain]-services"], // For state libraries depending on services
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    }
-  }
+  "implicitDependencies": ["[domain]-services"] // For state libraries depending on services
 }
 ```
+
+The `lint` and `test` targets are inferred from the `nx.json` plugins (`@nx/eslint/plugin`, `@nx/vitest`), so the project file declares no executor for them.
 
 ### Required Project Tags
 
@@ -164,13 +163,14 @@ npx nx generate @nrwl/angular:library \
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import angular from '@analogjs/vite-plugin-angular';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/libs/domain/[domain]/[type]',
-  plugins: [angular(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+  plugins: [angular()],
   test: {
     watch: false,
     globals: true,

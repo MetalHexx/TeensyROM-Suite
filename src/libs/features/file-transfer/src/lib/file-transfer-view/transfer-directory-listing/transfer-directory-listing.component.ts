@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { StorageStore } from '@teensyrom-nx/application';
 import { DirectoryItem, FileItem } from '@teensyrom-nx/domain';
@@ -29,7 +29,6 @@ type ListingRow = DirectoryRow | FileRow;
 @Component({
   selector: 'lib-transfer-directory-listing',
   imports: [
-    CommonModule,
     ScrollingModule,
     ScalingCardComponent,
     DirectoryItemComponent,
@@ -80,7 +79,9 @@ export class TransferDirectoryListingComponent {
 
   readonly existingFileIcon = EXISTING_FILE_ICON;
 
-  private readonly searchState = computed(() => this.storageStore.getSearchState(this.deviceId())());
+  private readonly searchState = computed(() =>
+    this.storageStore.getSearchState(this.deviceId())()
+  );
 
   readonly hasSearched = computed(() => this.searchState()?.hasSearched ?? false);
   readonly isSearching = computed(() => this.searchState()?.isSearching ?? false);

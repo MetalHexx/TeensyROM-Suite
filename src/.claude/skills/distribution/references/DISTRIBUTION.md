@@ -138,7 +138,7 @@ cli/
 
 **Requirements**:
 - .NET 11 SDK (includes the ASP.NET Core 11 runtime the app runs on)
-- Node.js 20.x + pnpm
+- Node.js 24 + pnpm 12
 - Two separate processes
 
 **Commands**:
@@ -160,7 +160,7 @@ pnpm start
 
 **Requirements**:
 - .NET 11 SDK (build machine only)
-- Node.js 20.x + pnpm (build machine only)
+- Node.js 24 + pnpm 12 (build machine only)
 - **End users need nothing** (self-contained executable)
 
 **Single executable**:

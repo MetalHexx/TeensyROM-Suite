@@ -20,7 +20,7 @@
 export const MachineType = {
     Unknown: 'Unknown',
     C64: 'C64',
-    C128: 'C128'
+    C128: 'C128',
 } as const;
 export type MachineType = typeof MachineType[keyof typeof MachineType];
 

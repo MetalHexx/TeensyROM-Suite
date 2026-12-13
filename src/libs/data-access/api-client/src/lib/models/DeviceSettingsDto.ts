@@ -44,26 +44,18 @@ import {
 export interface DeviceSettingsDto {
     /**
      * Unique device identifier (the device's chip ID).
-     * @type {string}
-     * @memberof DeviceSettingsDto
      */
     deviceId: string;
     /**
      * 
-     * @type {VideoSettingsDto}
-     * @memberof DeviceSettingsDto
      */
     videoSettings: VideoSettingsDto;
     /**
      * 
-     * @type {AudioSettingsDto}
-     * @memberof DeviceSettingsDto
      */
     audioSettings: AudioSettingsDto;
     /**
      * 
-     * @type {IndexingStatusDto}
-     * @memberof DeviceSettingsDto
      */
     indexingStatus: IndexingStatusDto;
 }

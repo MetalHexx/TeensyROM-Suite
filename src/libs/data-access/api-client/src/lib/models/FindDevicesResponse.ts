@@ -30,14 +30,10 @@ export interface FindDevicesResponse {
     /**
      * The list of known TeensyROM devices: available ones first, then offline units (listed with
      * deviceState ConnectionLost).
-     * @type {Array<CartDto>}
-     * @memberof FindDevicesResponse
      */
     devices: Array<CartDto>;
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof FindDevicesResponse
      */
     message: string;
 }

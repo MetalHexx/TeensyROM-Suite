@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface PresetEntry {
     /**
      * 
-     * @type {number}
-     * @memberof PresetEntry
      */
     id?: number;
     /**
      * 
-     * @type {string}
-     * @memberof PresetEntry
      */
     aqlKey?: string;
     /**
      * 
-     * @type {string}
-     * @memberof PresetEntry
      */
     name?: string;
 }

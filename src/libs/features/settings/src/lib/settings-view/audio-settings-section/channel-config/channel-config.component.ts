@@ -1,5 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FormsModule } from '@angular/forms';
@@ -23,12 +23,11 @@ import { VuMeterComponent } from '../vu-meter/vu-meter.component';
   selector: 'lib-channel-config',
   standalone: true,
   imports: [
-    CommonModule,
     MatIconModule,
     MatSlideToggleModule,
     FormsModule,
-    VuMeterComponent,
-  ],
+    VuMeterComponent
+],
   templateUrl: './channel-config.component.html',
   styleUrl: './channel-config.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

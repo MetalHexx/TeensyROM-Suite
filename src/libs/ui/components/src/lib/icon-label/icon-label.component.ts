@@ -1,5 +1,5 @@
-import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import {
   StyledIconComponent,
   StyledIconColor,
@@ -63,8 +63,9 @@ const SIZE_PRESETS: Record<IconLabelSize, IconLabelSizePreset> = {
 @Component({
   selector: 'lib-icon-label',
   standalone: true,
-  imports: [CommonModule, StyledIconComponent],
+  imports: [StyledIconComponent],
   templateUrl: './icon-label.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './icon-label.component.scss',
 })
 export class IconLabelComponent {

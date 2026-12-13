@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { CardLayoutComponent } from './card-layout.component';
-import { ComponentRef, Component } from '@angular/core';
+import { ComponentRef, Component, ChangeDetectionStrategy } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 describe('CardLayoutComponent', () => {
@@ -73,6 +73,7 @@ describe('CardLayoutComponent', () => {
           <p class="test-content">Projected content</p>
         </lib-card-layout>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [CardLayoutComponent],
     })
     class TestHostComponent {}
@@ -120,6 +121,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}
@@ -146,6 +148,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}
@@ -182,6 +185,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}
@@ -210,6 +214,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}
@@ -241,6 +246,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}
@@ -267,6 +273,7 @@ describe('CardLayoutComponent', () => {
             <p>Body content</p>
           </lib-card-layout>
         `,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [CardLayoutComponent],
       })
       class TestHostComponent {}

@@ -29,38 +29,26 @@ import {
 export interface DjSetDto {
     /**
      * The set id: a lowercase GUID in the hyphenated format. Must equal the id in the route.
-     * @type {string}
-     * @memberof DjSetDto
      */
     id: string;
     /**
      * Display name, 1-64 characters after trimming, with no control characters.
-     * @type {string}
-     * @memberof DjSetDto
      */
     name: string;
     /**
      * Placeholder name offered for a new set, 1-64 characters after trimming, with no control characters.
-     * @type {string}
-     * @memberof DjSetDto
      */
     placeholder: string;
     /**
      * The tunes in play order. At most 1000, with unique row ids and each SID at most once.
-     * @type {Array<DjSetRowDto>}
-     * @memberof DjSetDto
      */
     rows: Array<DjSetRowDto>;
     /**
      * When the set was created, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjSetDto
      */
     created: string;
     /**
      * When the set was last changed, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjSetDto
      */
     updated: string;
 }

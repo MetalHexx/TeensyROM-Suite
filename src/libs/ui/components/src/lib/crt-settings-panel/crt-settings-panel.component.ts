@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -102,7 +102,6 @@ export { CrtPresetName, CRT_PRESETS };
   selector: 'lib-crt-settings-panel',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatSliderModule,
     MatSlideToggleModule,

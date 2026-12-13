@@ -174,12 +174,12 @@
 .write-bar-track {
   border-radius: var(--border-radius-sm);
   overflow: hidden;
-  --mdc-linear-progress-active-indicator-height: 6px;
-  --mdc-linear-progress-track-height: 6px;
-  --mdc-linear-progress-track-color: rgba(255, 255, 255, 0.12);
+  --mat-progress-bar-active-indicator-height: 6px;
+  --mat-progress-bar-track-height: 6px;
+  --mat-progress-bar-track-color: rgba(255, 255, 255, 0.12);
 
   &.progress-success {
-    --mdc-linear-progress-active-indicator-color: var(--color-success);
+    --mat-progress-bar-active-indicator-color: var(--color-success);
   }
 }
 

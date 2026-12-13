@@ -1,5 +1,13 @@
-import { Component, input, output, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  computed,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,7 +48,6 @@ export type PresetNameValidationFn = (name: string, existingNames: string[]) => 
 @Component({
   selector: 'lib-preset-name-dialog',
   imports: [
-    CommonModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
@@ -48,6 +55,7 @@ export type PresetNameValidationFn = (name: string, existingNames: string[]) => 
     IconButtonComponent,
   ],
   templateUrl: './preset-name-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './preset-name-dialog.component.scss',
 })
 export class PresetNameDialogComponent implements OnInit {

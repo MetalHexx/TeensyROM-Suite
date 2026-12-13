@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface DeleteFileResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof DeleteFileResponse
      */
     message: string;
 }

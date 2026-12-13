@@ -1,5 +1,4 @@
-import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Compact, static image thumbnail for cover art, album artwork, or file
@@ -19,8 +18,9 @@ import { CommonModule } from '@angular/common';
  */
 @Component({
   selector: 'lib-thumbnail-image',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './thumbnail-image.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './thumbnail-image.component.scss',
 })
 export class ThumbnailImageComponent {

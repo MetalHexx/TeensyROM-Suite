@@ -220,7 +220,7 @@ export class AudioStreamService implements IAudioStreamService, OnDestroy {
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to get audio devices';
-      throw new Error(message);
+      throw new Error(message, { cause: error });
     }
   }
 
@@ -285,7 +285,7 @@ export class AudioStreamService implements IAudioStreamService, OnDestroy {
       this.cleanupDecoders();
       this.cleanupAudioPlayback();
       this._streamState$.next(AudioStreamState.Error);
-      throw new Error(message);
+      throw new Error(message, { cause: error });
     }
   }
 

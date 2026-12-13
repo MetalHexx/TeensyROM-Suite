@@ -19,7 +19,7 @@
  */
 export const IndexRunScope = {
     Storage: 'Storage',
-    All: 'All'
+    All: 'All',
 } as const;
 export type IndexRunScope = typeof IndexRunScope[keyof typeof IndexRunScope];
 

@@ -24,7 +24,7 @@ export const IndexOutcome = {
     Failed: 'Failed',
     Busy: 'Busy',
     Interrupted: 'Interrupted',
-    NotStarted: 'NotStarted'
+    NotStarted: 'NotStarted',
 } as const;
 export type IndexOutcome = typeof IndexOutcome[keyof typeof IndexOutcome];
 

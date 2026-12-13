@@ -18,7 +18,7 @@ flowchart TB
         OPENAPI[OpenAPI Spec<br/>Auto-generated]
     end
     
-    subgraph Frontend["Frontend (Angular 19)"]
+    subgraph Frontend["Frontend (Angular 22)"]
         subgraph Infrastructure["Infrastructure Layer"]
             APICLIENT[SettingsApiService<br/>Generated Client]
             INFRA_SVC[SettingsService<br/>ISettingsService impl]

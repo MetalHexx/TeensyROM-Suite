@@ -1,5 +1,12 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  computed,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,7 +24,6 @@ import { TooltipConfig, TooltipTitleColor, TooltipPosition } from '@teensyrom-nx
   selector: 'lib-header',
   standalone: true,
   imports: [
-    CommonModule,
     MatToolbarModule,
     MatIconModule,
     MatButtonModule,
@@ -29,16 +35,19 @@ import { TooltipConfig, TooltipTitleColor, TooltipPosition } from '@teensyrom-nx
     IconButtonComponent,
   ],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./header.component.scss'],
 })
 export class HeaderComponent implements OnInit {
   readonly themeService = inject(ThemeService);
   readonly currentTheme = this.themeService.currentTheme;
-  readonly themeIcon = computed(() => this.currentTheme() === 'dark' ? 'dark_mode' : 'light_mode');
-  
+  readonly themeIcon = computed(() =>
+    this.currentTheme() === 'dark' ? 'dark_mode' : 'light_mode'
+  );
+
   readonly preferencesService = inject(PreferencesService);
   readonly tooltipsEnabled = this.preferencesService.tooltipsEnabled;
-  
+
   private readonly versionService = inject(VERSION_SERVICE);
   readonly appVersion = signal<string>('v?.?.?');
 

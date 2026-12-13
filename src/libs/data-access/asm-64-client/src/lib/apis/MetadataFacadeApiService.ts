@@ -12,39 +12,71 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  FlipInfoEntry,
-  Metadata,
-} from '../models/index';
 import {
+    type FlipInfoEntry,
     FlipInfoEntryFromJSON,
     FlipInfoEntryToJSON,
+} from '../models/FlipInfoEntry';
+import {
+    type Metadata,
     MetadataFromJSON,
     MetadataToJSON,
-} from '../models/index';
+} from '../models/Metadata';
 
 export interface CreateFlipInfoRequest {
+    /**
+     * 
+     */
     id: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * 
+     */
     flipInfoEntry: Array<FlipInfoEntry>;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface DeleteFlipInfoRequest {
+    /**
+     * 
+     */
     id: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetAllFlipEntriesRequest {
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetMetadataRequest {
+    /**
+     * 
+     */
     id: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
@@ -54,8 +86,9 @@ export interface GetMetadataRequest {
 export class MetadataFacadeApiService extends runtime.BaseAPI {
 
     /**
+     * Creates request options for createFlipInfo without sending the request
      */
-    async createFlipInfoRaw(requestParameters: CreateFlipInfoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+    async createFlipInfoRequestOpts(requestParameters: CreateFlipInfoRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
@@ -87,13 +120,25 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/metadata/flipinfo/{id}/{category}`.replace(`{${"id"}}`, encodeURIComponent(String(requestParameters['id']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/metadata/flipinfo/{id}/{category}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: requestParameters['flipInfoEntry']!.map(FlipInfoEntryToJSON),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async createFlipInfoRaw(requestParameters: CreateFlipInfoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.createFlipInfoRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -105,8 +150,9 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for deleteFlipInfo without sending the request
      */
-    async deleteFlipInfoRaw(requestParameters: DeleteFlipInfoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+    async deleteFlipInfoRequestOpts(requestParameters: DeleteFlipInfoRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
@@ -129,12 +175,24 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/metadata/flipinfo/{id}/{category}`.replace(`{${"id"}}`, encodeURIComponent(String(requestParameters['id']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/metadata/flipinfo/{id}/{category}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async deleteFlipInfoRaw(requestParameters: DeleteFlipInfoRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.deleteFlipInfoRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -146,8 +204,9 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getAllFlipEntries without sending the request
      */
-    async getAllFlipEntriesRaw(requestParameters: GetAllFlipEntriesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<FlipInfoEntry>>> {
+    async getAllFlipEntriesRequestOpts(requestParameters: GetAllFlipEntriesRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -156,12 +215,22 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/metadata/flipinfo`,
+
+        let urlPath = `/metadata/flipinfo`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getAllFlipEntriesRaw(requestParameters: GetAllFlipEntriesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<FlipInfoEntry>>> {
+        const requestOptions = await this.getAllFlipEntriesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(FlipInfoEntryFromJSON));
     }
@@ -174,8 +243,9 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getMetadata without sending the request
      */
-    async getMetadataRaw(requestParameters: GetMetadataRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Metadata>> {
+    async getMetadataRequestOpts(requestParameters: GetMetadataRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
@@ -198,12 +268,24 @@ export class MetadataFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/metadata/{id}/{category}`.replace(`{${"id"}}`, encodeURIComponent(String(requestParameters['id']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/metadata/{id}/{category}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getMetadataRaw(requestParameters: GetMetadataRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Metadata>> {
+        const requestOptions = await this.getMetadataRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => MetadataFromJSON(jsonValue));
     }

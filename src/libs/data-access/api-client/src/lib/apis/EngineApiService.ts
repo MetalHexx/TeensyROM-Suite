@@ -12,21 +12,22 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  GetHttpsStatusResponse,
-  ProblemDetails,
-  StopEngineResponse,
-} from '../models/index';
 import {
+    type GetHttpsStatusResponse,
     GetHttpsStatusResponseFromJSON,
     GetHttpsStatusResponseToJSON,
+} from '../models/GetHttpsStatusResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type StopEngineResponse,
     StopEngineResponseFromJSON,
     StopEngineResponseToJSON,
-} from '../models/index';
+} from '../models/StopEngineResponse';
 
 /**
  * 
@@ -34,20 +35,31 @@ import {
 export class EngineApiService extends runtime.BaseAPI {
 
     /**
-     * Reports whether the engine is serving https in this run, and the certificate behind it.  - The values describe the engine run as a whole, so a created or re-issued certificate is reported until the engine restarts. - When https is not being served, **problem** says why and the engine keeps serving http.
-     * Get the HTTPS Status
+     * Creates request options for getHttpsStatus without sending the request
      */
-    async getHttpsStatusRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetHttpsStatusResponse>> {
+    async getHttpsStatusRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/engine/https`,
+
+        let urlPath = `/api/engine/https`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reports whether the engine is serving https in this run, and the certificate behind it.  - The values describe the engine run as a whole, so a created or re-issued certificate is reported until the engine restarts. - When https is not being served, **problem** says why and the engine keeps serving http.
+     * Get the HTTPS Status
+     */
+    async getHttpsStatusRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetHttpsStatusResponse>> {
+        const requestOptions = await this.getHttpsStatusRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetHttpsStatusResponseFromJSON(jsonValue));
     }
@@ -62,20 +74,31 @@ export class EngineApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Gracefully shuts the TeensyROM engine down, ending its process and releasing its instance lock.  - Only callers on the machine the engine runs on are accepted; any other caller receives a 403 and the engine keeps running. - The response is sent before the engine begins stopping.
-     * Stop the Engine
+     * Creates request options for stopEngine without sending the request
      */
-    async stopEngineRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StopEngineResponse>> {
+    async stopEngineRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/engine/stop`,
+
+        let urlPath = `/api/engine/stop`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Gracefully shuts the TeensyROM engine down, ending its process and releasing its instance lock.  - Only callers on the machine the engine runs on are accepted; any other caller receives a 403 and the engine keeps running. - The response is sent before the engine begins stopping.
+     * Stop the Engine
+     */
+    async stopEngineRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StopEngineResponse>> {
+        const requestOptions = await this.stopEngineRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => StopEngineResponseFromJSON(jsonValue));
     }

@@ -1,4 +1,4 @@
-import { Component, input, inject, computed } from '@angular/core';
+import { Component, input, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { DeviceStore, StorageStore } from '@teensyrom-nx/application';
 import { DirectoryTrailComponent } from '@teensyrom-nx/ui/components';
 
@@ -9,6 +9,7 @@ import { DirectoryTrailComponent } from '@teensyrom-nx/ui/components';
 @Component({
   selector: 'lib-directory-trail-container',
   imports: [DirectoryTrailComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './directory-trail-container.component.html',
 })
 export class DirectoryTrailContainerComponent {

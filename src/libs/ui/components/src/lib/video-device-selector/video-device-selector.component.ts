@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-layout.component';
@@ -39,11 +39,10 @@ export interface VideoDevice {
   selector: 'lib-video-device-selector',
   standalone: true,
   imports: [
-    CommonModule,
     MatSelectModule,
     MatFormFieldModule,
-    CompactCardLayoutComponent,
-  ],
+    CompactCardLayoutComponent
+],
   templateUrl: './video-device-selector.component.html',
   styleUrl: './video-device-selector.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

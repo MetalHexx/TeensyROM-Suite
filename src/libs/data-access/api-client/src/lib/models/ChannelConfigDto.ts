@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface ChannelConfigDto {
     /**
      * The 0-based index of the source channel in the interleaved PCM input.
-     * @type {number}
-     * @memberof ChannelConfigDto
      */
     sourceChannel: number;
     /**
      * Whether this channel should be included in the audio stream.
-     * @type {boolean}
-     * @memberof ChannelConfigDto
      */
     enabled: boolean;
 }

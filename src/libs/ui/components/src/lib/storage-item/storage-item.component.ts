@@ -1,5 +1,12 @@
-import { Component, input, output, HostListener, HostBinding } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  input,
+  output,
+  HostListener,
+  HostBinding,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
 
@@ -39,8 +46,9 @@ const TAP_MOVEMENT_THRESHOLD_PX = 10;
  */
 @Component({
   selector: 'lib-storage-item',
-  imports: [CommonModule, IconLabelComponent],
+  imports: [IconLabelComponent],
   templateUrl: './storage-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./storage-item.component.scss'],
 })
 export class StorageItemComponent {
@@ -181,4 +189,3 @@ export class StorageItemComponent {
     }
   }
 }
-

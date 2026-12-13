@@ -29,8 +29,6 @@ import {
 export interface ListJobsResponse {
     /**
      * Every job snapshot, newest start first. Empty when there are no jobs - not a 404.
-     * @type {Array<TransferJobDto>}
-     * @memberof ListJobsResponse
      */
     jobs: Array<TransferJobDto>;
 }

@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface ForgetDeviceResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof ForgetDeviceResponse
      */
     message: string;
 }

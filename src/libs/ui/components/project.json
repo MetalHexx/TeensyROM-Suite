@@ -7,24 +7,45 @@
   "tags": ["scope:shared", "type:ui"],
   "targets": {
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/ui/components"
+      ],
       "options": {
-        "reportsDirectory": "../../../coverage/libs/ui/components",
-        "passWithNoTests": true
+        "passWithNoTests": true,
+        "coverage.reportsDirectory": "../../../coverage/libs/ui/components"
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     },
     "storybook": {
       "executor": "@storybook/angular:start-storybook",
+      "continuous": true,
       "options": {
         "port": 4400,
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
+        "experimentalZoneless": false,
         "compodoc": true,
-        "compodocArgs": ["-p", "libs/ui/components/tsconfig.lib.json", "-e", "json", "-d", "libs/ui/components"],
+        "compodocArgs": [
+          "-p",
+          "libs/ui/components/tsconfig.lib.json",
+          "-e",
+          "json",
+          "-d",
+          "libs/ui/components"
+        ],
         "styles": ["libs/ui/styles/src/lib/theme/styles.scss"],
         "stylePreprocessorOptions": {
           "includePaths": ["libs/ui/styles/src/lib"]
@@ -34,6 +55,10 @@
         "ci": {
           "quiet": true
         }
+      },
+      "readyWhen": {
+        "port": "{env.SBCONFIG_PORT ?? options.port ?? 9009}",
+        "host": "{env.SBCONFIG_HOSTNAME ?? options.host ?? localhost}"
       }
     },
     "build-storybook": {
@@ -43,8 +68,16 @@
         "outputDir": "dist/storybook/ui-components",
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
+        "experimentalZoneless": false,
         "compodoc": true,
-        "compodocArgs": ["-p", "libs/ui/components/tsconfig.lib.json", "-e", "json", "-d", "libs/ui/components"],
+        "compodocArgs": [
+          "-p",
+          "libs/ui/components/tsconfig.lib.json",
+          "-e",
+          "json",
+          "-d",
+          "libs/ui/components"
+        ],
         "styles": ["libs/ui/styles/src/lib/theme/styles.scss"],
         "stylePreprocessorOptions": {
           "includePaths": ["libs/ui/styles/src/lib"]

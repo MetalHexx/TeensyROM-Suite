@@ -33,15 +33,21 @@ const mockVideoModeDetector = {
 
 // Mock the module imports
 vi.mock('./detection/detection-pass-renderer', () => ({
-  DetectionPassRenderer: vi.fn(() => mockDetectionPassRenderer),
+  DetectionPassRenderer: vi.fn(function () {
+    return mockDetectionPassRenderer;
+  }),
 }));
 
 vi.mock('./detection/edge-analysis-processor', () => ({
-  EdgeAnalysisProcessor: vi.fn(() => mockEdgeAnalysisProcessor),
+  EdgeAnalysisProcessor: vi.fn(function () {
+    return mockEdgeAnalysisProcessor;
+  }),
 }));
 
 vi.mock('./detection/video-mode-detector', () => ({
-  VideoModeDetector: vi.fn(() => mockVideoModeDetector),
+  VideoModeDetector: vi.fn(function () {
+    return mockVideoModeDetector;
+  }),
 }));
 
 describe('CrtRenderer', () => {

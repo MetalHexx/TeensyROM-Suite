@@ -29,8 +29,6 @@ import {
 export interface CancelJobResponse {
     /**
      * 
-     * @type {TransferJobDto}
-     * @memberof CancelJobResponse
      */
     job: TransferJobDto;
 }

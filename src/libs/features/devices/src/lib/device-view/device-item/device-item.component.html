@@ -115,7 +115,10 @@
           <lib-icon-label
             icon="wifi"
             data-testid="device-address-label"
-            [label]="(device()?.ipAddress ?? '') + (device()?.tcpPort ? ':' + device()?.tcpPort : '')"
+            [label]="
+              (device()?.ipAddress ?? '') +
+              (device()?.tcpPort ? ':' + $safeNavigationMigration(device()?.tcpPort) : '')
+            "
           ></lib-icon-label>
         } @else {
           <lib-icon-label

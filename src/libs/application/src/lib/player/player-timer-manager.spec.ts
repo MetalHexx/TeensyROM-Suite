@@ -6,10 +6,8 @@ import { TimerState } from './timer-state.interface';
 describe('PlayerTimerManager', () => {
   let manager: PlayerTimerManager;
 
-  // Helper to wait for timer ticks
-  const waitForTime = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
   beforeEach(() => {
+    vi.useFakeTimers();
     TestBed.configureTestingModule({
       providers: [PlayerTimerManager],
     });
@@ -21,6 +19,7 @@ describe('PlayerTimerManager', () => {
     manager.destroyTimer('device1');
     manager.destroyTimer('device2');
     manager.destroyTimer('device3');
+    vi.useRealTimers();
   });
 
   describe('createTimer', () => {
@@ -38,7 +37,7 @@ describe('PlayerTimerManager', () => {
 
     it('should destroy existing timer before creating new one', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       const firstTime = manager.getTimerState('device1')?.currentTime || 0;
       expect(firstTime).toBeGreaterThan(0);
@@ -56,7 +55,7 @@ describe('PlayerTimerManager', () => {
       manager.onTimerUpdate$('device1').subscribe((state) => emittedStates.push(state));
 
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       expect(emittedStates.length).toBeGreaterThan(1);
       expect(emittedStates[0].currentTime).toBe(0);
@@ -67,7 +66,7 @@ describe('PlayerTimerManager', () => {
   describe('destroyTimer', () => {
     it('should destroy timer and cleanup resources', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.destroyTimer('device1');
 
@@ -77,12 +76,12 @@ describe('PlayerTimerManager', () => {
 
     it('should stop timer progression after destroy', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.destroyTimer('device1');
 
       // Wait and verify timer doesn't continue
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
       const state = manager.getTimerState('device1');
       expect(state).toBeNull();
     });
@@ -99,14 +98,14 @@ describe('PlayerTimerManager', () => {
       });
 
       manager.createTimer('device1', 5000);
-      await waitForTime(150);
+      await vi.advanceTimersByTimeAsync(150);
       const firstEmissions = emissionCount;
 
       manager.destroyTimer('device1');
 
       // Create new timer - should reuse same subject and subscriber should still receive events
       manager.createTimer('device1', 5000);
-      await waitForTime(150);
+      await vi.advanceTimersByTimeAsync(150);
 
       expect(emissionCount).toBeGreaterThan(firstEmissions);
     });
@@ -115,12 +114,12 @@ describe('PlayerTimerManager', () => {
   describe('pauseTimer', () => {
     it('should pause timer progression', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.pauseTimer('device1');
       const pausedTime = manager.getTimerState('device1')?.currentTime || 0;
 
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
       const currentTime = manager.getTimerState('device1')?.currentTime || 0;
 
       expect(currentTime).toBe(pausedTime);
@@ -135,13 +134,13 @@ describe('PlayerTimerManager', () => {
   describe('resumeTimer', () => {
     it('should resume timer from paused state', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.pauseTimer('device1');
       const pausedTime = manager.getTimerState('device1')?.currentTime || 0;
 
       manager.resumeTimer('device1');
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       const currentTime = manager.getTimerState('device1')?.currentTime || 0;
       expect(currentTime).toBeGreaterThan(pausedTime);
@@ -157,7 +156,7 @@ describe('PlayerTimerManager', () => {
   describe('stopTimer', () => {
     it('should stop timer and reset to 0', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.stopTimer('device1');
 
@@ -168,7 +167,7 @@ describe('PlayerTimerManager', () => {
 
     it('should preserve timer instance for UI display', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.stopTimer('device1');
 
@@ -207,10 +206,10 @@ describe('PlayerTimerManager', () => {
       manager.setSpeed('device1', 1.5);
 
       manager.pauseTimer('device1');
-      await waitForTime(100);
+      await vi.advanceTimersByTimeAsync(100);
 
       manager.resumeTimer('device1');
-      await waitForTime(100);
+      await vi.advanceTimersByTimeAsync(100);
 
       expect(manager.getTimerState('device1')?.speed).toBe(1.5);
     });
@@ -223,7 +222,7 @@ describe('PlayerTimerManager', () => {
   describe('getTimerState', () => {
     it('should return current timer state', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       const state = manager.getTimerState('device1');
       expect(state).not.toBeNull();
@@ -240,7 +239,7 @@ describe('PlayerTimerManager', () => {
 
     it('should return updated state after pause', async () => {
       manager.createTimer('device1', 5000);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.pauseTimer('device1');
 
@@ -257,7 +256,7 @@ describe('PlayerTimerManager', () => {
       manager.onTimerUpdate$('device1').subscribe((state) => emittedStates.push(state));
 
       manager.createTimer('device1', 5000);
-      await waitForTime(350);
+      await vi.advanceTimersByTimeAsync(350);
 
       expect(emittedStates.length).toBeGreaterThan(1);
       expect(emittedStates[0].currentTime).toBe(0);
@@ -270,7 +269,7 @@ describe('PlayerTimerManager', () => {
       manager.onTimerUpdate$('device1').subscribe((state) => emittedStates.push(state));
 
       manager.createTimer('device1', 5000);
-      await waitForTime(150);
+      await vi.advanceTimersByTimeAsync(150);
 
       expect(emittedStates.length).toBeGreaterThan(0);
       const latestState = emittedStates[emittedStates.length - 1];
@@ -295,7 +294,7 @@ describe('PlayerTimerManager', () => {
       manager.onTimerComplete$('device1').subscribe(() => completionSpy());
 
       manager.createTimer('device1', 300);
-      await waitForTime(450);
+      await vi.advanceTimersByTimeAsync(450);
 
       expect(completionSpy).toHaveBeenCalled();
     });
@@ -311,7 +310,7 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 5000);
       manager.createTimer('device2', 10000);
 
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       const state1 = manager.getTimerState('device1');
       const state2 = manager.getTimerState('device2');
@@ -326,12 +325,12 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 5000);
       manager.createTimer('device2', 5000);
 
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.pauseTimer('device1');
       const device1PausedTime = manager.getTimerState('device1')?.currentTime || 0;
 
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       expect(manager.getTimerState('device1')?.currentTime).toBe(device1PausedTime);
       expect(manager.getTimerState('device2')?.currentTime).toBeGreaterThan(device1PausedTime);
@@ -359,11 +358,11 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 300);
       manager.createTimer('device2', 600);
 
-      await waitForTime(450);
+      await vi.advanceTimersByTimeAsync(450);
       expect(device1Complete).toHaveBeenCalled();
       expect(device2Complete).not.toHaveBeenCalled();
 
-      await waitForTime(300);
+      await vi.advanceTimersByTimeAsync(300);
       expect(device2Complete).toHaveBeenCalled();
     });
 
@@ -371,7 +370,7 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 5000);
       manager.createTimer('device2', 5000);
 
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
 
       manager.destroyTimer('device1');
 
@@ -390,9 +389,9 @@ describe('PlayerTimerManager', () => {
       manager.onTimerUpdate$('device2').subscribe((state) => device2Updates.push(state));
 
       manager.createTimer('device1', 5000);
-      await waitForTime(150);
+      await vi.advanceTimersByTimeAsync(150);
       manager.createTimer('device2', 5000);
-      await waitForTime(150);
+      await vi.advanceTimersByTimeAsync(150);
 
       expect(device1Updates.length).toBeGreaterThan(0);
       expect(device2Updates.length).toBeGreaterThan(0);
@@ -411,7 +410,7 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 300);
       manager.createTimer('device2', 5000);
 
-      await waitForTime(450);
+      await vi.advanceTimersByTimeAsync(450);
 
       expect(device1Complete).toHaveBeenCalled();
       expect(device2Complete).not.toHaveBeenCalled();
@@ -433,9 +432,9 @@ describe('PlayerTimerManager', () => {
       manager.createTimer('device1', 5000);
 
       for (let i = 0; i < 3; i++) {
-        await waitForTime(100);
+        await vi.advanceTimersByTimeAsync(100);
         manager.pauseTimer('device1');
-        await waitForTime(100);
+        await vi.advanceTimersByTimeAsync(100);
         manager.resumeTimer('device1');
       }
 
@@ -446,7 +445,7 @@ describe('PlayerTimerManager', () => {
 
     it('should handle completion during cleanup', async () => {
       manager.createTimer('device1', 200);
-      await waitForTime(250);
+      await vi.advanceTimersByTimeAsync(250);
       manager.destroyTimer('device1');
 
       const state = manager.getTimerState('device1');

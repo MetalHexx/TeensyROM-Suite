@@ -31,6 +31,7 @@ function main() {
       config.generator,
       additionalPropsStr
     );
+    patchRuntimeOverrides(config.outputDir);
     renameApiServiceClasses(config.outputDir);
     patchApiBarrelFile(config.outputDir);
 
@@ -59,8 +60,21 @@ function generateOpenApiClient(openApiUrl, outputDir, generator, additionalProps
     -g ${generator} \
     -o ${outputDir} \
     --skip-validate-spec \
+    --global-property apiDocs=false,modelDocs=false \
     --additional-properties=${additionalPropsStr}`;
   execSync(command, { stdio: 'inherit' });
+}
+
+// Generator 7.28 emits `constructor(public cause: Error)` without `override`, which fails noImplicitOverride.
+function patchRuntimeOverrides(outputDir) {
+  console.log('Patching runtime.ts for noImplicitOverride...');
+  const runtimePath = join(outputDir, 'runtime.ts');
+  const content = readFileSync(runtimePath, 'utf8');
+  writeFileSync(
+    runtimePath,
+    content.replace(/constructor\(public cause: Error/, 'constructor(public override cause: Error'),
+    'utf8'
+  );
 }
 
 function renameApiServiceClasses(outputDir) {

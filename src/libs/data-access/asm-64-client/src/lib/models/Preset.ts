@@ -29,20 +29,14 @@ import {
 export interface Preset {
     /**
      * 
-     * @type {string}
-     * @memberof Preset
      */
     type?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Preset
      */
     description?: string;
     /**
      * 
-     * @type {Array<PresetEntry>}
-     * @memberof Preset
      */
     values?: Array<PresetEntry>;
 }

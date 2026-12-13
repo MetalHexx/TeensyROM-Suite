@@ -75,10 +75,14 @@ Endpoint-by-endpoint reference for the generated client at `libs/data-access/asm
 | `createFlipInfo({id, category, flipInfoEntry})` | `PUT /metadata/flipinfo/{id}/{category}` | `void` | Write endpoint — not explored. |
 | `deleteFlipInfo({id, category})` | `DELETE /metadata/flipinfo/{id}/{category}` | `void` | Write endpoint — not explored. |
 
-### `ContentCollectionsFacadeApiService` — user playlists/collections (needs a logged-in user)
+### `ChartsFacadeApiService` — charts
 
-Full CRUD on user-owned collections: `createCollection`, `alterCollection`, `copyCollection`, `deleteCollection`, `getCollections`, `getPublicCollections`, `getCollection`, `getCollectionData`, `getCollectionInfo`, `getCollectionItemIds`, `getCollectionNamesForItemId`, `getChecksums`, `addContentToCollection`, `addContentListToCollection`, `deleteContentFromCollection`, `deleteContentListToCollection`, `changeOrder`, `moveSong`, `subscribeToCollection`, `unsubscribeToCollection`. Not explored — irrelevant to anonymous browse/download flows.
+| Method | Path | Returns | Notes |
+|---|---|---|---|
+| `getChart({chart})` | `GET /charts/{chart}` | `ContentItem[]` | Not explored. |
 
-### `UserFacadeApiService` — accounts
+### `HomeServerFacadeApiService` — home server registry
 
-`login`, `loginLite`, `tokenLogin`, `logout`, `register`, `forgotpwd`, `validate`, `validatePassword`, `getSettings`, `storeSettings`, `getAvatar`, `getAvatarImageName`, `uploadAvatar`, `storeAlias`, `getAliasForPublicPlayslists`, `getUsersOnline`, `heroes`, `backers`, `feedback`, `listUsers`, `userSystemNotification`. Not explored. Note: some endpoints embed credentials in the URL path (e.g. login-by-path-param patterns) — a characteristic of the third-party API; avoid logging full request URLs if this ever gets wired up.
+`getServers` (`GET /homeserver`), `getPublicServers` (`GET /homeserver/public-servers`), `getAllPublicServers` (`GET /homeserver/all-public-servers`), `addServer` (`PUT /homeserver`), `alterServer` (`POST /homeserver`), `deleteServer` (`DELETE /homeserver/{id}`), `subscribe` (`POST /homeserver/subscribe/{id}`), `unsubscribe` (`DELETE /homeserver/subscribe/{id}`). Not explored — irrelevant to anonymous browse/download flows.
+
+The upstream spec no longer has the user collections and accounts services (as of 2026-12-13), so the client does not generate them.

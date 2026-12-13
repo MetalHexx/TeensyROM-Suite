@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface SetFileTransferSettingsBody {
     /**
      * Launch a file after an upload finishes.
-     * @type {boolean}
-     * @memberof SetFileTransferSettingsBody
      */
     autoLaunchOnCopyEnabled?: boolean | null;
     /**
      * Send every file in a folder upload, not only known types.
-     * @type {boolean}
-     * @memberof SetFileTransferSettingsBody
      */
     allFileTypesInFolders?: boolean | null;
     /**
      * Send everything inside archives, not only known types.
-     * @type {boolean}
-     * @memberof SetFileTransferSettingsBody
      */
     allFileTypesInArchives?: boolean | null;
 }
@@ -56,9 +50,9 @@ export function SetFileTransferSettingsBodyFromJSONTyped(json: any, ignoreDiscri
     }
     return {
         
-        'autoLaunchOnCopyEnabled': json['autoLaunchOnCopyEnabled'] == null ? undefined : json['autoLaunchOnCopyEnabled'],
-        'allFileTypesInFolders': json['allFileTypesInFolders'] == null ? undefined : json['allFileTypesInFolders'],
-        'allFileTypesInArchives': json['allFileTypesInArchives'] == null ? undefined : json['allFileTypesInArchives'],
+        'autoLaunchOnCopyEnabled': json['autoLaunchOnCopyEnabled'] === undefined ? undefined : json['autoLaunchOnCopyEnabled'] === null ? null : json['autoLaunchOnCopyEnabled'],
+        'allFileTypesInFolders': json['allFileTypesInFolders'] === undefined ? undefined : json['allFileTypesInFolders'] === null ? null : json['allFileTypesInFolders'],
+        'allFileTypesInArchives': json['allFileTypesInArchives'] === undefined ? undefined : json['allFileTypesInArchives'] === null ? null : json['allFileTypesInArchives'],
     };
 }
 

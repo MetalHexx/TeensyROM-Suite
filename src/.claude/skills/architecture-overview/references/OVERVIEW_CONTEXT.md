@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a **hybrid .NET/Angular application** for TeensyROM device management and media playback. The backend is a .NET 11 Web API using **RadEndpoints** for minimal APIs and **MediatR** for CQRS patterns. The frontend is an **Angular 19 application** built with **Nx monorepo** architecture using **Clean Architecture** principles.
+This is a **hybrid .NET/Angular application** for TeensyROM device management and media playback. The backend is a .NET 11 Web API using **RadEndpoints** for minimal APIs and **MediatR** for CQRS patterns. The frontend is an **Angular 22 application** built with **Nx monorepo** architecture using **Clean Architecture** principles.
 
 ### Technology Stack
 
@@ -15,7 +15,7 @@ This is a **hybrid .NET/Angular application** for TeensyROM device management an
 
 **Frontend (Angular/Nx)**:
 
-- Angular 19 with standalone components
+- Angular 22 with standalone components
 - Nx workspace with Clean Architecture library organization
 - NgRx Signal Store for state management
 - Angular Material UI components
@@ -70,7 +70,7 @@ This application follows **Clean Architecture** principles with clear separation
 
 **Frontend (Angular/Nx)**:
 
-- Angular 19 with standalone components
+- Angular 22 with standalone components
 - Nx workspace with Clean Architecture library organization
 - NgRx Signal Store for state management
 - Angular Material UI components
@@ -344,7 +344,7 @@ libs/
 - **Framework Independence**: Domain layer has zero framework dependencies (pure TypeScript)
 - **Testability**: Mock domain contracts for unit tests, not concrete implementations
 
-### Angular 19 Modern Patterns
+### Angular 22 Modern Patterns
 
 - **Standalone Components**: All components use standalone architecture with direct imports
 - **Modern Control Flow**: Uses `@if`, `@for`, `@switch` instead of structural directives

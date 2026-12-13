@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'src/**'
+      - '.nvmrc'
       - '!src/apps/api/**'
       - '!src/apps/cli/**'
       - '!src/site/**'
@@ -15,8 +16,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '22'
-  PNPM_VERSION: '9'
   # global.json pins the .NET 11 SDK, and the @nx/dotnet plugin in nx.json needs it to build the project graph.
   DOTNET_SDK_VERSION: '11.0.x'
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
@@ -44,16 +43,16 @@ jobs:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: ${{ env.PNPM_VERSION }}
+          package_json_file: src/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-          cache-dependency-path: './src/pnpm-lock.yaml'
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
 
       # `src/package.json` depends on @sidablist/core and @sidablist/asid via relative file:/link:
       # paths (../../SIDablist/libs/{core,asid}) — a deliberate choice over a published, versioned

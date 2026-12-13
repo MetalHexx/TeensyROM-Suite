@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { HoldPressDirective } from './hold-press.directive';
 
 @Component({
   imports: [HoldPressDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (shown()) {
     <button

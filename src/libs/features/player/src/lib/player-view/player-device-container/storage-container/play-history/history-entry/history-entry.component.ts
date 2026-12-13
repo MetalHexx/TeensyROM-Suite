@@ -1,13 +1,14 @@
-import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { StorageItemComponent, StorageItemActionsComponent } from '@teensyrom-nx/ui/components';
 import { getFileIcon, formatFileSize } from '@teensyrom-nx/domain';
 import { HistoryEntry } from '@teensyrom-nx/application';
 
 @Component({
   selector: 'lib-history-entry',
-  imports: [CommonModule, StorageItemComponent, StorageItemActionsComponent],
+  imports: [StorageItemComponent, StorageItemActionsComponent],
   templateUrl: './history-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./history-entry.component.scss'],
 })
 export class HistoryEntryComponent {

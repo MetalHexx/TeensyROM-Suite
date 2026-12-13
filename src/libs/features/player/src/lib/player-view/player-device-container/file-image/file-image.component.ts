@@ -1,5 +1,13 @@
-import { Component, computed, input, signal, inject, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  computed,
+  input,
+  signal,
+  inject,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import {
   CycleImageComponent,
   ScalingContainerComponent,
@@ -14,13 +22,17 @@ import {
   isBuiltInPreset,
   type CrtSettingsConfig,
 } from '@teensyrom-nx/ui/components';
-import { CrtSettings, CRT_STORAGE, validatePresetName, crtVideoStandardFor } from '@teensyrom-nx/domain';
+import {
+  CrtSettings,
+  CRT_STORAGE,
+  validatePresetName,
+  crtVideoStandardFor,
+} from '@teensyrom-nx/domain';
 import { DeviceStore, type LaunchedFile } from '@teensyrom-nx/application';
 
 @Component({
   selector: 'lib-file-image',
   imports: [
-    CommonModule,
     ScalingContainerComponent,
     CycleImageComponent,
     ContentOverlayContainerComponent,
@@ -29,6 +41,7 @@ import { DeviceStore, type LaunchedFile } from '@teensyrom-nx/application';
     VideoControlsToolbarComponent,
   ],
   templateUrl: './file-image.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-image.component.scss',
 })
 export class FileImageComponent {
@@ -50,7 +63,10 @@ export class FileImageComponent {
    * Shows "Default" to users instead of context-based labels like "Small Image (WebGL)".
    */
   protected readonly currentPresetLabel = computed(() => 'Default');
-  protected readonly excludePresets = computed(() => [CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL, CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL]);
+  protected readonly excludePresets = computed(() => [
+    CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL,
+    CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL,
+  ]);
 
   /**
    * Validation function for custom preset names.
@@ -62,26 +78,30 @@ export class FileImageComponent {
   };
 
   protected readonly isCrtEnabled = signal<boolean>(true);
-  protected readonly crtSettings = signal<CrtSettings>(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]);
+  protected readonly crtSettings = signal<CrtSettings>(
+    CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]
+  );
   protected readonly showCrtControls = signal<boolean>(false);
 
   constructor() {
-    effect(() => {
-      const deviceId = this.deviceId();
-      if (deviceId) {
-        const savedSettings = this.crtStorage.load(deviceId, 'file-image');
-        if (savedSettings) {
-          this.crtSettings.set(savedSettings);
-        } else {
-          this.crtSettings.set({
-            ...CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL],
-            videoStandard: this.deviceStandard(),
-          });
+    effect(
+      () => {
+        const deviceId = this.deviceId();
+        if (deviceId) {
+          const savedSettings = this.crtStorage.load(deviceId, 'file-image');
+          if (savedSettings) {
+            this.crtSettings.set(savedSettings);
+          } else {
+            this.crtSettings.set({
+              ...CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL],
+              videoStandard: this.deviceStandard(),
+            });
+          }
         }
-      }
-    }, { allowSignalWrites: true });
+      },
+      { allowSignalWrites: true }
+    );
   }
-
 
   imageUrls = computed(
     () =>
@@ -124,7 +144,7 @@ export class FileImageComponent {
       settings = { ...CRT_PRESETS[presetName], videoStandard: this.deviceStandard() };
     } else {
       const customPresets = this.crtStorage.loadCustomPresets();
-      const preset = customPresets.find(p => p.name === presetName);
+      const preset = customPresets.find((p) => p.name === presetName);
 
       if (!preset) {
         console.warn(`[FileImageComponent] Custom preset not found: ${presetName}`);

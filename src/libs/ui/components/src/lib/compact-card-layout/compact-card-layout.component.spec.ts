@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { CompactCardLayoutComponent } from './compact-card-layout.component';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 describe('CompactCardLayoutComponent', () => {
   let component: CompactCardLayoutComponent;
@@ -46,6 +46,7 @@ describe('CompactCardLayoutComponent', () => {
           <p class="test-content">Projected content</p>
         </lib-compact-card-layout>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [CompactCardLayoutComponent],
     })
     class TestHostComponent {}
@@ -70,6 +71,7 @@ describe('CompactCardLayoutComponent', () => {
           </div>
         </lib-compact-card-layout>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [CompactCardLayoutComponent],
     })
     class TestFormComponent {}
@@ -95,6 +97,7 @@ describe('CompactCardLayoutComponent', () => {
           <button class="child3">Button</button>
         </lib-compact-card-layout>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [CompactCardLayoutComponent],
     })
     class TestMultipleChildrenComponent {}

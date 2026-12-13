@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatIconModule } from '@angular/material/icon';
 
 /**
@@ -41,8 +41,9 @@ export type EmptyStateMessageSize = 'small' | 'medium' | 'large';
 @Component({
   selector: 'lib-empty-state-message',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './empty-state-message.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './empty-state-message.component.scss',
 })
 export class EmptyStateMessageComponent {

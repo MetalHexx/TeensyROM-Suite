@@ -20,7 +20,7 @@
  */
 export const ConnectionType = {
     Serial: 'Serial',
-    Tcp: 'Tcp'
+    Tcp: 'Tcp',
 } as const;
 export type ConnectionType = typeof ConnectionType[keyof typeof ConnectionType];
 

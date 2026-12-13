@@ -21,7 +21,7 @@ export const HttpsCertificateChangeReason = {
     Unreadable: 'Unreadable',
     Expiring: 'Expiring',
     HostNameChanged: 'HostNameChanged',
-    NewAddress: 'NewAddress'
+    NewAddress: 'NewAddress',
 } as const;
 export type HttpsCertificateChangeReason = typeof HttpsCertificateChangeReason[keyof typeof HttpsCertificateChangeReason];
 

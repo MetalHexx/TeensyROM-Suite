@@ -7,12 +7,21 @@
   "tags": ["scope:app", "type:shell"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     },
     "test": {
-      "executor": "@nx/vite:test",
       "options": {
-        "configFile": "libs/app/navigation/vite.config.mts"
+        "config": "./vite.config.mts"
       }
     }
   }

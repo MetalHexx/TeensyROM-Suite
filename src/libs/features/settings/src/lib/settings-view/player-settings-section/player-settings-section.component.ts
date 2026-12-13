@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -20,7 +20,6 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
 @Component({
   selector: 'lib-player-settings-section',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -28,6 +27,7 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
     SettingsToggleItemComponent,
   ],
   templateUrl: './player-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-settings-section.component.scss',
 })
 export class PlayerSettingsSectionComponent {
