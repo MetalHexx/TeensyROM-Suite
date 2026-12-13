@@ -1,3 +1,4 @@
+import { provideNgReflectAttributes } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LinkComponent } from './link.component';
 import { IconLabelComponent } from '../icon-label/icon-label.component';
@@ -9,6 +10,7 @@ describe('LinkComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LinkComponent, IconLabelComponent],
+      providers: [provideNgReflectAttributes()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LinkComponent);

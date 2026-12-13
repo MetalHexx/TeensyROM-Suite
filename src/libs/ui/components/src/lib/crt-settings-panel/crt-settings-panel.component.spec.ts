@@ -1,3 +1,4 @@
+import { provideNgReflectAttributes } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { vi } from 'vitest';
@@ -87,6 +88,7 @@ describe('CrtSettingsPanelComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CrtSettingsPanelComponent, NoopAnimationsModule],
       providers: [
+        provideNgReflectAttributes(),
         { provide: CRT_STORAGE, useValue: mockCrtStorage },
       ],
     }).compileComponents();

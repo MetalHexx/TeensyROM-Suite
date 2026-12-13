@@ -1,3 +1,4 @@
+import { provideNgReflectAttributes } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { StorageStatusComponent } from './storage-item.component';
@@ -9,7 +10,7 @@ describe('StorageStatusComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StorageStatusComponent],
-      providers: [provideNoopAnimations()],
+      providers: [provideNoopAnimations(), provideNgReflectAttributes()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(StorageStatusComponent);
