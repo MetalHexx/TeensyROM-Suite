@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -8,6 +8,7 @@ import { SidePanelComponent } from './side-panel.component';
 
 @Component({
   imports: [SidePanelComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-side-panel
       [heading]="heading()"

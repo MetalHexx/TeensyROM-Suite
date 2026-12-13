@@ -1,5 +1,5 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { NavRailComponent } from './nav-rail.component';
@@ -9,6 +9,7 @@ import { NavRailItem } from './nav-rail.model';
 @Component({
   standalone: true,
   imports: [NavRailComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-nav-rail
       [items]="items()"
@@ -311,6 +312,7 @@ describe('NavRailComponent', () => {
       @Component({
         standalone: true,
         imports: [NavRailComponent],
+        changeDetection: ChangeDetectionStrategy.Eager,
         template: `
           <lib-nav-rail
             [items]="items()"

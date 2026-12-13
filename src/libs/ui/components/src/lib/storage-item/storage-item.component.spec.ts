@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { StorageItemComponent } from './storage-item.component';
 import { StorageItemActionsComponent } from './storage-item-actions.component';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 describe('StorageItemComponent', () => {
   let component: StorageItemComponent;
@@ -433,6 +433,7 @@ describe('StorageItemComponent', () => {
           </lib-storage-item-actions>
         </lib-storage-item>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [StorageItemComponent, StorageItemActionsComponent],
     })
     class TestHostComponent {}
@@ -443,6 +444,7 @@ describe('StorageItemComponent', () => {
           <span storageItemIncompatibleIcon class="test-icon">⚠️</span>
         </lib-storage-item>
       `,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [StorageItemComponent],
     })
     class TestIconProjectionComponent {}

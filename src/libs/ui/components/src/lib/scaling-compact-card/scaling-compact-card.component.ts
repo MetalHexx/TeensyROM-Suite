@@ -1,4 +1,4 @@
-import { Component, input, computed, inject } from '@angular/core';
+import { Component, input, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';
 import { ScalingContainerComponent } from '../scaling-container/scaling-container.component';
@@ -34,6 +34,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
   selector: 'lib-scaling-compact-card',
   imports: [ScalingContainerComponent, CompactCardLayoutComponent],
   templateUrl: './scaling-compact-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scaling-compact-card.component.scss',
 })
 export class ScalingCompactCardComponent {

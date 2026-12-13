@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { DirectoryTreeNodeType } from '@teensyrom-nx/domain';
 import { IconLabelComponent } from '../../icon-label/icon-label.component';
@@ -29,6 +29,7 @@ import type { StyledIconColor } from '../../styled-icon/styled-icon.component';
   imports: [IconLabelComponent],
   host: { '[class.truncating]': 'truncate()' },
   templateUrl: './directory-tree-node.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './directory-tree-node.component.scss',
 })
 export class DirectoryTreeNodeComponent {

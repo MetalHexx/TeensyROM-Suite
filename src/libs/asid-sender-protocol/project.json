@@ -15,12 +15,23 @@
         "assets": ["libs/asid-sender-protocol/*.md"]
       }
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "options": {
+        "cwd": "libs/asid-sender-protocol",
+        "command": "tsc --noEmit -p tsconfig.lib.json"
+      }
+    },
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/asid-sender-protocol"
+      ],
       "options": {
         "passWithNoTests": true,
-        "reportsDirectory": "coverage/libs/asid-sender-protocol"
+        "coverage.reportsDirectory": "../../coverage/libs/asid-sender-protocol"
       }
     }
   }

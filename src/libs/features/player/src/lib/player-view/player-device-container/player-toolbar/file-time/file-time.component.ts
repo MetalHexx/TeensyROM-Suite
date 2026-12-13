@@ -1,10 +1,11 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 
 @Component({
   selector: 'lib-file-time',
   imports: [],
   templateUrl: './file-time.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-time.component.scss',
 })
 export class FileTimeComponent {

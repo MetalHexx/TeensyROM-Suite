@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { BottomBarItem } from './bottom-bar.model';
 
@@ -25,6 +25,7 @@ import { BottomBarItem } from './bottom-bar.model';
   standalone: true,
   imports: [MatIconModule],
   templateUrl: './bottom-bar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './bottom-bar.component.scss',
 })
 export class BottomBarComponent {

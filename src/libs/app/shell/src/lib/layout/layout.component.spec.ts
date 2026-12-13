@@ -30,7 +30,7 @@ import { createMockPlayerContext } from '@teensyrom-nx/testing/app-mocks';
 import { of, Subject } from 'rxjs';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { NAV_ITEMS } from '@teensyrom-nx/app/navigation';
 import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
@@ -70,7 +70,8 @@ const createSnapshot = (overrides: Partial<TransferJobSnapshot> = {}): TransferJ
   ...overrides,
 });
 
-@Component({ standalone: true, template: '<p>Test</p>' })
+@Component({ standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+template: '<p>Test</p>' })
 class TestComponent {}
 
 describe('LayoutComponent', () => {

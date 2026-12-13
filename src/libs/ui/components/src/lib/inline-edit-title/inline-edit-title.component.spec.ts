@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { vi } from 'vitest';
@@ -7,6 +7,7 @@ import { InlineEditTitleComponent } from './inline-edit-title.component';
 /** A parent that wires `saving` and `value` the way a real consumer does, from its `commit` handler. */
 @Component({
   imports: [InlineEditTitleComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<lib-inline-edit-title
     [value]="name()"
     [saving]="saving()"

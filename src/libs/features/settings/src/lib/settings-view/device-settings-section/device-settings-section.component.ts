@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormArray, FormGroup, AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -47,6 +47,7 @@ export interface DeviceSettingsCard {
     AudioInputDeviceListComponent
 ],
   templateUrl: './device-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './device-settings-section.component.scss',
 })
 export class DeviceSettingsSectionComponent {

@@ -1,4 +1,4 @@
-import { Component, input, computed, inject } from '@angular/core';
+import { Component, input, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
@@ -11,6 +11,7 @@ import { PLAYER_CONTEXT } from '@teensyrom-nx/application';
     MatIconModule
 ],
   templateUrl: './file-description-mini.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-description-mini.component.scss',
 })
 export class FileDescriptionMiniComponent {

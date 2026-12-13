@@ -8,13 +8,22 @@
   "implicitDependencies": [],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
       "options": {
-        "reportsDirectory": "coverage/libs/features/devices"
+        "coverage.reportsDirectory": "../../../coverage/libs/features/devices"
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     }
   }
 }

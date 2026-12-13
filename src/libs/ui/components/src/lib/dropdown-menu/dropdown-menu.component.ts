@@ -1,4 +1,4 @@
-import { Component, output, viewChild, effect, computed } from '@angular/core';
+import { Component, output, viewChild, effect, computed, ChangeDetectionStrategy } from '@angular/core';
 
 
 import { DropdownDialogComponent } from '../dropdown-dialog/dropdown-dialog.component';
@@ -37,6 +37,7 @@ import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-
   standalone: true,
   imports: [DropdownDialogComponent, CompactCardLayoutComponent],
   templateUrl: './dropdown-menu.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dropdown-menu.component.scss'
 })
 export class DropdownMenuComponent {

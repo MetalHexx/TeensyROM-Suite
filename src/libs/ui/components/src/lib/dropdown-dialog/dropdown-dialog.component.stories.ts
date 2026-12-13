@@ -1,4 +1,4 @@
-import { Component, afterNextRender, input, viewChild } from '@angular/core';
+import { Component, afterNextRender, input, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { DropdownDialogComponent } from './dropdown-dialog.component';
 
@@ -13,6 +13,7 @@ import { DropdownDialogComponent } from './dropdown-dialog.component';
   selector: 'lib-dropdown-dialog-story-host',
   standalone: true,
   imports: [DropdownDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dialog [centered]="centered()">
       <button class="trigger-button" type="button">Open menu</button>

@@ -1,4 +1,4 @@
-import { nxE2EPreset } from '@nx/cypress/plugins/cypress-preset.js';
+import { nxE2EPreset } from '@nx/cypress/plugins/cypress-preset';
 import { defineConfig } from 'cypress';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';

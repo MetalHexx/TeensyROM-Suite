@@ -1,4 +1,4 @@
-import { Component, computed, signal, inject, input, effect } from '@angular/core';
+import { Component, computed, signal, inject, input, effect, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -33,6 +33,7 @@ import { DeviceStore, SettingsStore } from '@teensyrom-nx/application';
 ],
   templateUrl: './video-capture.component.html',
   styleUrl: './video-capture.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [VideoCaptureSession],
 })
 export class VideoCaptureComponent {

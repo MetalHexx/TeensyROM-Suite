@@ -1,4 +1,4 @@
-import { Component, input, output, signal, computed, OnInit } from '@angular/core';
+import { Component, input, output, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -47,6 +47,7 @@ export type PresetNameValidationFn = (name: string, existingNames: string[]) => 
     IconButtonComponent
 ],
   templateUrl: './preset-name-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './preset-name-dialog.component.scss',
 })
 export class PresetNameDialogComponent implements OnInit {

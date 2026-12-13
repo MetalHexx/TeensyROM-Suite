@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 
 /**
@@ -21,6 +21,7 @@ import { Component, input } from '@angular/core';
   selector: 'lib-thumbnail-image',
   imports: [],
   templateUrl: './thumbnail-image.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './thumbnail-image.component.scss',
 })
 export class ThumbnailImageComponent {

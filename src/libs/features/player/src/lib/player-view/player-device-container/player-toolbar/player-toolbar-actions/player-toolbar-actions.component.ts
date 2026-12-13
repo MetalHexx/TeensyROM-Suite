@@ -1,4 +1,4 @@
-import { Component, inject, input, computed, booleanAttribute } from '@angular/core';
+import { Component, inject, input, computed, booleanAttribute, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -30,6 +30,7 @@ const DURATION_OPTIONS = [
     DropdownMenuItemComponent
 ],
   templateUrl: './player-toolbar-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-toolbar-actions.component.scss',
 })
 export class PlayerToolbarActionsComponent {

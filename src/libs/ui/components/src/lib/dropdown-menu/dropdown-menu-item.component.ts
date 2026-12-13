@@ -1,4 +1,4 @@
-import { Component, input, output, inject } from '@angular/core';
+import { Component, input, output, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { DropdownMenuComponent } from './dropdown-menu.component';
@@ -61,6 +61,7 @@ import { DropdownMenuComponent } from './dropdown-menu.component';
       </div>
     </button>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dropdown-menu-item.component.scss'
 })
 export class DropdownMenuItemComponent {

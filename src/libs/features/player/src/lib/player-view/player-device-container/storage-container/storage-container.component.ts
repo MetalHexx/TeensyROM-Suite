@@ -1,4 +1,4 @@
-import { Component, input, inject, computed, effect, untracked } from '@angular/core';
+import { Component, input, inject, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
 
 import { DirectoryTreeContainerComponent } from './directory-tree-container/directory-tree-container.component';
 import { DirectoryFilesComponent } from './directory-files/directory-files.component';
@@ -16,6 +16,7 @@ import { PlayHistoryComponent } from './play-history/play-history.component';
     PlayHistoryComponent
 ],
   templateUrl: './storage-container.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './storage-container.component.scss',
 })
 export class StorageContainerComponent {

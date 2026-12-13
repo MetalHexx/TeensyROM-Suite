@@ -1,4 +1,4 @@
-import { Component, input, output, signal, computed, inject, Self, effect } from '@angular/core';
+import { Component, input, output, signal, computed, inject, Self, effect, ChangeDetectionStrategy } from '@angular/core';
 
 import { trigger, style, transition, animate } from '@angular/animations';
 import type { AnimationParentMode } from '../shared/animation.types';
@@ -48,6 +48,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
       deps: [[new Self(), FadingContainerComponent]],
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('fadeIn', [
       transition(

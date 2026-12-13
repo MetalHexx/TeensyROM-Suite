@@ -1,4 +1,4 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { StorageItemComponent, StorageItemActionsComponent, TooltipDirective, TooltipPosition, TooltipConfig } from '@teensyrom-nx/ui/components';
@@ -8,6 +8,7 @@ import { FileItem, getFileIcon, formatFileSize } from '@teensyrom-nx/domain';
   selector: 'lib-search-item',
   imports: [StorageItemComponent, StorageItemActionsComponent, MatIconModule, TooltipDirective],
   templateUrl: './search-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./search-item.component.scss'],
 })
 export class SearchItemComponent {

@@ -1,4 +1,4 @@
-import { Component, input, computed, inject, effect, untracked, signal, viewChild, ElementRef, afterNextRender } from '@angular/core';
+import { Component, input, computed, inject, effect, untracked, signal, viewChild, ElementRef, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Device, StorageType } from '@teensyrom-nx/domain';
@@ -42,6 +42,7 @@ const TOUCH_DEVICE_QUERY = '(hover: none)';
     EmptyStateMessageComponent
 ],
   templateUrl: './player-device-container.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-device-container.component.scss',
 })
 export class PlayerDeviceContainerComponent {

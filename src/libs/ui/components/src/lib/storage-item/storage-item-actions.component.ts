@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipDirective, TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
 
@@ -34,6 +34,7 @@ import { TooltipDirective, TooltipConfig, TooltipPosition } from '../tooltip/too
     }
     <ng-content></ng-content>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './storage-item-actions.component.scss',
 })
 export class StorageItemActionsComponent {

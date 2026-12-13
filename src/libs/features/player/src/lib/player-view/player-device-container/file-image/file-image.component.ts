@@ -1,4 +1,4 @@
-import { Component, computed, input, signal, inject, effect } from '@angular/core';
+import { Component, computed, input, signal, inject, effect, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   CycleImageComponent,
@@ -28,6 +28,7 @@ import { DeviceStore, type LaunchedFile } from '@teensyrom-nx/application';
     VideoControlsToolbarComponent
 ],
   templateUrl: './file-image.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-image.component.scss',
 })
 export class FileImageComponent {

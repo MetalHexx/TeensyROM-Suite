@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { animationFrameSignal } from './animation-frame';
@@ -47,7 +47,8 @@ function fireVisibilityChange(): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-@Component({ selector: 'lib-test-host', standalone: true, template: '' })
+@Component({ selector: 'lib-test-host', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+template: '' })
 class TestHostComponent {
   private next = 0;
   readonly value = animationFrameSignal(() => this.next++);

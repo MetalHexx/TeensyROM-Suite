@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
@@ -10,6 +10,7 @@ import { DropdownDialogComponent } from './dropdown-dialog.component';
   selector: 'lib-test-wrapper',
   standalone: true,
   imports: [DropdownDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog>
       <button class="trigger-button">Open Dialog</button>
@@ -23,6 +24,7 @@ class TestWrapperComponent {}
   selector: 'lib-test-multiple-instances',
   standalone: true,
   imports: [DropdownDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog>
       <button class="trigger-1">Trigger 1</button>
@@ -41,6 +43,7 @@ class TestMultipleInstancesComponent {}
   selector: 'lib-test-focus-host',
   standalone: true,
   imports: [DropdownDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dialog (closed)="closedCount = closedCount + 1">
       <button class="trigger-button" (click)="dialog.open()">Open</button>

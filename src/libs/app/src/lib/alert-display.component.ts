@@ -1,4 +1,4 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { AlertMessage, AlertSeverity } from '@teensyrom-nx/domain';
   standalone: true,
   imports: [MatIconModule, MatButtonModule],
   templateUrl: './alert-display.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alert-display.component.scss',
 })
 export class AlertDisplayComponent {

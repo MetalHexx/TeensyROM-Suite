@@ -1,4 +1,4 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
 import { IconLabelComponent } from '../icon-label/icon-label.component';
@@ -40,6 +40,7 @@ export type ActionButtonColor = 'primary' | 'success' | 'error' | 'highlight' | 
   imports: [MatButtonModule, TooltipDirective, IconLabelComponent],
   templateUrl: './action-button.component.html',
   styleUrl: './action-button.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.fit-content]': '!fullWidth()',
   },

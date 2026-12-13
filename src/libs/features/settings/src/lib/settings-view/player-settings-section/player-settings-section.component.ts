@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -27,6 +27,7 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
     SettingsToggleItemComponent
 ],
   templateUrl: './player-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-settings-section.component.scss',
 })
 export class PlayerSettingsSectionComponent {

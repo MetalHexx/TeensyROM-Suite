@@ -1,4 +1,4 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { ALERT_SERVICE, AlertPosition, AlertMessage } from '@teensyrom-nx/domain';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -13,6 +13,7 @@ interface PositionGroup {
   standalone: true,
   imports: [AlertDisplayComponent],
   templateUrl: './alert-container.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alert-container.component.scss',
 })
 export class AlertContainerComponent {

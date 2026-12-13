@@ -7,6 +7,7 @@ import {
   effect,
   untracked,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { InputFieldComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
@@ -17,6 +18,7 @@ import { PlayerFilterType } from '@teensyrom-nx/domain';
   selector: 'lib-search-toolbar',
   imports: [InputFieldComponent],
   templateUrl: './search-toolbar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-toolbar.component.scss',
 })
 export class SearchToolbarComponent {

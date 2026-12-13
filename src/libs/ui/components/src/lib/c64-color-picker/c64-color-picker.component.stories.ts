@@ -1,4 +1,4 @@
-import { Component, afterNextRender, input } from '@angular/core';
+import { Component, afterNextRender, input, ChangeDetectionStrategy } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { C64ColorPickerComponent } from './c64-color-picker.component';
 import { C64_PALETTE } from '../c64-color/c64-palette';
@@ -10,6 +10,7 @@ import { C64_PALETTE } from '../c64-color/c64-palette';
 @Component({
   selector: 'lib-c64-color-picker-story-host',
   imports: [C64ColorPickerComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<lib-c64-color-picker label="Background" [value]="value()" />`,
 })
 class C64ColorPickerStoryHostComponent {

@@ -1,4 +1,4 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -18,6 +18,7 @@ import { MatButtonModule } from '@angular/material/button';
     IconButtonComponent,
   ],
   templateUrl: './storage-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './storage-item.component.scss',
 })
 export class StorageStatusComponent {

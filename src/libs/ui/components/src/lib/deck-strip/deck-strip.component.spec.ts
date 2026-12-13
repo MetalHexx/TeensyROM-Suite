@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DeckStripComponent, DeckStripModel } from './deck-strip.component';
@@ -241,6 +241,7 @@ describe('DeckStripComponent', () => {
   describe('the deckStripAfterKnobs hook', () => {
     @Component({
       imports: [DeckStripComponent],
+      changeDetection: ChangeDetectionStrategy.Eager,
       template: `<lib-deck-strip [model]="model"
         ><div deckStripAfterKnobs class="hooked"></div
       ></lib-deck-strip>`,

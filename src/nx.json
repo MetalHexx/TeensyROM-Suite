@@ -30,17 +30,6 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
-    "@nx/eslint:lint": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/.eslintrc.json",
-        "{workspaceRoot}/.eslintignore",
-        "{workspaceRoot}/eslint.config.mjs",
-        "{workspaceRoot}/tools/eslint-rules/**/*"
-      ]
-    },
     "@nx/js:tsc": {
       "cache": true,
       "dependsOn": ["^build"],
@@ -54,10 +43,6 @@
         "{projectRoot}/.storybook/**/*",
         "{projectRoot}/tsconfig.storybook.json"
       ]
-    },
-    "@nx/vitest:test": {
-      "cache": true,
-      "inputs": ["default", "^production"]
     }
   },
   "plugins": [
@@ -77,6 +62,14 @@
       }
     },
     {
+      "plugin": "@nx/js/typescript",
+      "options": {
+        "typecheck": {
+          "targetName": "typecheck"
+        }
+      }
+    },
+    {
       "plugin": "@nx/vite/plugin",
       "options": {
         "buildTargetName": "build",
@@ -89,12 +82,60 @@
         "watchDepsTargetName": "watch-deps"
       }
     },
-    "@nx/dotnet",
+    {
+      "plugin": "@nx/dotnet",
+      "options": {
+        "restore": {}
+      }
+    },
     {
       "plugin": "@nx/vitest",
       "options": {
         "testTargetName": "vite:test"
       }
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "cwd": "workspaceRoot",
+        "targetName": "lint"
+      },
+      "include": [
+        "apps/teensyrom-ui/**/*",
+        "libs/app/bootstrap/**/*",
+        "libs/app/navigation/**/*",
+        "libs/app/**/*",
+        "libs/app/shell/**/*",
+        "libs/application/**/*",
+        "libs/domain/**/*",
+        "libs/features/devices/**/*",
+        "libs/features/dj-mixer/**/*",
+        "libs/features/file-transfer/**/*",
+        "libs/features/player/**/*",
+        "libs/features/settings/**/*",
+        "libs/features/theme/**/*",
+        "libs/infrastructure/**/*",
+        "libs/poc/dj-player/**/*",
+        "libs/testing/app-mocks/**/*",
+        "libs/testing/fixtures/**/*",
+        "libs/ui/components/**/*",
+        "libs/ui/styles/**/*"
+      ]
+    },
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testMode": "run",
+        "cwd": "workspaceRoot",
+        "testTargetName": "test"
+      }
+    },
+    {
+      "plugin": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      },
+      "include": ["libs/domain/**/*"]
     }
   ],
   "generators": {
@@ -127,12 +168,6 @@
     "@schematics/angular:service": {
       "type": "service"
     },
-    "@nx/angular:scam": {
-      "type": "component"
-    },
-    "@nx/angular:scam-directive": {
-      "type": "directive"
-    },
     "@nx/angular:guard": {
       "typeSeparator": "."
     },
@@ -163,5 +198,8 @@
     "@schematics/angular:resolver": {
       "typeSeparator": "."
     }
+  },
+  "affected": {
+    "legacy": true
   }
 }

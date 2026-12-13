@@ -1,4 +1,4 @@
-import { Component, input, output, forwardRef } from '@angular/core';
+import { Component, input, output, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,6 +28,7 @@ import { TooltipDirective, TooltipConfig } from '../tooltip/tooltip.directive';
   imports: [MatIconModule, TooltipDirective],
   templateUrl: './input-field.component.html',
   styleUrl: './input-field.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

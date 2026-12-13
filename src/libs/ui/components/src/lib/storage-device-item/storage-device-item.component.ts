@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 import { StorageDeviceItem } from '@teensyrom-nx/domain';
 import { StorageItemComponent } from '../storage-item/storage-item.component';
@@ -27,6 +27,7 @@ import { StorageItemComponent } from '../storage-item/storage-item.component';
   selector: 'lib-storage-device-item',
   imports: [StorageItemComponent],
   templateUrl: './storage-device-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './storage-device-item.component.scss',
 })
 export class StorageDeviceItemComponent {

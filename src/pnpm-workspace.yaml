@@ -9,6 +9,19 @@ strictPeerDependencies: false
 # Refuse any release younger than a week (minutes). Setting it makes the check strict.
 minimumReleaseAge: 10080
 
+# Angular 22.3.3, the climb's target, published 2026-12-09: the one agreed exception to the week-old rule.
+minimumReleaseAgeExclude:
+  - '@angular/animations@22.3.3'
+  - '@angular/common@22.3.3'
+  - '@angular/compiler@22.3.3'
+  - '@angular/compiler-cli@22.3.3'
+  - '@angular/core@22.3.3'
+  - '@angular/forms@22.3.3'
+  - '@angular/language-service@22.3.3'
+  - '@angular/platform-browser@22.3.3'
+  - '@angular/platform-browser-dynamic@22.3.3'
+  - '@angular/router@22.3.3'
+
 # Install scripts: only `true` entries run. A new `true` needs a reason in a comment.
 allowBuilds:
   cypress: true # downloads the Cypress binary

@@ -7,22 +7,14 @@
   "implicitDependencies": ["teensyrom-ui"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{projectRoot}/coverage"],
+      "outputs": ["{projectRoot}/coverage", "{workspaceRoot}/coverage/apps/teensyrom-ui-e2e"],
       "options": {
         "passWithNoTests": true,
-        "reportsDirectory": "../../coverage/apps/teensyrom-ui-e2e"
+        "coverage.reportsDirectory": "../../coverage/apps/teensyrom-ui-e2e"
       }
     },
     "e2e:report": {
       "executor": "nx:run-commands",
-      "options": {
-        "cwd": "apps/teensyrom-ui-e2e",
-        "command": "cypress run",
-        "env": {
-          "TS_NODE_COMPILER_OPTIONS": "{\"customConditions\":null}"
-        }
-      },
       "cache": true,
       "inputs": [
         "default",
@@ -49,6 +41,13 @@
           "example": {
             "args": ["--spec=src/e2e/app.cy.ts"]
           }
+        }
+      },
+      "options": {
+        "cwd": "apps/teensyrom-ui-e2e",
+        "command": "cypress run",
+        "env": {
+          "TS_NODE_COMPILER_OPTIONS": "{\"customConditions\":null}"
         }
       }
     }

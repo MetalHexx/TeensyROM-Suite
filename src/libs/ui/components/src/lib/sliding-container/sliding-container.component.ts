@@ -1,4 +1,4 @@
-import { Component, input, output, signal, computed, inject, Self, effect } from '@angular/core';
+import { Component, input, output, signal, computed, inject, Self, effect, ChangeDetectionStrategy } from '@angular/core';
 
 import { trigger, style, transition, animate } from '@angular/animations';
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';
@@ -49,6 +49,7 @@ export type ContainerAnimationDirection = AnimationDirection | 'slide-down' | 's
       deps: [[new Self(), SlidingContainerComponent]],
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('containerAnimation', [
       transition(

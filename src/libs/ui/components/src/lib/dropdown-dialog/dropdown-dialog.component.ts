@@ -1,4 +1,4 @@
-import { Component, input, output, signal, TemplateRef, viewChild, ElementRef, ViewContainerRef, inject } from '@angular/core';
+import { Component, input, output, signal, TemplateRef, viewChild, ElementRef, ViewContainerRef, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FocusTrap, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
@@ -43,6 +43,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
   imports: [OverlayModule],
   templateUrl: './dropdown-dialog.component.html',
   styleUrl: './dropdown-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('fadeInOut', [
       transition(':enter', [

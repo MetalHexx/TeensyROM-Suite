@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
 import type { GlassyIntensity } from '../shared/glassy.types';
@@ -29,6 +29,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
   imports: [MatCardModule],
   templateUrl: './compact-card-layout.component.html',
   styleUrl: './compact-card-layout.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.no-overflow]': 'enableOverflow() === false',
   },

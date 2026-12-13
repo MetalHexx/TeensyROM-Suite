@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { ScalingCompactCardComponent } from '../scaling-compact-card/scaling-compact-card.component';
 import { NavRailItem } from './nav-rail.model';
@@ -35,6 +35,7 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
   imports: [ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
   templateUrl: './nav-rail.component.html',
   styleUrl: './nav-rail.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '(mouseenter)': 'onMouseEnter()',
     '(mouseleave)': 'onMouseLeave()',

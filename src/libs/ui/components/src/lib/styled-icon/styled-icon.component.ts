@@ -1,4 +1,4 @@
-import { Component, input, computed } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 
@@ -37,6 +37,7 @@ export type StyledIconColor =
   selector: 'lib-styled-icon',
   imports: [MatIconModule],
   templateUrl: './styled-icon.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './styled-icon.component.scss',
 })
 export class StyledIconComponent {

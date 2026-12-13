@@ -8,23 +8,29 @@
   "implicitDependencies": [],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     },
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
         "passWithNoTests": true,
-        "reportsDirectory": "coverage/{projectRoot}"
+        "coverage.reportsDirectory": "../../coverage/libs/infrastructure"
       }
     },
     "test:integration": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
       "options": {
-        "passWithNoTests": true,
-        "reportsDirectory": "coverage/{projectRoot}",
-        "testFilePattern": "**/*.integration.spec.ts",
+        "cwd": "libs/infrastructure",
+        "command": "vitest run --passWithNoTests .integration.spec.ts",
         "env": {
           "RUN_INTEGRATION": "true"
         }

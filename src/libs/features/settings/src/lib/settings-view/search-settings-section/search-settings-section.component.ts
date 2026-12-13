@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -27,6 +27,7 @@ import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
     ScalingCardComponent
 ],
   templateUrl: './search-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-settings-section.component.scss',
 })
 export class SearchSettingsSectionComponent {

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, input, signal, type WritableSignal } from '@angular/core';
+import { Component, input, signal, type WritableSignal, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, type StorageDirectoryState } from '@teensyrom-nx/application';
@@ -19,6 +19,7 @@ import { DJ_FILE_DRAG_TYPE, type DjFileDragPayload } from '../drag/dj-file-drag'
 @Component({
   selector: 'lib-dj-directory-trail',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '<div class="mock-directory-trail"></div>',
 })
 class MockDjDirectoryTrailComponent {

@@ -9,6 +9,7 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { DropdownMenuComponent } from '../../dropdown-menu/dropdown-menu.component';
@@ -44,6 +45,7 @@ interface PathSegment {
   standalone: true,
   imports: [MatChipsModule, DropdownMenuComponent, DropdownMenuItemComponent, IconButtonComponent],
   templateUrl: './directory-breadcrumb.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './directory-breadcrumb.component.scss',
 })
 export class DirectoryBreadcrumbComponent implements AfterViewInit, OnDestroy {

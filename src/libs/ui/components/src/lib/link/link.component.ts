@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
@@ -23,6 +23,7 @@ import { StyledIconColor } from '../styled-icon/styled-icon.component';
   standalone: true,
   imports: [IconLabelComponent],
   templateUrl: './link.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './link.component.scss',
 })
 export class LinkComponent {

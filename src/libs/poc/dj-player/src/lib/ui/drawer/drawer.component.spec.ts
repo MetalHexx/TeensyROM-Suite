@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DrawerComponent } from './drawer.component';
 
@@ -10,6 +10,7 @@ import { DrawerComponent } from './drawer.component';
       <p class="probe">projected content</p>
     </lib-drawer>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DrawerComponent],
 })
 class DrawerHostFixtureComponent {}

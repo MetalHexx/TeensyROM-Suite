@@ -8,6 +8,7 @@ import {
   signal,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
@@ -47,6 +48,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
   templateUrl: './card-layout.component.html',
   styleUrl: './card-layout.component.scss',
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.no-overflow]': 'enableOverflow() === false',
     '[style.--card-layout-corner-reserve.px]': 'cornerReservePx()',

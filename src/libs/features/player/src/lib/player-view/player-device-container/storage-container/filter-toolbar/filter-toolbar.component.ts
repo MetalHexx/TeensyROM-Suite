@@ -1,4 +1,4 @@
-import { Component, inject, input, computed, effect, untracked } from '@angular/core';
+import { Component, inject, input, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ScalingCompactCardComponent,
@@ -25,6 +25,7 @@ import { RandomRollButtonComponent } from './random-roll-button';
   ],
   templateUrl: './filter-toolbar.component.html',
   styleUrl: './filter-toolbar.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.disabled-state]': 'disabled()',
   },

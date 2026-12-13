@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { DropdownMenuItemComponent } from './dropdown-menu-item.component';
 import { DropdownMenuComponent } from './dropdown-menu.component';
 import { vi } from 'vitest';
@@ -146,6 +146,7 @@ describe('DropdownMenuItemComponent', () => {
         </lib-dropdown-menu-item>
       `,
       standalone: true,
+      changeDetection: ChangeDetectionStrategy.Eager,
       imports: [DropdownMenuItemComponent]
     })
     class TestHostComponent {
@@ -212,6 +213,7 @@ describe('DropdownMenuItemComponent', () => {
           </lib-dropdown-menu-item>
         `,
         standalone: true,
+        changeDetection: ChangeDetectionStrategy.Eager,
         imports: [DropdownMenuItemComponent]
       })
       class EmptyActionsComponent {}

@@ -8,6 +8,7 @@ import {
   viewChild,
   afterNextRender,
   Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -46,6 +47,7 @@ export type MarqueeEffect =
   standalone: true,
   imports: [CommonModule],
   templateUrl: './scrolling-marquee.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scrolling-marquee.component.scss',
 })
 export class ScrollingMarqueeComponent {

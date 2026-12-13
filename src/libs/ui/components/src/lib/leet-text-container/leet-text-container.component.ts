@@ -7,6 +7,7 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import type { AnimationParentMode } from '../shared/animation.types';
@@ -38,6 +39,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
   host: {
     '[class.animating]': 'isAnimating()',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: PARENT_ANIMATION_COMPLETE,

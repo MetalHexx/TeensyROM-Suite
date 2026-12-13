@@ -1,10 +1,13 @@
 import { defineConfig } from 'vite';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/teensyrom-ui-e2e',
-  plugins: [nxViteTsPaths()],
+  plugins: [nxReadySignal()],
   test: {
     watch: false,
     globals: true,

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
 import { IconLabelComponent } from '../icon-label/icon-label.component';
@@ -24,6 +24,7 @@ import { MatCardModule } from '@angular/material/card';
   standalone: true,
   imports: [MatIconModule, IconLabelComponent, MatCardModule],
   templateUrl: './status-icon-label.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './status-icon-label.component.scss',
 })
 export class StatusIconLabelComponent {
