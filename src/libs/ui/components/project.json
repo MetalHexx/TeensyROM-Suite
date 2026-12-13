@@ -36,6 +36,7 @@
         "port": 4400,
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
+        "experimentalZoneless": false,
         "compodoc": true,
         "compodocArgs": [
           "-p",
@@ -67,6 +68,7 @@
         "outputDir": "dist/storybook/ui-components",
         "configDir": "libs/ui/components/.storybook",
         "browserTarget": "ui-components:build-storybook",
+        "experimentalZoneless": false,
         "compodoc": true,
         "compodocArgs": [
           "-p",
