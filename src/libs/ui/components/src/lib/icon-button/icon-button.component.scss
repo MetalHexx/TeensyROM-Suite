@@ -10,7 +10,7 @@ button {
 
 // Color classes for both mat-icon and custom icons
 .normal {
-  color: var(--mdc-icon-button-icon-color, currentColor);
+  color: var(--mat-icon-button-icon-color, currentColor);
 }
 
 .highlight {

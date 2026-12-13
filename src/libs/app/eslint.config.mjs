@@ -10,6 +10,8 @@ export default [
             "**/*.ts"
         ],
         rules: {
+            // the upgrade keeps constructor injection; converting to inject() is a separate change
+            "@angular-eslint/prefer-inject": "off",
             "@angular-eslint/directive-selector": [
                 "error",
                 {

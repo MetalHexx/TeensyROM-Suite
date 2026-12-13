@@ -79,13 +79,13 @@ lib-scaling-card {
 
   mat-chip {
     &.tag-genre {
-      --mdc-chip-container-color: var(--mat-sys-primary-container);
+      --mat-chip-container-color: var(--mat-sys-primary-container);
     }
     &.tag-style {
-      --mdc-chip-container-color: var(--mat-sys-secondary-container);
+      --mat-chip-container-color: var(--mat-sys-secondary-container);
     }
     &.tag-theme {
-      --mdc-chip-container-color: var(--mat-sys-tertiary-container);
+      --mat-chip-container-color: var(--mat-sys-tertiary-container);
     }
   }
 }

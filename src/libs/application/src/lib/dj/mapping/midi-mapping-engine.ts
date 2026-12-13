@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, computed, inject, isDevMode } from '@angular/core';
+
+import { DestroyRef, Injectable, computed, inject, isDevMode, DOCUMENT } from '@angular/core';
 import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';
 import { PressOrigin } from '../bench/press-origin';

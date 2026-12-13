@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, inject } from '@angular/core';
+
+import { DestroyRef, Injectable, inject, DOCUMENT } from '@angular/core';
 import { ALERT_SERVICE, type IAlertService } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
 import { DjStore } from './dj-store';
