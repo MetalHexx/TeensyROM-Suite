@@ -31,7 +31,6 @@ function main() {
       config.generator,
       additionalPropsStr
     );
-    removeGeneratedDocs(config.outputDir);
     patchRuntimeOverrides(config.outputDir);
     renameApiServiceClasses(config.outputDir);
     patchApiBarrelFile(config.outputDir);
@@ -61,13 +60,9 @@ function generateOpenApiClient(openApiUrl, outputDir, generator, additionalProps
     -g ${generator} \
     -o ${outputDir} \
     --skip-validate-spec \
+    --global-property apiDocs=false,modelDocs=false \
     --additional-properties=${additionalPropsStr}`;
   execSync(command, { stdio: 'inherit' });
-}
-
-function removeGeneratedDocs(outputDir) {
-  console.log('Removing generated docs...');
-  rmSync(join(outputDir, 'docs'), { recursive: true, force: true });
 }
 
 // Generator 7.28 emits `constructor(public cause: Error)` without `override`, which fails noImplicitOverride.

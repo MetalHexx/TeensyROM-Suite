@@ -34,7 +34,6 @@ async function main() {
     // work on both platforms for this CLI argument.
     const specPathForCli = specTempPath.replace(/\\/g, '/');
     generateOpenApiClient(specPathForCli, config.outputDir, config.generator, additionalPropsStr);
-    removeGeneratedDocs(config.outputDir);
     renameApiServiceClasses(config.outputDir);
     patchApiBarrelFile(config.outputDir);
 
@@ -116,13 +115,9 @@ function generateOpenApiClient(specPath, outputDir, generator, additionalPropsSt
     -g ${generator} \
     -o ${outputDir} \
     --skip-validate-spec \
+    --global-property apiDocs=false,modelDocs=false \
     --additional-properties=${additionalPropsStr}`;
   execSync(command, { stdio: 'inherit' });
-}
-
-function removeGeneratedDocs(outputDir) {
-  console.log('Removing generated docs...');
-  rmSync(join(outputDir, 'docs'), { recursive: true, force: true });
 }
 
 function renameApiServiceClasses(outputDir) {

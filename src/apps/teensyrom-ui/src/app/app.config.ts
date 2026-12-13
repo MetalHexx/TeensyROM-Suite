@@ -1,6 +1,7 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withXhr } from '@angular/common/http';
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { appRoutes } from './app.routes';
 import { AppBootstrapService } from '@teensyrom-nx/app/bootstrap';
@@ -37,6 +38,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes),
     provideHttpClient(withXhr()),
     provideAnimations(),
+    // CDK 21+ overlays default to the browser top layer, which paints above the z-index-stacked
+    // custom tooltip and dropdown-dialog. Opt out until those move to the top layer too.
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
     AppBootstrapService,
     PLAYER_CONTEXT_PROVIDER,
     TRANSFER_CONTEXT_PROVIDERS,
