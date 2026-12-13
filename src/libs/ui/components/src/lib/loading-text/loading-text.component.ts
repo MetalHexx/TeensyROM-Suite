@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { LeetTextContainerComponent } from '../leet-text-container/leet-text-container.component';
 
 /**
@@ -32,7 +32,7 @@ import { LeetTextContainerComponent } from '../leet-text-container/leet-text-con
  */
 @Component({
   selector: 'lib-loading-text',
-  imports: [CommonModule, LeetTextContainerComponent],
+  imports: [LeetTextContainerComponent],
   templateUrl: './loading-text.component.html',
   styleUrl: './loading-text.component.scss',
   host: {

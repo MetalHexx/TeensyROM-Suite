@@ -1,5 +1,5 @@
 import { Component, input, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';
 import { ScalingContainerComponent } from '../scaling-container/scaling-container.component';
 import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-layout.component';
@@ -32,7 +32,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
  */
 @Component({
   selector: 'lib-scaling-compact-card',
-  imports: [CommonModule, ScalingContainerComponent, CompactCardLayoutComponent],
+  imports: [ScalingContainerComponent, CompactCardLayoutComponent],
   templateUrl: './scaling-compact-card.component.html',
   styleUrl: './scaling-compact-card.component.scss',
 })

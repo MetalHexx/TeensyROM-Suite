@@ -1,5 +1,5 @@
 import { Component, input, output, signal, computed, inject, Self, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { trigger, style, transition, animate } from '@angular/animations';
 import type { AnimationParentMode } from '../shared/animation.types';
 import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
@@ -29,7 +29,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
  */
 @Component({
   selector: 'lib-fading-container',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './fading-container.component.html',
   styleUrl: './fading-container.component.scss',
   host: {

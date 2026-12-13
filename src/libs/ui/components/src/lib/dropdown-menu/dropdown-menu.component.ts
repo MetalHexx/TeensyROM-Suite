@@ -1,5 +1,5 @@
 import { Component, output, viewChild, effect, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 import { DropdownDialogComponent } from '../dropdown-dialog/dropdown-dialog.component';
 import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-layout.component';
@@ -35,7 +35,7 @@ import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-
 @Component({
   selector: 'lib-dropdown-menu',
   standalone: true,
-  imports: [CommonModule, DropdownDialogComponent, CompactCardLayoutComponent],
+  imports: [DropdownDialogComponent, CompactCardLayoutComponent],
   templateUrl: './dropdown-menu.component.html',
   styleUrl: './dropdown-menu.component.scss'
 })

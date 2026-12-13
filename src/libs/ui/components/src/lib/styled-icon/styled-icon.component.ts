@@ -1,5 +1,5 @@
 import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 
 export type StyledIconSize = 'small' | 'medium' | 'large' | 'extra-large';
@@ -35,7 +35,7 @@ export type StyledIconColor =
  */
 @Component({
   selector: 'lib-styled-icon',
-  imports: [CommonModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './styled-icon.component.html',
   styleUrl: './styled-icon.component.scss',
 })

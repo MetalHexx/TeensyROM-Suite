@@ -1,5 +1,5 @@
 import { Component, inject, input, computed, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {
   ScalingCompactCardComponent,
   IconButtonComponent,
@@ -19,7 +19,6 @@ import { VolumeControlComponent } from './volume-control/volume-control.componen
 @Component({
   selector: 'lib-player-toolbar',
   imports: [
-    CommonModule,
     ScalingCompactCardComponent,
     IconButtonComponent,
     SlidingContainerComponent,
@@ -27,8 +26,8 @@ import { VolumeControlComponent } from './volume-control/volume-control.componen
     FileInfoComponent,
     FileTimeComponent,
     PlayerToolbarActionsComponent,
-    VolumeControlComponent,
-  ],
+    VolumeControlComponent
+],
   templateUrl: './player-toolbar.component.html',
   styleUrl: './player-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

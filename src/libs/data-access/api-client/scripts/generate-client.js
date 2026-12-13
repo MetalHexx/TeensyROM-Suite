@@ -32,6 +32,7 @@ function main() {
     );
     renameApiServiceClasses(config.outputDir);
     patchApiBarrelFile(config.outputDir);
+    patchRuntimeErrorOverride(config.outputDir);
 
     console.log('OpenAPI client generation completed successfully!');
   } catch (error) {
@@ -113,6 +114,13 @@ function patchApiBarrelFile(outputDir) {
 
   writeFileSync(indexTsPath, content, 'utf8');
   console.log('apis/index.ts updated successfully!');
+}
+
+function patchRuntimeErrorOverride(outputDir) {
+  console.log('Patching runtime.ts so FetchError.cause overrides Error.cause...');
+  const runtimePath = join(outputDir, 'runtime.ts');
+  const content = readFileSync(runtimePath, 'utf8');
+  writeFileSync(runtimePath, content.replace('public cause: Error', 'public override cause: Error'), 'utf8');
 }
 
 main();

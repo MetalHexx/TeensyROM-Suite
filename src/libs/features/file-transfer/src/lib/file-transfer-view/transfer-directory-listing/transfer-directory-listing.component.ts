@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { StorageStore } from '@teensyrom-nx/application';
 import { DirectoryItem, FileItem } from '@teensyrom-nx/domain';
@@ -29,7 +29,6 @@ type ListingRow = DirectoryRow | FileRow;
 @Component({
   selector: 'lib-transfer-directory-listing',
   imports: [
-    CommonModule,
     ScrollingModule,
     ScalingCardComponent,
     DirectoryItemComponent,
@@ -38,8 +37,8 @@ type ListingRow = DirectoryRow | FileRow;
     IconButtonComponent,
     EmptyStateMessageComponent,
     DirectoryTrailContainerComponent,
-    TransferSearchToolbarComponent,
-  ],
+    TransferSearchToolbarComponent
+],
   templateUrl: './transfer-directory-listing.component.html',
   styleUrl: './transfer-directory-listing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

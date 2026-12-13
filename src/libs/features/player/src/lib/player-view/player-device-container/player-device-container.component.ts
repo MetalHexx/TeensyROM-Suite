@@ -1,5 +1,5 @@
 import { Component, input, computed, inject, effect, untracked, signal, viewChild, ElementRef, afterNextRender } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Device, StorageType } from '@teensyrom-nx/domain';
 import { MatCardModule } from '@angular/material/card';
@@ -24,7 +24,6 @@ const TOUCH_DEVICE_QUERY = '(hover: none)';
 @Component({
   selector: 'lib-player-device-container',
   imports: [
-    CommonModule,
     MatCardModule,
     MatIconModule,
     FileImageComponent,
@@ -40,7 +39,7 @@ const TOUCH_DEVICE_QUERY = '(hover: none)';
     SwipePaneContainerComponent,
     SwipePaneDirective,
     PlayerToolbarActionsComponent,
-    EmptyStateMessageComponent,
+    EmptyStateMessageComponent
 ],
   templateUrl: './player-device-container.component.html',
   styleUrl: './player-device-container.component.scss',

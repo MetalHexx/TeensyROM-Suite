@@ -1,9 +1,9 @@
 import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'lib-file-time',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './file-time.component.html',
   styleUrl: './file-time.component.scss',
 })

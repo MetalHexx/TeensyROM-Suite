@@ -11,7 +11,7 @@ import {
   afterNextRender,
   computed,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 /**
  * A pure presentation layout container component that manages overlay positioning,
@@ -49,7 +49,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'lib-content-overlay-container',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './content-overlay-container.component.html',
   styleUrl: './content-overlay-container.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

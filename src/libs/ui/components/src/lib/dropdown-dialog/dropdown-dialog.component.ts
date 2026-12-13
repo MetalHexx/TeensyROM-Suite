@@ -1,5 +1,5 @@
 import { Component, input, output, signal, TemplateRef, viewChild, ElementRef, ViewContainerRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FocusTrap, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -40,7 +40,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
 @Component({
   selector: 'lib-dropdown-dialog',
   standalone: true,
-  imports: [CommonModule, OverlayModule],
+  imports: [OverlayModule],
   templateUrl: './dropdown-dialog.component.html',
   styleUrl: './dropdown-dialog.component.scss',
   animations: [

@@ -1,5 +1,5 @@
 import { Component, computed, input, signal, inject, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {
   CycleImageComponent,
   ScalingContainerComponent,
@@ -20,14 +20,13 @@ import { DeviceStore, type LaunchedFile } from '@teensyrom-nx/application';
 @Component({
   selector: 'lib-file-image',
   imports: [
-    CommonModule,
     ScalingContainerComponent,
     CycleImageComponent,
     ContentOverlayContainerComponent,
     CrtEffectWrapperComponent,
     CrtSettingsPanelOverlayComponent,
-    VideoControlsToolbarComponent,
-  ],
+    VideoControlsToolbarComponent
+],
   templateUrl: './file-image.component.html',
   styleUrl: './file-image.component.scss',
 })

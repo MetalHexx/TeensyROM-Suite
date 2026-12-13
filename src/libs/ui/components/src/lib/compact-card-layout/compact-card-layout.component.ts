@@ -1,5 +1,5 @@
 import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatCardModule } from '@angular/material/card';
 import type { GlassyIntensity } from '../shared/glassy.types';
 
@@ -26,7 +26,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
  */
 @Component({
   selector: 'lib-compact-card-layout',
-  imports: [CommonModule, MatCardModule],
+  imports: [MatCardModule],
   templateUrl: './compact-card-layout.component.html',
   styleUrl: './compact-card-layout.component.scss',
   host: {

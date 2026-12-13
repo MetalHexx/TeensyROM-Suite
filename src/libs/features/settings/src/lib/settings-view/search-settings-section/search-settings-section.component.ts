@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -20,13 +20,12 @@ import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
 @Component({
   selector: 'lib-search-settings-section',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
     MatSliderModule,
-    ScalingCardComponent,
-  ],
+    ScalingCardComponent
+],
   templateUrl: './search-settings-section.component.html',
   styleUrl: './search-settings-section.component.scss',
 })

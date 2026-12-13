@@ -1,5 +1,5 @@
 import { Component, input, effect, inject, signal, computed, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatSliderModule } from '@angular/material/slider';
 import { AbstractControl, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,14 +32,13 @@ import { SettingsFormService } from '../settings-form.service';
   selector: 'lib-audio-settings-section',
   standalone: true,
   imports: [
-    CommonModule,
     MatSliderModule,
     ReactiveFormsModule,
     FormsModule,
     VuMeterComponent,
     ChannelConfigComponent,
-    SettingsToggleItemComponent,
-  ],
+    SettingsToggleItemComponent
+],
   templateUrl: './audio-settings-section.component.html',
   styleUrl: './audio-settings-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

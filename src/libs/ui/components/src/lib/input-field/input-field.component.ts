@@ -1,5 +1,5 @@
 import { Component, input, output, forwardRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipDirective, TooltipConfig } from '../tooltip/tooltip.directive';
@@ -25,7 +25,7 @@ import { TooltipDirective, TooltipConfig } from '../tooltip/tooltip.directive';
  */
 @Component({
   selector: 'lib-input-field',
-  imports: [CommonModule, MatIconModule, TooltipDirective],
+  imports: [MatIconModule, TooltipDirective],
   templateUrl: './input-field.component.html',
   styleUrl: './input-field.component.scss',
   providers: [

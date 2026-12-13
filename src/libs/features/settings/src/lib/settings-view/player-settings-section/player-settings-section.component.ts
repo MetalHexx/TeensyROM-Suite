@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -20,13 +20,12 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
 @Component({
   selector: 'lib-player-settings-section',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
     ScalingCardComponent,
-    SettingsToggleItemComponent,
-  ],
+    SettingsToggleItemComponent
+],
   templateUrl: './player-settings-section.component.html',
   styleUrl: './player-settings-section.component.scss',
 })

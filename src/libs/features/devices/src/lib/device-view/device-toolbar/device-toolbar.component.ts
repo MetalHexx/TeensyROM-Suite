@@ -1,5 +1,5 @@
 import { Component, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,14 +10,13 @@ import { MatButtonModule } from '@angular/material/button';
 @Component({
   selector: 'lib-device-toolbar',
   imports: [
-    CommonModule,
     MatCardModule,
     MatExpansionModule,
     MatIconModule,
     ScalingCompactCardComponent,
     ActionButtonComponent,
-    MatButtonModule,
-  ],
+    MatButtonModule
+],
   templateUrl: './device-toolbar.component.html',
   styleUrl: './device-toolbar.component.scss',
 })

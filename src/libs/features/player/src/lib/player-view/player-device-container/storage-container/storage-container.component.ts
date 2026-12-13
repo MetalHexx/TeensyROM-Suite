@@ -1,5 +1,5 @@
 import { Component, input, inject, computed, effect, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { DirectoryTreeContainerComponent } from './directory-tree-container/directory-tree-container.component';
 import { DirectoryFilesComponent } from './directory-files/directory-files.component';
 import { StorageStore, PLAYER_CONTEXT, IPlayerContext } from '@teensyrom-nx/application';
@@ -10,12 +10,11 @@ import { PlayHistoryComponent } from './play-history/play-history.component';
 @Component({
   selector: 'lib-storage-container',
   imports: [
-    CommonModule,
     DirectoryTreeContainerComponent,
     DirectoryFilesComponent,
     SearchResultsComponent,
-    PlayHistoryComponent,
-  ],
+    PlayHistoryComponent
+],
   templateUrl: './storage-container.component.html',
   styleUrl: './storage-container.component.scss',
 })

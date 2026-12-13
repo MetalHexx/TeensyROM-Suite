@@ -1,5 +1,5 @@
 import { Component, inject, input, computed, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {
   ScalingCompactCardComponent,
   IconButtonComponent,
@@ -17,14 +17,13 @@ import { VolumePopupComponent } from '../player-toolbar/volume-control/volume-po
 @Component({
   selector: 'lib-player-toolbar-mini',
   imports: [
-    CommonModule,
     ScalingCompactCardComponent,
     IconButtonComponent,
     SlidingContainerComponent,
     ProgressBarComponent,
     FileTimeComponent,
-    VolumePopupComponent,
-  ],
+    VolumePopupComponent
+],
   templateUrl: './player-toolbar-mini.component.html',
   styleUrl: './player-toolbar-mini.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,7 +7,7 @@ import {
   signal,
   effect,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { StorageStore, PLAYER_CONTEXT, IPlayerContext } from '@teensyrom-nx/application';
 import { FileItem, LaunchMode, PlayerFilterType } from '@teensyrom-nx/domain';
 import { SearchItemComponent } from './search-item/search-item.component';
@@ -17,12 +17,11 @@ import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/
 @Component({
   selector: 'lib-search-results',
   imports: [
-    CommonModule,
     SearchItemComponent,
     SearchToolbarComponent,
     ScalingCardComponent,
-    EmptyStateMessageComponent,
-  ],
+    EmptyStateMessageComponent
+],
   templateUrl: './search-results.component.html',
   styleUrls: ['./search-results.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,5 @@
 import { Component, input, output, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,13 +40,12 @@ export type PresetNameValidationFn = (name: string, existingNames: string[]) => 
 @Component({
   selector: 'lib-preset-name-dialog',
   imports: [
-    CommonModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    IconButtonComponent,
-  ],
+    IconButtonComponent
+],
   templateUrl: './preset-name-dialog.component.html',
   styleUrl: './preset-name-dialog.component.scss',
 })

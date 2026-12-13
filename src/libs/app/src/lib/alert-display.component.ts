@@ -1,5 +1,5 @@
 import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { AlertMessage, AlertSeverity } from '@teensyrom-nx/domain';
@@ -7,7 +7,7 @@ import { AlertMessage, AlertSeverity } from '@teensyrom-nx/domain';
 @Component({
   selector: 'lib-alert-display',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule],
+  imports: [MatIconModule, MatButtonModule],
   templateUrl: './alert-display.component.html',
   styleUrl: './alert-display.component.scss',
 })

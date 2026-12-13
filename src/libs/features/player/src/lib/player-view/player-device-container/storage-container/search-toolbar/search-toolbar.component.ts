@@ -8,14 +8,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { InputFieldComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
 import { StorageStore, PLAYER_CONTEXT } from '@teensyrom-nx/application';
 import { PlayerFilterType } from '@teensyrom-nx/domain';
 
 @Component({
   selector: 'lib-search-toolbar',
-  imports: [CommonModule, InputFieldComponent],
+  imports: [InputFieldComponent],
   templateUrl: './search-toolbar.component.html',
   styleUrl: './search-toolbar.component.scss',
 })

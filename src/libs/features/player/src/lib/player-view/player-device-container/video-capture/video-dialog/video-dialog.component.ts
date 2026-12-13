@@ -1,5 +1,5 @@
 import { Component, Inject, ChangeDetectionStrategy, signal, viewChild, OnDestroy, inject, effect, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   IconButtonComponent,
@@ -38,7 +38,6 @@ export interface VideoDialogData {
   selector: 'lib-video-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     IconButtonComponent,
     VideoStreamComponent,
     CrtEffectWrapperComponent,
@@ -47,8 +46,8 @@ export interface VideoDialogData {
     VideoDeviceSelectorComponent,
     VideoControlsToolbarComponent,
     PlayerToolbarComponent,
-    FilterToolbarComponent,
-  ],
+    FilterToolbarComponent
+],
   templateUrl: './video-dialog.component.html',
   styleUrl: './video-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

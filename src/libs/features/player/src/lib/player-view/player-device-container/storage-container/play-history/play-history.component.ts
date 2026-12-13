@@ -7,7 +7,7 @@ import {
   signal,
   effect,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { PLAYER_CONTEXT, IPlayerContext, HistoryEntry } from '@teensyrom-nx/application';
 import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/ui/components';
 import { HistoryEntryComponent } from './history-entry/history-entry.component';
@@ -16,12 +16,11 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
 @Component({
   selector: 'lib-play-history',
   imports: [
-    CommonModule,
     HistoryEntryComponent,
     ScalingCardComponent,
     EmptyStateMessageComponent,
-    SearchToolbarComponent,
-  ],
+    SearchToolbarComponent
+],
   templateUrl: './play-history.component.html',
   styleUrls: ['./play-history.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

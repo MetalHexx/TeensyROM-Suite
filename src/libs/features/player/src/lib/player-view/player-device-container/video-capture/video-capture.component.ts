@@ -1,5 +1,5 @@
 import { Component, computed, signal, inject, input, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import {
   VideoStreamComponent,
@@ -23,15 +23,14 @@ import { DeviceStore, SettingsStore } from '@teensyrom-nx/application';
 @Component({
   selector: 'lib-video-capture',
   imports: [
-    CommonModule,
     VideoStreamComponent,
     ContentOverlayContainerComponent,
     CrtEffectWrapperComponent,
     CrtSettingsPanelOverlayComponent,
     ScalingCompactCardComponent,
     VideoDeviceSelectorComponent,
-    VideoControlsToolbarComponent,
-  ],
+    VideoControlsToolbarComponent
+],
   templateUrl: './video-capture.component.html',
   styleUrl: './video-capture.component.scss',
   providers: [VideoCaptureSession],

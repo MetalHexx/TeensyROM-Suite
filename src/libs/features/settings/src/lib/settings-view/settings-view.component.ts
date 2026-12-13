@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, computed, signal, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,7 +17,6 @@ import { DeviceStore } from '@teensyrom-nx/application';
   selector: 'lib-settings-view',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
@@ -29,8 +28,8 @@ import { DeviceStore } from '@teensyrom-nx/application';
     ActionButtonComponent,
     DeviceSettingsSectionComponent,
     PlayerSettingsSectionComponent,
-    SearchSettingsSectionComponent,
-  ],
+    SearchSettingsSectionComponent
+],
   providers: [SettingsFormService],
   templateUrl: './settings-view.component.html',
   styleUrl: './settings-view.component.scss',

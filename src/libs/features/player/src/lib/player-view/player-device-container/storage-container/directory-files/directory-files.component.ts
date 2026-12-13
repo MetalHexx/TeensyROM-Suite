@@ -9,7 +9,7 @@ import {
   viewChild,
   DestroyRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import {
   DirectoryItemComponent,
@@ -60,15 +60,14 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
 @Component({
   selector: 'lib-directory-files',
   imports: [
-    CommonModule,
     ScalingCardComponent,
     DirectoryItemComponent,
     FileItemComponent,
     StorageDeviceItemComponent,
     ScrollingModule,
     DirectoryTrailContainerComponent,
-    SearchToolbarComponent,
-  ],
+    SearchToolbarComponent
+],
   templateUrl: './directory-files.component.html',
   styleUrls: ['./directory-files.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

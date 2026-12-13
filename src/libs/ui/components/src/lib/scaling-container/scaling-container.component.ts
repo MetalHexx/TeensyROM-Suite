@@ -1,5 +1,5 @@
 import { Component, input, output, signal, computed, inject, Self, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { trigger, style, transition, animate, group } from '@angular/animations';
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';
 import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
@@ -31,7 +31,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
  */
 @Component({
   selector: 'lib-scaling-container',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './scaling-container.component.html',
   styleUrl: './scaling-container.component.scss',
   host: {

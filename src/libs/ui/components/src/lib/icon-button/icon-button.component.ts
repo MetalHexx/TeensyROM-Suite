@@ -1,5 +1,5 @@
 import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipDirective, TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
@@ -43,7 +43,7 @@ export type IconButtonColor = 'normal' | 'highlight' | 'success' | 'error' | 'di
  */
 @Component({
   selector: 'lib-icon-button',
-  imports: [CommonModule, MatButtonModule, MatIconModule, TooltipDirective],
+  imports: [MatButtonModule, MatIconModule, TooltipDirective],
   templateUrl: './icon-button.component.html',
   styleUrl: './icon-button.component.scss',
 })

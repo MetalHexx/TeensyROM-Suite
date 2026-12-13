@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
 
@@ -21,7 +21,7 @@ import { StyledIconColor } from '../styled-icon/styled-icon.component';
 @Component({
   selector: 'lib-link',
   standalone: true,
-  imports: [CommonModule, IconLabelComponent],
+  imports: [IconLabelComponent],
   templateUrl: './link.component.html',
   styleUrl: './link.component.scss',
 })

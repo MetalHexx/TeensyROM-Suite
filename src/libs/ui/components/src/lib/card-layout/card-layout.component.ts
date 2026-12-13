@@ -9,7 +9,7 @@ import {
   AfterViewInit,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatCardModule } from '@angular/material/card';
 import type { GlassyIntensity } from '../shared/glassy.types';
 
@@ -43,7 +43,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
  */
 @Component({
   selector: 'lib-card-layout',
-  imports: [CommonModule, MatCardModule],
+  imports: [MatCardModule],
   templateUrl: './card-layout.component.html',
   styleUrl: './card-layout.component.scss',
   encapsulation: ViewEncapsulation.None,

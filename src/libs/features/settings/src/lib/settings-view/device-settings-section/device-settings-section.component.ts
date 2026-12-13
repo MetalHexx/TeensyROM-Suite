@@ -1,5 +1,5 @@
 import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormArray, FormGroup, AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ScalingCardComponent, IconLabelComponent } from '@teensyrom-nx/ui/components';
@@ -38,15 +38,14 @@ export interface DeviceSettingsCard {
   selector: 'lib-device-settings-section',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatIconModule,
     ScalingCardComponent,
     IconLabelComponent,
     SettingsToggleItemComponent,
     AudioSettingsSectionComponent,
-    AudioInputDeviceListComponent,
-  ],
+    AudioInputDeviceListComponent
+],
   templateUrl: './device-settings-section.component.html',
   styleUrl: './device-settings-section.component.scss',
 })

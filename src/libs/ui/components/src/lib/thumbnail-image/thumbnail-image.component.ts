@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 /**
  * Compact, static image thumbnail for cover art, album artwork, or file
@@ -19,7 +19,7 @@ import { CommonModule } from '@angular/common';
  */
 @Component({
   selector: 'lib-thumbnail-image',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './thumbnail-image.component.html',
   styleUrl: './thumbnail-image.component.scss',
 })

@@ -1,11 +1,11 @@
 import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import type { FileItem } from '@teensyrom-nx/domain';
 import { CycleImageComponent } from '@teensyrom-nx/ui/components';
 
 @Component({
   selector: 'lib-file-info',
-  imports: [CommonModule, CycleImageComponent],
+  imports: [CycleImageComponent],
   templateUrl: './file-info.component.html',
   styleUrl: './file-info.component.scss',
 })

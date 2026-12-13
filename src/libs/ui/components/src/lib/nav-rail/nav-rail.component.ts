@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ScalingCompactCardComponent } from '../scaling-compact-card/scaling-compact-card.component';
 import { NavRailItem } from './nav-rail.model';
 import { NavRailItemComponent } from './nav-rail-item.component';
@@ -32,7 +32,7 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
 @Component({
   selector: 'lib-nav-rail',
   standalone: true,
-  imports: [CommonModule, ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
+  imports: [ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
   templateUrl: './nav-rail.component.html',
   styleUrl: './nav-rail.component.scss',
   host: {

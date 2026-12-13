@@ -1,5 +1,5 @@
 import { Component, inject, input, computed, booleanAttribute } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -22,14 +22,13 @@ const DURATION_OPTIONS = [
 @Component({
   selector: 'lib-player-toolbar-actions',
   imports: [
-    CommonModule,
     MatIconModule,
     MatBadgeModule,
     MatTooltipModule,
     IconButtonComponent,
     DropdownMenuComponent,
-    DropdownMenuItemComponent,
-  ],
+    DropdownMenuItemComponent
+],
   templateUrl: './player-toolbar-actions.component.html',
   styleUrl: './player-toolbar-actions.component.scss',
 })
