@@ -15,7 +15,7 @@ interface WindowWithDisconnectCallCount {
 
 export const DISCONNECT_DEVICE_ENDPOINT: EndpointDefinition = {
   method: 'DELETE',
-  pattern: 'http://localhost:5168/devices/*',
+  pattern: '/api/devices/*',
   alias: 'disconnectDevice',
 } as const;
 

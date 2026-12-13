@@ -13,7 +13,7 @@ import {
 
 export const SAVE_FAVORITE_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,
-  pattern: 'http://localhost:5168/devices/*/storage/*/favorite*',
+  pattern: '/api/devices/*/storage/*/favorite*',
   alias: 'saveFavorite',
 } as const;
 

@@ -18,7 +18,7 @@ import {
  */
 export const LAUNCH_FILE_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,
-  pattern: 'http://localhost:5168/devices/*/storage/*/launch*',
+  pattern: '/api/devices/*/storage/*/launch*',
   alias: 'launchFile',
 } as const;
 

@@ -22,7 +22,7 @@ import {
  */
 export const PING_DEVICE_ENDPOINT: EndpointDefinition = {
   method: 'GET',
-  pattern: 'http://localhost:5168/devices/*/ping',
+  pattern: '/api/devices/*/ping',
   alias: 'pingDevice',
 } as const;
 
@@ -52,7 +52,7 @@ export interface InterceptPingDeviceOptions {
 
 /**
  * Intercepts GET /devices/{deviceId}/ping - Device health check endpoint
- * Route matches any deviceId via wildcard: GET http://localhost:5168/devices/<wildcard>/ping
+ * Route matches any deviceId via wildcard: GET /api/devices/<wildcard>/ping
  *
  * @param options Configuration options for the interceptor
  */
