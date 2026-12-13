@@ -29,26 +29,18 @@ import {
 export interface LiftBanResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof LiftBanResponse
      */
     message: string;
     /**
      * The file name or folder entry the request resolved to.
-     * @type {string}
-     * @memberof LiftBanResponse
      */
     entry: string;
     /**
      * 
-     * @type {BanKind}
-     * @memberof LiftBanResponse
      */
     kind: BanKind;
     /**
      * True when at least one entry was removed. False when nothing matched and nothing was saved.
-     * @type {boolean}
-     * @memberof LiftBanResponse
      */
     lifted: boolean;
 }

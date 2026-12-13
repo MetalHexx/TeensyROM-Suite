@@ -29,8 +29,6 @@ import {
 export interface ListDevicesResponse {
     /**
      * List of audio input devices available on the host system.
-     * @type {Array<AudioDeviceDto>}
-     * @memberof ListDevicesResponse
      */
     devices: Array<AudioDeviceDto>;
 }

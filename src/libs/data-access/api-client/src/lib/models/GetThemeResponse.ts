@@ -29,8 +29,6 @@ import {
 export interface GetThemeResponse {
     /**
      * 
-     * @type {ThemeDto}
-     * @memberof GetThemeResponse
      */
     theme: ThemeDto;
 }

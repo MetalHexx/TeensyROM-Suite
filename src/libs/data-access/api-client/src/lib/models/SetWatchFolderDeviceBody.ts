@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface SetWatchFolderDeviceBody {
     /**
      * The directory on the device storage that receives the files.
-     * @type {string}
-     * @memberof SetWatchFolderDeviceBody
      */
     devicePath?: string | null;
     /**
      * Launch one file after each completed transfer, even when the auto-launch setting is off.
-     * @type {boolean}
-     * @memberof SetWatchFolderDeviceBody
      */
     launch?: boolean | null;
 }
@@ -50,8 +46,8 @@ export function SetWatchFolderDeviceBodyFromJSONTyped(json: any, ignoreDiscrimin
     }
     return {
         
-        'devicePath': json['devicePath'] == null ? undefined : json['devicePath'],
-        'launch': json['launch'] == null ? undefined : json['launch'],
+        'devicePath': json['devicePath'] === undefined ? undefined : json['devicePath'] === null ? null : json['devicePath'],
+        'launch': json['launch'] === undefined ? undefined : json['launch'] === null ? null : json['launch'],
     };
 }
 

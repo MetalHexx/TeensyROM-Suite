@@ -12,42 +12,59 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  GetFileTransferSettingsResponse,
-  GetSettingsResponse,
-  HttpValidationProblemDetails,
-  ProblemDetails,
-  SaveSettingsRequest,
-  SaveSettingsResponse,
-  SetFileTransferSettingsBody,
-  SetFileTransferSettingsResponse,
-} from '../models/index';
 import {
+    type GetFileTransferSettingsResponse,
     GetFileTransferSettingsResponseFromJSON,
     GetFileTransferSettingsResponseToJSON,
+} from '../models/GetFileTransferSettingsResponse';
+import {
+    type GetSettingsResponse,
     GetSettingsResponseFromJSON,
     GetSettingsResponseToJSON,
+} from '../models/GetSettingsResponse';
+import {
+    type HttpValidationProblemDetails,
     HttpValidationProblemDetailsFromJSON,
     HttpValidationProblemDetailsToJSON,
+} from '../models/HttpValidationProblemDetails';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type SaveSettingsRequest,
     SaveSettingsRequestFromJSON,
     SaveSettingsRequestToJSON,
+} from '../models/SaveSettingsRequest';
+import {
+    type SaveSettingsResponse,
     SaveSettingsResponseFromJSON,
     SaveSettingsResponseToJSON,
+} from '../models/SaveSettingsResponse';
+import {
+    type SetFileTransferSettingsBody,
     SetFileTransferSettingsBodyFromJSON,
     SetFileTransferSettingsBodyToJSON,
+} from '../models/SetFileTransferSettingsBody';
+import {
+    type SetFileTransferSettingsResponse,
     SetFileTransferSettingsResponseFromJSON,
     SetFileTransferSettingsResponseToJSON,
-} from '../models/index';
+} from '../models/SetFileTransferSettingsResponse';
 
 export interface SaveSettingsOperationRequest {
+    /**
+     * 
+     */
     saveSettingsRequest: SaveSettingsRequest;
 }
 
 export interface SetFileTransferSettingsRequest {
+    /**
+     * The JSON request body, bound as a whole.
+     */
     setFileTransferSettingsBody: SetFileTransferSettingsBody;
 }
 
@@ -57,20 +74,31 @@ export interface SetFileTransferSettingsRequest {
 export class SettingsApiService extends runtime.BaseAPI {
 
     /**
-     * Retrieves the file transfer settings alone.  - **Auto-launch**: launch a file after an upload finishes. Watch folders launch by their destination\'s own switch instead. - **All file types in folders**: send every file in a folder upload, not only known types. - **All file types in archives**: send everything inside archives, not only known types.
-     * Get File Transfer Settings
+     * Creates request options for getFileTransferSettings without sending the request
      */
-    async getFileTransferSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetFileTransferSettingsResponse>> {
+    async getFileTransferSettingsRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/settings/file-transfer`,
+
+        let urlPath = `/api/settings/file-transfer`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Retrieves the file transfer settings alone.  - **Auto-launch**: launch a file after an upload finishes. Watch folders launch by their destination\'s own switch instead. - **All file types in folders**: send every file in a folder upload, not only known types. - **All file types in archives**: send everything inside archives, not only known types.
+     * Get File Transfer Settings
+     */
+    async getFileTransferSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetFileTransferSettingsResponse>> {
+        const requestOptions = await this.getFileTransferSettingsRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetFileTransferSettingsResponseFromJSON(jsonValue));
     }
@@ -85,20 +113,31 @@ export class SettingsApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Retrieves all current user settings for the TeensyROM application.  **Settings Categories:** - **Connection Settings**: Device connectivity preferences (Serial/TCP) - **Player Settings**: Playback behavior and startup preferences - **File Transfer Settings**: Auto-launch configuration - **Search Settings**: Search weights, stop words, and content exclusions - **App Settings**: Application lifecycle state  Settings are loaded from the Settings.json file and cached in memory. This endpoint always returns the current in-memory settings state.
-     * Get User Settings
+     * Creates request options for getSettings without sending the request
      */
-    async getSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetSettingsResponse>> {
+    async getSettingsRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/settings`,
+
+        let urlPath = `/api/settings`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Retrieves all current user settings for the TeensyROM application.  **Settings Categories:** - **Connection Settings**: Device connectivity preferences (Serial/TCP) - **Player Settings**: Playback behavior and startup preferences - **File Transfer Settings**: Auto-launch configuration - **Search Settings**: Search weights, stop words, and content exclusions - **App Settings**: Application lifecycle state  Settings are loaded from the Settings.json file and cached in memory. This endpoint always returns the current in-memory settings state.
+     * Get User Settings
+     */
+    async getSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetSettingsResponse>> {
+        const requestOptions = await this.getSettingsRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetSettingsResponseFromJSON(jsonValue));
     }
@@ -113,10 +152,9 @@ export class SettingsApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves all user settings for the TeensyROM application to persistent storage.  **Settings Categories:** - **Connection Settings**: Device connectivity preferences (Serial/TCP)   - Serial: Port name (empty for auto-detect) and baud rate (typically 115200)   - TCP: Host address, port (1-65535), and timeout values (milliseconds) - **Player Settings**: Playback behavior and startup preferences   - Repeat mode, play timer, mute settings, startup filter and launch options - **File Transfer Settings**: Accepted but not saved here   - The stored transfer settings are kept; change them with `PUT /api/settings/file-transfer` - **Search Settings**: Search weights, stop words, and content exclusions   - Search weights must be >= 0 with at least one > 0   - Stop words, banned directories, and banned files lists - **App Settings**: Application lifecycle state   - First-time setup flag  **Validation:** - All nested settings objects are required - Baud rate must be positive (typically 9600, 19200, 38400, 57600, or 115200) - TCP port must be between 1 and 65535 - Timeout values must be positive integers (milliseconds) - Search weights must be non-negative with at least one > 0  The stored watch folders and transfer settings are kept as they are. Transfer settings change only through `PUT /api/settings/file-transfer`.  Settings are persisted to Settings.json and immediately available in memory.
-     * Save User Settings
+     * Creates request options for saveSettings without sending the request
      */
-    async saveSettingsRaw(requestParameters: SaveSettingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveSettingsResponse>> {
+    async saveSettingsRequestOpts(requestParameters: SaveSettingsOperationRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['saveSettingsRequest'] == null) {
             throw new runtime.RequiredError(
                 'saveSettingsRequest',
@@ -130,13 +168,25 @@ export class SettingsApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/settings`,
+
+        let urlPath = `/api/settings`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: SaveSettingsRequestToJSON(requestParameters['saveSettingsRequest']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves all user settings for the TeensyROM application to persistent storage.  **Settings Categories:** - **Connection Settings**: Device connectivity preferences (Serial/TCP)   - Serial: Port name (empty for auto-detect) and baud rate (typically 115200)   - TCP: Host address, port (1-65535), and timeout values (milliseconds) - **Player Settings**: Playback behavior and startup preferences   - Repeat mode, play timer, mute settings, startup filter and launch options - **File Transfer Settings**: Accepted but not saved here   - The stored transfer settings are kept; change them with `PUT /api/settings/file-transfer` - **Search Settings**: Search weights, stop words, and content exclusions   - Search weights must be >= 0 with at least one > 0   - Stop words, banned directories, and banned files lists - **App Settings**: Application lifecycle state   - First-time setup flag  **Validation:** - All nested settings objects are required - Baud rate must be positive (typically 9600, 19200, 38400, 57600, or 115200) - TCP port must be between 1 and 65535 - Timeout values must be positive integers (milliseconds) - Search weights must be non-negative with at least one > 0  The stored watch folders and transfer settings are kept as they are. Transfer settings change only through `PUT /api/settings/file-transfer`.  Settings are persisted to Settings.json and immediately available in memory.
+     * Save User Settings
+     */
+    async saveSettingsRaw(requestParameters: SaveSettingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveSettingsResponse>> {
+        const requestOptions = await this.saveSettingsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveSettingsResponseFromJSON(jsonValue));
     }
@@ -151,10 +201,9 @@ export class SettingsApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Changes the file transfer settings and leaves every other section of the settings alone.  - Send only the settings to change; a missing or null value stays as it is. - At least one setting is required. - Returns all three settings as they are after the change.
-     * Set File Transfer Settings
+     * Creates request options for setFileTransferSettings without sending the request
      */
-    async setFileTransferSettingsRaw(requestParameters: SetFileTransferSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetFileTransferSettingsResponse>> {
+    async setFileTransferSettingsRequestOpts(requestParameters: SetFileTransferSettingsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['setFileTransferSettingsBody'] == null) {
             throw new runtime.RequiredError(
                 'setFileTransferSettingsBody',
@@ -168,13 +217,25 @@ export class SettingsApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/settings/file-transfer`,
+
+        let urlPath = `/api/settings/file-transfer`;
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: SetFileTransferSettingsBodyToJSON(requestParameters['setFileTransferSettingsBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Changes the file transfer settings and leaves every other section of the settings alone.  - Send only the settings to change; a missing or null value stays as it is. - At least one setting is required. - Returns all three settings as they are after the change.
+     * Set File Transfer Settings
+     */
+    async setFileTransferSettingsRaw(requestParameters: SetFileTransferSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetFileTransferSettingsResponse>> {
+        const requestOptions = await this.setFileTransferSettingsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SetFileTransferSettingsResponseFromJSON(jsonValue));
     }

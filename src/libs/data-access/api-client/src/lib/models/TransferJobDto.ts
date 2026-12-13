@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { TeensyStorageType } from './TeensyStorageType';
 import {
     TeensyStorageTypeFromJSON,
@@ -66,164 +66,110 @@ import {
 export interface TransferJobDto {
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     jobId: string;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     deviceId: string;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof TransferJobDto
      */
     storageType: TeensyStorageType;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     destinationDirectory: string;
     /**
      * 
-     * @type {TransferJobState}
-     * @memberof TransferJobDto
      */
     state: TransferJobState;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     filesReceived: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     filesSent: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     filesFailed: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     bytesSent: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     totalFiles?: number | null;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     currentFile?: string | null;
     /**
      * 
-     * @type {TransferOriginDto}
-     * @memberof TransferJobDto
      */
     origin: TransferOriginDto;
     /**
      * 
-     * @type {Date}
-     * @memberof TransferJobDto
      */
     startedUtc: Date;
     /**
      * 
-     * @type {Date}
-     * @memberof TransferJobDto
      */
     lastActivityUtc: Date;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     error?: string | null;
     /**
      * 
-     * @type {Array<TransferFileCompleted>}
-     * @memberof TransferJobDto
      */
     failures: Array<TransferFileCompleted>;
     /**
      * 
-     * @type {Array<TransferFileCompleted>}
-     * @memberof TransferJobDto
      */
     recentCompletions: Array<TransferFileCompleted>;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     bytesPerSecond: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     filesPerSecond: number;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     expandingArchive?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     expansionBytesWritten: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     expansionBytesDeclared: number;
     /**
      * 
-     * @type {number}
-     * @memberof TransferJobDto
      */
     expandedFileCount?: number | null;
     /**
      * 
-     * @type {TransferLaunchState}
-     * @memberof TransferJobDto
      */
     launchState: TransferLaunchState;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     launchedPath?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof TransferJobDto
      */
     launchError?: string | null;
     /**
      * 
-     * @type {Array<TransferSkipDto>}
-     * @memberof TransferJobDto
      */
     skipped: Array<TransferSkipDto>;
 }
@@ -276,23 +222,23 @@ export function TransferJobDtoFromJSONTyped(json: any, ignoreDiscriminator: bool
         'filesSent': json['filesSent'],
         'filesFailed': json['filesFailed'],
         'bytesSent': json['bytesSent'],
-        'totalFiles': json['totalFiles'] == null ? undefined : json['totalFiles'],
-        'currentFile': json['currentFile'] == null ? undefined : json['currentFile'],
+        'totalFiles': json['totalFiles'] === undefined ? undefined : json['totalFiles'] === null ? null : json['totalFiles'],
+        'currentFile': json['currentFile'] === undefined ? undefined : json['currentFile'] === null ? null : json['currentFile'],
         'origin': TransferOriginDtoFromJSON(json['origin']),
-        'startedUtc': (new Date(json['startedUtc'])),
-        'lastActivityUtc': (new Date(json['lastActivityUtc'])),
-        'error': json['error'] == null ? undefined : json['error'],
+        'startedUtc': (json['startedUtc'] == null ? json['startedUtc'] : parseDateTime(json['startedUtc'])),
+        'lastActivityUtc': (json['lastActivityUtc'] == null ? json['lastActivityUtc'] : parseDateTime(json['lastActivityUtc'])),
+        'error': json['error'] === undefined ? undefined : json['error'] === null ? null : json['error'],
         'failures': ((json['failures'] as Array<any>).map(TransferFileCompletedFromJSON)),
         'recentCompletions': ((json['recentCompletions'] as Array<any>).map(TransferFileCompletedFromJSON)),
         'bytesPerSecond': json['bytesPerSecond'],
         'filesPerSecond': json['filesPerSecond'],
-        'expandingArchive': json['expandingArchive'] == null ? undefined : json['expandingArchive'],
+        'expandingArchive': json['expandingArchive'] === undefined ? undefined : json['expandingArchive'] === null ? null : json['expandingArchive'],
         'expansionBytesWritten': json['expansionBytesWritten'],
         'expansionBytesDeclared': json['expansionBytesDeclared'],
-        'expandedFileCount': json['expandedFileCount'] == null ? undefined : json['expandedFileCount'],
+        'expandedFileCount': json['expandedFileCount'] === undefined ? undefined : json['expandedFileCount'] === null ? null : json['expandedFileCount'],
         'launchState': TransferLaunchStateFromJSON(json['launchState']),
-        'launchedPath': json['launchedPath'] == null ? undefined : json['launchedPath'],
-        'launchError': json['launchError'] == null ? undefined : json['launchError'],
+        'launchedPath': json['launchedPath'] === undefined ? undefined : json['launchedPath'] === null ? null : json['launchedPath'],
+        'launchError': json['launchError'] === undefined ? undefined : json['launchError'] === null ? null : json['launchError'],
         'skipped': ((json['skipped'] as Array<any>).map(TransferSkipDtoFromJSON)),
     };
 }
@@ -320,8 +266,8 @@ export function TransferJobDtoToJSONTyped(value?: TransferJobDto | null, ignoreD
         'totalFiles': value['totalFiles'],
         'currentFile': value['currentFile'],
         'origin': TransferOriginDtoToJSON(value['origin']),
-        'startedUtc': ((value['startedUtc']).toISOString()),
-        'lastActivityUtc': ((value['lastActivityUtc']).toISOString()),
+        'startedUtc': value['startedUtc'] == null ? value['startedUtc'] : serializeDateTime(value['startedUtc']),
+        'lastActivityUtc': value['lastActivityUtc'] == null ? value['lastActivityUtc'] : serializeDateTime(value['lastActivityUtc']),
         'error': value['error'],
         'failures': ((value['failures'] as Array<any>).map(TransferFileCompletedToJSON)),
         'recentCompletions': ((value['recentCompletions'] as Array<any>).map(TransferFileCompletedToJSON)),

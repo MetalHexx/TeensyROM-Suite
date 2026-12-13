@@ -29,8 +29,6 @@ import {
 export interface ListDjSetsResponse {
     /**
      * A summary of each readable set, ordered by name. Sets whose file is corrupt are left out.
-     * @type {Array<DjSetSummaryDto>}
-     * @memberof ListDjSetsResponse
      */
     sets: Array<DjSetSummaryDto>;
 }

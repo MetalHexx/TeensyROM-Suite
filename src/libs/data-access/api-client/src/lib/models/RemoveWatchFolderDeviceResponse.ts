@@ -29,14 +29,10 @@ import {
 export interface RemoveWatchFolderDeviceResponse {
     /**
      * True when that was the folder's last destination and the folder was removed with it.
-     * @type {boolean}
-     * @memberof RemoveWatchFolderDeviceResponse
      */
     folderRemoved: boolean;
     /**
      * 
-     * @type {WatchFolderDto}
-     * @memberof RemoveWatchFolderDeviceResponse
      */
     watchFolder?: WatchFolderDto | null;
 }
@@ -60,7 +56,7 @@ export function RemoveWatchFolderDeviceResponseFromJSONTyped(json: any, ignoreDi
     return {
         
         'folderRemoved': json['folderRemoved'],
-        'watchFolder': json['watchFolder'] == null ? undefined : WatchFolderDtoFromJSON(json['watchFolder']),
+        'watchFolder': json['watchFolder'] === undefined ? undefined : json['watchFolder'] === null ? null : WatchFolderDtoFromJSON(json['watchFolder']),
     };
 }
 

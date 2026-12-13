@@ -20,7 +20,7 @@
 export const StorageScope = {
     Storage: 'Storage',
     DirDeep: 'DirDeep',
-    DirShallow: 'DirShallow'
+    DirShallow: 'DirShallow',
 } as const;
 export type StorageScope = typeof StorageScope[keyof typeof StorageScope];
 

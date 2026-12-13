@@ -29,8 +29,6 @@ import {
 export interface ContentEntryContainerV2 {
     /**
      * 
-     * @type {Array<ContentEntryV2>}
-     * @memberof ContentEntryContainerV2
      */
     contentEntry?: Array<ContentEntryV2>;
 }

@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { HttpsCertificateChange } from './HttpsCertificateChange';
 import {
     HttpsCertificateChangeFromJSON,
@@ -36,50 +36,34 @@ import {
 export interface GetHttpsStatusResponse {
     /**
      * The port the engine serves, or would serve, https on.
-     * @type {number}
-     * @memberof GetHttpsStatusResponse
      */
     port: number;
     /**
      * True when the engine is serving https on int GetHttpsStatusResponse.Port in this run.
-     * @type {boolean}
-     * @memberof GetHttpsStatusResponse
      */
     listening: boolean;
     /**
      * Why https is not being served, as a sentence for the user. Null while listening.
-     * @type {string}
-     * @memberof GetHttpsStatusResponse
      */
     problem?: string | null;
     /**
      * The DNS names and IP addresses the certificate covers. Empty when there is no certificate.
-     * @type {Array<string>}
-     * @memberof GetHttpsStatusResponse
      */
     names: Array<string>;
     /**
      * When the certificate became valid. Null when there is no certificate.
-     * @type {Date}
-     * @memberof GetHttpsStatusResponse
      */
     issuedAt?: Date | null;
     /**
      * When the certificate expires. Null when there is no certificate.
-     * @type {Date}
-     * @memberof GetHttpsStatusResponse
      */
     expiresAt?: Date | null;
     /**
      * 
-     * @type {HttpsCertificateChange}
-     * @memberof GetHttpsStatusResponse
      */
     change: HttpsCertificateChange;
     /**
      * 
-     * @type {HttpsCertificateChangeReason}
-     * @memberof GetHttpsStatusResponse
      */
     changeReason?: HttpsCertificateChangeReason | null;
 }
@@ -109,12 +93,12 @@ export function GetHttpsStatusResponseFromJSONTyped(json: any, ignoreDiscriminat
         
         'port': json['port'],
         'listening': json['listening'],
-        'problem': json['problem'] == null ? undefined : json['problem'],
+        'problem': json['problem'] === undefined ? undefined : json['problem'] === null ? null : json['problem'],
         'names': json['names'],
-        'issuedAt': json['issuedAt'] == null ? undefined : (new Date(json['issuedAt'])),
-        'expiresAt': json['expiresAt'] == null ? undefined : (new Date(json['expiresAt'])),
+        'issuedAt': json['issuedAt'] === undefined ? undefined : json['issuedAt'] === null ? null : (parseDateTime(json['issuedAt'])),
+        'expiresAt': json['expiresAt'] === undefined ? undefined : json['expiresAt'] === null ? null : (parseDateTime(json['expiresAt'])),
         'change': HttpsCertificateChangeFromJSON(json['change']),
-        'changeReason': json['changeReason'] == null ? undefined : HttpsCertificateChangeReasonFromJSON(json['changeReason']),
+        'changeReason': json['changeReason'] === undefined ? undefined : json['changeReason'] === null ? null : HttpsCertificateChangeReasonFromJSON(json['changeReason']),
     };
 }
 
@@ -133,8 +117,8 @@ export function GetHttpsStatusResponseToJSONTyped(value?: GetHttpsStatusResponse
         'listening': value['listening'],
         'problem': value['problem'],
         'names': value['names'],
-        'issuedAt': value['issuedAt'] == null ? undefined : ((value['issuedAt'] as any).toISOString()),
-        'expiresAt': value['expiresAt'] == null ? undefined : ((value['expiresAt'] as any).toISOString()),
+        'issuedAt': value['issuedAt'] == null ? value['issuedAt'] : serializeDateTime(value['issuedAt']),
+        'expiresAt': value['expiresAt'] == null ? value['expiresAt'] : serializeDateTime(value['expiresAt']),
         'change': HttpsCertificateChangeToJSON(value['change']),
         'changeReason': HttpsCertificateChangeReasonToJSON(value['changeReason']),
     };

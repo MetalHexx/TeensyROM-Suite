@@ -21,38 +21,26 @@ import { mapValues } from '../runtime';
 export interface CategoryMapping {
     /**
      * 
-     * @type {number}
-     * @memberof CategoryMapping
      */
     id?: number;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryMapping
      */
     name?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryMapping
      */
     type?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryMapping
      */
     description?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryMapping
      */
     groupingName?: string;
     /**
      * 
-     * @type {Array<number>}
-     * @memberof CategoryMapping
      */
     availableDownloadAllLevels?: Array<number>;
 }

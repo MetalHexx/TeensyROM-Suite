@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * Tracks when full indexing operations were completed for device storage.
  * @export
@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface IndexingStatusDto {
     /**
      * UTC timestamp when SD storage was last fully indexed. Null indicates never indexed.
-     * @type {Date}
-     * @memberof IndexingStatusDto
      */
     sdLastIndexed?: Date | null;
     /**
      * UTC timestamp when USB storage was last fully indexed. Null indicates never indexed.
-     * @type {Date}
-     * @memberof IndexingStatusDto
      */
     usbLastIndexed?: Date | null;
 }
@@ -50,8 +46,8 @@ export function IndexingStatusDtoFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'sdLastIndexed': json['sdLastIndexed'] == null ? undefined : (new Date(json['sdLastIndexed'])),
-        'usbLastIndexed': json['usbLastIndexed'] == null ? undefined : (new Date(json['usbLastIndexed'])),
+        'sdLastIndexed': json['sdLastIndexed'] === undefined ? undefined : json['sdLastIndexed'] === null ? null : (parseDateTime(json['sdLastIndexed'])),
+        'usbLastIndexed': json['usbLastIndexed'] === undefined ? undefined : json['usbLastIndexed'] === null ? null : (parseDateTime(json['usbLastIndexed'])),
     };
 }
 
@@ -66,8 +62,8 @@ export function IndexingStatusDtoToJSONTyped(value?: IndexingStatusDto | null, i
 
     return {
         
-        'sdLastIndexed': value['sdLastIndexed'] == null ? undefined : ((value['sdLastIndexed'] as any).toISOString()),
-        'usbLastIndexed': value['usbLastIndexed'] == null ? undefined : ((value['usbLastIndexed'] as any).toISOString()),
+        'sdLastIndexed': value['sdLastIndexed'] == null ? value['sdLastIndexed'] : serializeDateTime(value['sdLastIndexed']),
+        'usbLastIndexed': value['usbLastIndexed'] == null ? value['usbLastIndexed'] : serializeDateTime(value['usbLastIndexed']),
     };
 }
 

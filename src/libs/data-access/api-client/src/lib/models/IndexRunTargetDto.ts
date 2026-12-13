@@ -29,20 +29,14 @@ import {
 export interface IndexRunTargetDto {
     /**
      * The unique ID of the TeensyROM device.
-     * @type {string}
-     * @memberof IndexRunTargetDto
      */
     deviceId: string;
     /**
      * The device's name.
-     * @type {string}
-     * @memberof IndexRunTargetDto
      */
     deviceName: string;
     /**
      * The storages the run reads on this device, SD before USB.
-     * @type {Array<TeensyStorageType>}
-     * @memberof IndexRunTargetDto
      */
     storageTypes: Array<TeensyStorageType>;
 }

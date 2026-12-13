@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface RemoveWatchFolderResponse {
     /**
      * A confirmation message.
-     * @type {string}
-     * @memberof RemoveWatchFolderResponse
      */
     message: string;
 }

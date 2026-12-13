@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface UploadFileResponse {
     /**
      * The client-supplied relative path this file will land at on the device.
-     * @type {string}
-     * @memberof UploadFileResponse
      */
     relativePath: string;
     /**
      * The true size of the uploaded file, in bytes.
-     * @type {number}
-     * @memberof UploadFileResponse
      */
     sizeBytes: number;
     /**
      * Always true - the response is only sent once the file is staged and queued for the device.
-     * @type {boolean}
-     * @memberof UploadFileResponse
      */
     queued: boolean;
 }

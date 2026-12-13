@@ -36,26 +36,18 @@ import {
 export interface IndexResponse {
     /**
      * 
-     * @type {IndexOutcome}
-     * @memberof IndexResponse
      */
     outcome: IndexOutcome;
     /**
      * A plain reason the run did not index; null when it did.
-     * @type {string}
-     * @memberof IndexResponse
      */
     cause?: string | null;
     /**
      * The items the run skipped.
-     * @type {Array<IndexSkippedItem>}
-     * @memberof IndexResponse
      */
     skipped: Array<IndexSkippedItem>;
     /**
      * The absolute path of the engine log file holding the run's details.
-     * @type {string}
-     * @memberof IndexResponse
      */
     logFilePath: string;
 }
@@ -83,7 +75,7 @@ export function IndexResponseFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {
         
         'outcome': IndexOutcomeFromJSON(json['outcome']),
-        'cause': json['cause'] == null ? undefined : json['cause'],
+        'cause': json['cause'] === undefined ? undefined : json['cause'] === null ? null : json['cause'],
         'skipped': ((json['skipped'] as Array<any>).map(IndexSkippedItemFromJSON)),
         'logFilePath': json['logFilePath'],
     };

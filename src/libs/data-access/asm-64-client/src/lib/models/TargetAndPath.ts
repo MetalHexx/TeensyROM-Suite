@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface TargetAndPath {
     /**
      * 
-     * @type {string}
-     * @memberof TargetAndPath
      */
     path?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TargetAndPath
      */
     target?: string;
 }

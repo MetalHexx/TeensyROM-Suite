@@ -21,92 +21,62 @@ import { mapValues } from '../runtime';
 export interface ContentItem {
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     name?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     id?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     category?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     siteCategory?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     siteRating?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     group?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     handle?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     year?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     country?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     event?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     rating?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     updated?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ContentItem
      */
     released?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     place?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ContentItem
      */
     compo?: number;
 }

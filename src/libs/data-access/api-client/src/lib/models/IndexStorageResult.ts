@@ -43,38 +43,26 @@ import {
 export interface IndexStorageResult {
     /**
      * The unique ID of the TeensyROM device.
-     * @type {string}
-     * @memberof IndexStorageResult
      */
     deviceId: string;
     /**
      * The device's name.
-     * @type {string}
-     * @memberof IndexStorageResult
      */
     deviceName: string;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof IndexStorageResult
      */
     storageType: TeensyStorageType;
     /**
      * 
-     * @type {IndexOutcome}
-     * @memberof IndexStorageResult
      */
     outcome: IndexOutcome;
     /**
      * A plain reason the run did not index; null when it did.
-     * @type {string}
-     * @memberof IndexStorageResult
      */
     cause?: string | null;
     /**
      * The items the run skipped.
-     * @type {Array<IndexSkippedItem>}
-     * @memberof IndexStorageResult
      */
     skipped: Array<IndexSkippedItem>;
 }
@@ -107,7 +95,7 @@ export function IndexStorageResultFromJSONTyped(json: any, ignoreDiscriminator: 
         'deviceName': json['deviceName'],
         'storageType': TeensyStorageTypeFromJSON(json['storageType']),
         'outcome': IndexOutcomeFromJSON(json['outcome']),
-        'cause': json['cause'] == null ? undefined : json['cause'],
+        'cause': json['cause'] === undefined ? undefined : json['cause'] === null ? null : json['cause'],
         'skipped': ((json['skipped'] as Array<any>).map(IndexSkippedItemFromJSON)),
     };
 }

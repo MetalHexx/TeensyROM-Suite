@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface AppSettingsDto {
     /**
      * Indicates if this is the first time the application is being run.
-     * @type {boolean}
-     * @memberof AppSettingsDto
      */
     firstTimeSetup: boolean;
 }

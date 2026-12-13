@@ -29,8 +29,6 @@ import {
 export interface GetTuneMemoryResponse {
     /**
      * 
-     * @type {DjTuneMemoryDto}
-     * @memberof GetTuneMemoryResponse
      */
     memory?: DjTuneMemoryDto | null;
 }
@@ -52,7 +50,7 @@ export function GetTuneMemoryResponseFromJSONTyped(json: any, ignoreDiscriminato
     }
     return {
         
-        'memory': json['memory'] == null ? undefined : DjTuneMemoryDtoFromJSON(json['memory']),
+        'memory': json['memory'] === undefined ? undefined : json['memory'] === null ? null : DjTuneMemoryDtoFromJSON(json['memory']),
     };
 }
 

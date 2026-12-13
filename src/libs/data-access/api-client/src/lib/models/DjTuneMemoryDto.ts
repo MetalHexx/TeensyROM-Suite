@@ -29,26 +29,18 @@ import {
 export interface DjTuneMemoryDto {
     /**
      * The tune's SID hash: 32 lowercase hexadecimal characters. Must equal the hash in the route.
-     * @type {string}
-     * @memberof DjTuneMemoryDto
      */
     sidHash: string;
     /**
      * The subtune last played, 1-256.
-     * @type {number}
-     * @memberof DjTuneMemoryDto
      */
     lastSubtune: number;
     /**
      * Per-subtune memory. Subtune numbers are unique, 1-256.
-     * @type {Array<DjSubtuneMemoryDto>}
-     * @memberof DjTuneMemoryDto
      */
     subtunes: Array<DjSubtuneMemoryDto>;
     /**
      * When the memory was last changed, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjTuneMemoryDto
      */
     updated: string;
 }

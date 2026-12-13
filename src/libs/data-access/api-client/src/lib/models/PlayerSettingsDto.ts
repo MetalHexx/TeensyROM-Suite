@@ -29,44 +29,30 @@ import {
 export interface PlayerSettingsDto {
     /**
      * Enable repeat mode when application starts.
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     repeatModeOnStartup: boolean;
     /**
      * Enable play timer display.
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     playTimerEnabled: boolean;
     /**
      * Mute audio during fast forward operations.
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     muteFastForward: boolean;
     /**
      * Mute audio during random seek operations.
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     muteRandomSeek: boolean;
     /**
      * 
-     * @type {TeensyFilterType}
-     * @memberof PlayerSettingsDto
      */
     startupFilter: TeensyFilterType;
     /**
      * Automatically launch a file on startup.
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     startupLaunchEnabled: boolean;
     /**
      * Launch a random file on startup (requires StartupLaunchEnabled).
-     * @type {boolean}
-     * @memberof PlayerSettingsDto
      */
     startupLaunchRandom: boolean;
 }

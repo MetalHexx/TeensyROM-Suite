@@ -20,7 +20,7 @@
 export const WatchFolderState = {
     Watching: 'Watching',
     Off: 'Off',
-    Unavailable: 'Unavailable'
+    Unavailable: 'Unavailable',
 } as const;
 export type WatchFolderState = typeof WatchFolderState[keyof typeof WatchFolderState];
 

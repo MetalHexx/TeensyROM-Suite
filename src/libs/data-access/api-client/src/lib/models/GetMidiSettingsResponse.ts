@@ -57,32 +57,22 @@ import {
 export interface GetMidiSettingsResponse {
     /**
      * MIDI controllers the app has seen before.
-     * @type {Array<KnownMidiControllerDto>}
-     * @memberof GetMidiSettingsResponse
      */
     controllers: Array<KnownMidiControllerDto>;
     /**
      * Mappings from MIDI messages to deck and mixer controls.
-     * @type {Array<MidiControlMappingDto>}
-     * @memberof GetMidiSettingsResponse
      */
     mappings: Array<MidiControlMappingDto>;
     /**
      * Which TeensyROM cartridge each deck slot is bound to.
-     * @type {Array<DeckDeviceBindingDto>}
-     * @memberof GetMidiSettingsResponse
      */
     deckBindings: Array<DeckDeviceBindingDto>;
     /**
      * Each deck's own settings: slip and the live loop size in beats.
-     * @type {Array<DeckSettingsDto>}
-     * @memberof GetMidiSettingsResponse
      */
     deckSettings: Array<DeckSettingsDto>;
     /**
      * 
-     * @type {SendSettingsDto}
-     * @memberof GetMidiSettingsResponse
      */
     sendSettings?: SendSettingsDto | null;
 }
@@ -112,7 +102,7 @@ export function GetMidiSettingsResponseFromJSONTyped(json: any, ignoreDiscrimina
         'mappings': ((json['mappings'] as Array<any>).map(MidiControlMappingDtoFromJSON)),
         'deckBindings': ((json['deckBindings'] as Array<any>).map(DeckDeviceBindingDtoFromJSON)),
         'deckSettings': ((json['deckSettings'] as Array<any>).map(DeckSettingsDtoFromJSON)),
-        'sendSettings': json['sendSettings'] == null ? undefined : SendSettingsDtoFromJSON(json['sendSettings']),
+        'sendSettings': json['sendSettings'] === undefined ? undefined : json['sendSettings'] === null ? null : SendSettingsDtoFromJSON(json['sendSettings']),
     };
 }
 

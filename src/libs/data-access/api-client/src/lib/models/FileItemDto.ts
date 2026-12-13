@@ -71,164 +71,110 @@ import {
 export interface FileItemDto {
     /**
      * The name of the file.
-     * @type {string}
-     * @memberof FileItemDto
      */
     name: string;
     /**
      * The full path to the file.
-     * @type {string}
-     * @memberof FileItemDto
      */
     path: string;
     /**
      * The size of the file in bytes.
-     * @type {number}
-     * @memberof FileItemDto
      */
     size: number;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof FileItemDto
      */
     storageType: TeensyStorageType;
     /**
      * Indicates whether the file is marked as a favorite.
-     * @type {boolean}
-     * @memberof FileItemDto
      */
     isFavorite: boolean;
     /**
      * Indicates whether the file is compatible with TeensyROM hardware.
-     * @type {boolean}
-     * @memberof FileItemDto
      */
     isCompatible: boolean;
     /**
      * The title of the file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     title: string;
     /**
      * The creator or author of the file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     creator: string;
     /**
      * Release information for the file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     releaseInfo: string;
     /**
      * A description of the file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     description: string;
     /**
      * A shareable URL for the file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     shareUrl: string;
     /**
      * The source of the metadata for the file.
-     * @type {string}
-     * @memberof FileItemDto
      */
     metadataSource: string;
     /**
      * Additional metadata field 1.
-     * @type {string}
-     * @memberof FileItemDto
      */
     meta1: string;
     /**
      * Additional metadata field 2.
-     * @type {string}
-     * @memberof FileItemDto
      */
     meta2: string;
     /**
      * Links associated with the file or creator from DeepSID.
-     * @type {Array<FileLinkDto>}
-     * @memberof FileItemDto
      */
     links: Array<FileLinkDto>;
     /**
      * Tags associated with the file from DeepSID.
-     * @type {Array<FileTagDto>}
-     * @memberof FileItemDto
      */
     tags: Array<FileTagDto>;
     /**
      * YouTube videos associated with this file from DeepSID.
-     * @type {Array<YouTubeVideoDto>}
-     * @memberof FileItemDto
      */
     youTubeVideos: Array<YouTubeVideoDto>;
     /**
      * Competition entries associated with this file from DeepSID.
-     * @type {Array<CompetitionDto>}
-     * @memberof FileItemDto
      */
     competitions: Array<CompetitionDto>;
     /**
      * Average rating from DeepSID community.
-     * @type {number}
-     * @memberof FileItemDto
      */
     avgRating?: number | null;
     /**
      * Number of ratings from DeepSID community.
-     * @type {number}
-     * @memberof FileItemDto
      */
     ratingCount: number;
     /**
      * The path to the metadata source file, if available.
-     * @type {string}
-     * @memberof FileItemDto
      */
     metadataSourcePath: string;
     /**
      * The path to the favorite parent, if applicable.
-     * @type {string}
-     * @memberof FileItemDto
      */
     parentPath: string;
     /**
      * The total play length of the file, if applicable.
-     * @type {string}
-     * @memberof FileItemDto
      */
     playLength: string;
     /**
      * The play lengths of subtunes, if applicable.
-     * @type {Array<string>}
-     * @memberof FileItemDto
      */
     subtuneLengths: Array<string>;
     /**
      * The starting subtune number, if applicable.
-     * @type {number}
-     * @memberof FileItemDto
      */
     startSubtuneNum: number;
     /**
      * A list of images associated with the file.
-     * @type {Array<ViewableItemImageDto>}
-     * @memberof FileItemDto
      */
     images: Array<ViewableItemImageDto>;
     /**
      * 
-     * @type {FileItemType}
-     * @memberof FileItemDto
      */
     type: FileItemType;
 }
@@ -296,7 +242,7 @@ export function FileItemDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
         'tags': ((json['tags'] as Array<any>).map(FileTagDtoFromJSON)),
         'youTubeVideos': ((json['youTubeVideos'] as Array<any>).map(YouTubeVideoDtoFromJSON)),
         'competitions': ((json['competitions'] as Array<any>).map(CompetitionDtoFromJSON)),
-        'avgRating': json['avgRating'] == null ? undefined : json['avgRating'],
+        'avgRating': json['avgRating'] === undefined ? undefined : json['avgRating'] === null ? null : json['avgRating'],
         'ratingCount': json['ratingCount'],
         'metadataSourcePath': json['metadataSourcePath'],
         'parentPath': json['parentPath'],

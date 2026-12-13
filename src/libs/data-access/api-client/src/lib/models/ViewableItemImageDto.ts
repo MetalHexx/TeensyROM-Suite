@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface ViewableItemImageDto {
     /**
      * The file name of the image.
-     * @type {string}
-     * @memberof ViewableItemImageDto
      */
     fileName: string;
     /**
      * The full path to the image file.
-     * @type {string}
-     * @memberof ViewableItemImageDto
      */
     path: string;
     /**
      * The base asset path relative to the Assets directory (e.g., "/Assets/Game/Images/Screenshots/").
-     * @type {string}
-     * @memberof ViewableItemImageDto
      */
     baseAssetPath: string;
     /**
      * The source or origin of the image.
-     * @type {string}
-     * @memberof ViewableItemImageDto
      */
     source: string;
 }

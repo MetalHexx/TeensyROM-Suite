@@ -29,14 +29,10 @@ import {
 export interface IndexAllResponse {
     /**
      * Each storage's result, in device order, SD before USB.
-     * @type {Array<IndexStorageResult>}
-     * @memberof IndexAllResponse
      */
     storages: Array<IndexStorageResult>;
     /**
      * The absolute path of the engine log file holding the runs' details.
-     * @type {string}
-     * @memberof IndexAllResponse
      */
     logFilePath: string;
 }

@@ -29,26 +29,18 @@ import {
 export interface SearchSettingsDto {
     /**
      * 
-     * @type {SearchWeightsDto}
-     * @memberof SearchSettingsDto
      */
     searchWeights: SearchWeightsDto;
     /**
      * Common words to ignore during search indexing.
-     * @type {Array<string>}
-     * @memberof SearchSettingsDto
      */
     searchStopWords: Array<string>;
     /**
      * Directory names to exclude from search indexing.
-     * @type {Array<string>}
-     * @memberof SearchSettingsDto
      */
     bannedDirectories: Array<string>;
     /**
      * File names to exclude from search indexing.
-     * @type {Array<string>}
-     * @memberof SearchSettingsDto
      */
     bannedFiles: Array<string>;
 }

@@ -29,14 +29,10 @@ import {
 export interface AddWatchFolderResponse {
     /**
      * 
-     * @type {WatchFolderDto}
-     * @memberof AddWatchFolderResponse
      */
     watchFolder: WatchFolderDto;
     /**
      * True when a new watch folder was created; false when the destination joined a folder that was already watched.
-     * @type {boolean}
-     * @memberof AddWatchFolderResponse
      */
     created: boolean;
 }

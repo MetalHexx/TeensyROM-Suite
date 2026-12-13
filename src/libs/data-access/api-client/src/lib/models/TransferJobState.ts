@@ -24,7 +24,7 @@ export const TransferJobState = {
     Completed: 'Completed',
     Cancelled: 'Cancelled',
     Abandoned: 'Abandoned',
-    Aborted: 'Aborted'
+    Aborted: 'Aborted',
 } as const;
 export type TransferJobState = typeof TransferJobState[keyof typeof TransferJobState];
 

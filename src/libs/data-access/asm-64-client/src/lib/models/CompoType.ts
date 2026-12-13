@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface CompoType {
     /**
      * 
-     * @type {number}
-     * @memberof CompoType
      */
     id?: number;
     /**
      * 
-     * @type {string}
-     * @memberof CompoType
      */
     name?: string;
 }

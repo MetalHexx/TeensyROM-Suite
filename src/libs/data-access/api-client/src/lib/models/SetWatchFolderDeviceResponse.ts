@@ -29,8 +29,6 @@ import {
 export interface SetWatchFolderDeviceResponse {
     /**
      * 
-     * @type {WatchFolderDto}
-     * @memberof SetWatchFolderDeviceResponse
      */
     watchFolder: WatchFolderDto;
 }

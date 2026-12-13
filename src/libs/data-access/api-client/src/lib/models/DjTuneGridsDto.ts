@@ -29,20 +29,14 @@ import {
 export interface DjTuneGridsDto {
     /**
      * The tune's SID hash: 32 lowercase hexadecimal characters. Must equal the hash in the route.
-     * @type {string}
-     * @memberof DjTuneGridsDto
      */
     sidHash: string;
     /**
      * One grid per subtune. Subtune numbers are unique, 1-256.
-     * @type {Array<DjSubtuneGridDto>}
-     * @memberof DjTuneGridsDto
      */
     subtunes: Array<DjSubtuneGridDto>;
     /**
      * When the grids were last changed, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjTuneGridsDto
      */
     updated: string;
 }

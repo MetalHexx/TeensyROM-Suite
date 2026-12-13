@@ -29,8 +29,6 @@ import {
 export interface GetJobResponse {
     /**
      * 
-     * @type {TransferJobDto}
-     * @memberof GetJobResponse
      */
     job: TransferJobDto;
 }

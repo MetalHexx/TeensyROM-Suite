@@ -29,14 +29,10 @@ import {
 export interface ApplyDeviceThemeBody {
     /**
      * 
-     * @type {DeviceThemePartDto}
-     * @memberof ApplyDeviceThemeBody
      */
     colors: DeviceThemePartDto;
     /**
      * The theme the colors came from. It is recorded only when the theme exists and holds exactly these colors.
-     * @type {string}
-     * @memberof ApplyDeviceThemeBody
      */
     themeId?: string | null;
 }
@@ -60,7 +56,7 @@ export function ApplyDeviceThemeBodyFromJSONTyped(json: any, ignoreDiscriminator
     return {
         
         'colors': DeviceThemePartDtoFromJSON(json['colors']),
-        'themeId': json['themeId'] == null ? undefined : json['themeId'],
+        'themeId': json['themeId'] === undefined ? undefined : json['themeId'] === null ? null : json['themeId'],
     };
 }
 

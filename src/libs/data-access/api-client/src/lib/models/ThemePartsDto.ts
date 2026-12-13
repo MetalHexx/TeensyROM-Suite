@@ -29,8 +29,6 @@ import {
 export interface ThemePartsDto {
     /**
      * 
-     * @type {DeviceThemePartDto}
-     * @memberof ThemePartsDto
      */
     device: DeviceThemePartDto;
 }

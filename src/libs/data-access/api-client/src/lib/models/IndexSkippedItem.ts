@@ -29,20 +29,14 @@ import {
 export interface IndexSkippedItem {
     /**
      * The item's path as the device listed it.
-     * @type {string}
-     * @memberof IndexSkippedItem
      */
     path: string;
     /**
      * 
-     * @type {IndexSkipKind}
-     * @memberof IndexSkippedItem
      */
     kind: IndexSkipKind;
     /**
      * Why the item was skipped, in plain words.
-     * @type {string}
-     * @memberof IndexSkippedItem
      */
     reason: string;
 }

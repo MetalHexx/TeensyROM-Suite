@@ -23,8 +23,6 @@ export interface GetVersionResponse {
      * The semantic version of the TeensyROM application.
      * Format: Major.Minor.Patch[-prerelease]
      * Example: 1.0.0-alpha.1
-     * @type {string}
-     * @memberof GetVersionResponse
      */
     version: string;
 }

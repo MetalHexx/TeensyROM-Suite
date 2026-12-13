@@ -22,7 +22,7 @@ export const DeviceState = {
     Connectable: 'Connectable',
     ConnectionLost: 'ConnectionLost',
     Busy: 'Busy',
-    Unknown: 'Unknown'
+    Unknown: 'Unknown',
 } as const;
 export type DeviceState = typeof DeviceState[keyof typeof DeviceState];
 

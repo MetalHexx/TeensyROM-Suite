@@ -29,14 +29,10 @@ import {
 export interface SaveThemeBody {
     /**
      * The theme name: 1 to 24 characters after trimming, with no control characters. Names are unique among themes.
-     * @type {string}
-     * @memberof SaveThemeBody
      */
     name: string;
     /**
      * 
-     * @type {DeviceThemePartDto}
-     * @memberof SaveThemeBody
      */
     device: DeviceThemePartDto;
 }

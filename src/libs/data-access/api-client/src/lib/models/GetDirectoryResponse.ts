@@ -29,14 +29,10 @@ import {
 export interface GetDirectoryResponse {
     /**
      * 
-     * @type {StorageCacheDto}
-     * @memberof GetDirectoryResponse
      */
     storageItem: StorageCacheDto;
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof GetDirectoryResponse
      */
     message: string;
 }

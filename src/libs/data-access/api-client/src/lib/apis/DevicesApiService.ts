@@ -12,66 +12,105 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  FindDevicesResponse,
-  ForgetDeviceResponse,
-  LaunchAsidPlayerResponse,
-  PingDeviceResponse,
-  ProblemDetails,
-  ReconnectDeviceResponse,
-  RenameDeviceBody,
-  RenameDeviceResponse,
-  ResetDeviceResponse,
-} from '../models/index';
 import {
+    type FindDevicesResponse,
     FindDevicesResponseFromJSON,
     FindDevicesResponseToJSON,
+} from '../models/FindDevicesResponse';
+import {
+    type ForgetDeviceResponse,
     ForgetDeviceResponseFromJSON,
     ForgetDeviceResponseToJSON,
+} from '../models/ForgetDeviceResponse';
+import {
+    type LaunchAsidPlayerResponse,
     LaunchAsidPlayerResponseFromJSON,
     LaunchAsidPlayerResponseToJSON,
+} from '../models/LaunchAsidPlayerResponse';
+import {
+    type PingDeviceResponse,
     PingDeviceResponseFromJSON,
     PingDeviceResponseToJSON,
+} from '../models/PingDeviceResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type ReconnectDeviceResponse,
     ReconnectDeviceResponseFromJSON,
     ReconnectDeviceResponseToJSON,
+} from '../models/ReconnectDeviceResponse';
+import {
+    type RenameDeviceBody,
     RenameDeviceBodyFromJSON,
     RenameDeviceBodyToJSON,
+} from '../models/RenameDeviceBody';
+import {
+    type RenameDeviceResponse,
     RenameDeviceResponseFromJSON,
     RenameDeviceResponseToJSON,
+} from '../models/RenameDeviceResponse';
+import {
+    type ResetDeviceResponse,
     ResetDeviceResponseFromJSON,
     ResetDeviceResponseToJSON,
-} from '../models/index';
+} from '../models/ResetDeviceResponse';
 
 export interface FindDevicesRequest {
+    /**
+     * If true, runs a full discovery sweep (every COM port and the local subnet), disconnecting every
+     * currently connected device while it runs. If false (default), returns the devices already
+     * listed by the manager without contacting any device.
+     */
     fullScan: boolean;
 }
 
 export interface ForgetDeviceRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface LaunchAsidPlayerRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface PingDeviceRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface ReconnectDeviceRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface RenameDeviceRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * The JSON request body carrying the new name.
+     */
     renameDeviceBody: RenameDeviceBody;
 }
 
 export interface ResetDeviceRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
@@ -81,10 +120,9 @@ export interface ResetDeviceRequest {
 export class DevicesApiService extends runtime.BaseAPI {
 
     /**
-     * Returns all available and connected TeensyROM devices, followed by every known offline unit.  - By default (fullScan=false), returns the devices already listed by the manager - no device is contacted. - Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs. - Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited. - Offline units are listed after the online ones, with deviceState ConnectionLost. - A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
-     * Find Devices
+     * Creates request options for findDevices without sending the request
      */
-    async findDevicesRaw(requestParameters: FindDevicesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FindDevicesResponse>> {
+    async findDevicesRequestOpts(requestParameters: FindDevicesRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['fullScan'] == null) {
             throw new runtime.RequiredError(
                 'fullScan',
@@ -100,12 +138,24 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices`,
+
+        let urlPath = `/api/devices`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Returns all available and connected TeensyROM devices, followed by every known offline unit.  - By default (fullScan=false), returns the devices already listed by the manager - no device is contacted. - Set fullScan=true to run a full discovery sweep: every COM port and the local subnet are scanned, and every currently connected device is momentarily disconnected while the sweep runs. - Only full scans are rate limited, to one per 5 seconds; a request over the limit is answered 503. A plain listing is never limited. - Offline units are listed after the online ones, with deviceState ConnectionLost. - A device busy with a transfer shows its job in activeTransferJobId; a full scan skips a device busy with a transfer or an index.
+     * Find Devices
+     */
+    async findDevicesRaw(requestParameters: FindDevicesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FindDevicesResponse>> {
+        const requestOptions = await this.findDevicesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => FindDevicesResponseFromJSON(jsonValue));
     }
@@ -120,10 +170,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Removes a known, offline TeensyROM device from memory, the saved connection file and its saved settings.  - Only an offline device can be forgotten; an available device is left untouched.
-     * Forget Device
+     * Creates request options for forgetDevice without sending the request
      */
-    async forgetDeviceRaw(requestParameters: ForgetDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ForgetDeviceResponse>> {
+    async forgetDeviceRequestOpts(requestParameters: ForgetDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -135,12 +184,25 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Removes a known, offline TeensyROM device from memory, the saved connection file and its saved settings.  - Only an offline device can be forgotten; an available device is left untouched.
+     * Forget Device
+     */
+    async forgetDeviceRaw(requestParameters: ForgetDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ForgetDeviceResponse>> {
+        const requestOptions = await this.forgetDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ForgetDeviceResponseFromJSON(jsonValue));
     }
@@ -155,10 +217,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Starts the cartridge\'s built-in ASID player.  - A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect. - Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Launch ASID Player
+     * Creates request options for launchAsidPlayer without sending the request
      */
-    async launchAsidPlayerRaw(requestParameters: LaunchAsidPlayerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LaunchAsidPlayerResponse>> {
+    async launchAsidPlayerRequestOpts(requestParameters: LaunchAsidPlayerRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -170,12 +231,25 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/asid-player/launch`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/asid-player/launch`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Starts the cartridge\'s built-in ASID player.  - A device on the network is moved onto its USB serial port first, because the player turns the network off; it stays on serial until the next reconnect. - Answers 502 (code usbUnreachable) when a network device cannot be reached over USB; nothing is launched then. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Launch ASID Player
+     */
+    async launchAsidPlayerRaw(requestParameters: LaunchAsidPlayerRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LaunchAsidPlayerResponse>> {
+        const requestOptions = await this.launchAsidPlayerRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => LaunchAsidPlayerResponseFromJSON(jsonValue));
     }
@@ -190,10 +264,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Pings a TeensyROM device to check if it is responsive.  - Works the same as clicking the cartridge reset button. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Ping Device
+     * Creates request options for pingDevice without sending the request
      */
-    async pingDeviceRaw(requestParameters: PingDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PingDeviceResponse>> {
+    async pingDeviceRequestOpts(requestParameters: PingDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -205,12 +278,25 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/ping`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/ping`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Pings a TeensyROM device to check if it is responsive.  - Works the same as clicking the cartridge reset button. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Ping Device
+     */
+    async pingDeviceRaw(requestParameters: PingDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PingDeviceResponse>> {
+        const requestOptions = await this.pingDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => PingDeviceResponseFromJSON(jsonValue));
     }
@@ -225,10 +311,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reconnects a known but currently offline TeensyROM device.  - Tries the unit\'s saved addresses, preferred transport first; a miss runs one search for missing units. - An already available device returns immediately with no device contact. - Not rate limited: the manager runs reconnects one at a time on its own.
-     * Reconnect Device
+     * Creates request options for reconnectDevice without sending the request
      */
-    async reconnectDeviceRaw(requestParameters: ReconnectDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReconnectDeviceResponse>> {
+    async reconnectDeviceRequestOpts(requestParameters: ReconnectDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -240,12 +325,25 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/reconnect`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/reconnect`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reconnects a known but currently offline TeensyROM device.  - Tries the unit\'s saved addresses, preferred transport first; a miss runs one search for missing units. - An already available device returns immediately with no device contact. - Not rate limited: the manager runs reconnects one at a time on its own.
+     * Reconnect Device
+     */
+    async reconnectDeviceRaw(requestParameters: ReconnectDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReconnectDeviceResponse>> {
+        const requestOptions = await this.reconnectDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ReconnectDeviceResponseFromJSON(jsonValue));
     }
@@ -260,10 +358,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Sets the saved name of a known TeensyROM device.  - Works whether the device is available or offline; no device is contacted. - Not queued behind a running discovery: the rename is applied and saved immediately.
-     * Rename Device
+     * Creates request options for renameDevice without sending the request
      */
-    async renameDeviceRaw(requestParameters: RenameDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RenameDeviceResponse>> {
+    async renameDeviceRequestOpts(requestParameters: RenameDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -284,13 +381,26 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/name`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/name`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: RenameDeviceBodyToJSON(requestParameters['renameDeviceBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Sets the saved name of a known TeensyROM device.  - Works whether the device is available or offline; no device is contacted. - Not queued behind a running discovery: the rename is applied and saved immediately.
+     * Rename Device
+     */
+    async renameDeviceRaw(requestParameters: RenameDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RenameDeviceResponse>> {
+        const requestOptions = await this.renameDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => RenameDeviceResponseFromJSON(jsonValue));
     }
@@ -305,10 +415,9 @@ export class DevicesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Resets a TeensyROM device.  - Works the same as clicking the cartridge reset button. - Stops an index running on the device first; that index answers Interrupted. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.
-     * Reset Device
+     * Creates request options for resetDevice without sending the request
      */
-    async resetDeviceRaw(requestParameters: ResetDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResetDeviceResponse>> {
+    async resetDeviceRequestOpts(requestParameters: ResetDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -320,12 +429,25 @@ export class DevicesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/reset`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/reset`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Resets a TeensyROM device.  - Works the same as clicking the cartridge reset button. - Stops an index running on the device first; that index answers Interrupted. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex), including an index that did not stop in time.
+     * Reset Device
+     */
+    async resetDeviceRaw(requestParameters: ResetDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResetDeviceResponse>> {
+        const requestOptions = await this.resetDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ResetDeviceResponseFromJSON(jsonValue));
     }

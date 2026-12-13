@@ -29,14 +29,10 @@ import {
 export interface CreateJobResponse {
     /**
      * The ID of the newly created transfer job, surfaced alongside TransferJobDto CreateJobResponse.Job for convenience.
-     * @type {string}
-     * @memberof CreateJobResponse
      */
     jobId: string;
     /**
      * 
-     * @type {TransferJobDto}
-     * @memberof CreateJobResponse
      */
     job: TransferJobDto;
 }

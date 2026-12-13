@@ -29,8 +29,6 @@ import {
 export interface ListThemesResponse {
     /**
      * Shipped themes by sort order, then custom themes by name.
-     * @type {Array<ThemeDto>}
-     * @memberof ListThemesResponse
      */
     themes: Array<ThemeDto>;
 }

@@ -21,38 +21,26 @@ import { mapValues } from '../runtime';
 export interface TransferFileCompleted {
     /**
      * 
-     * @type {string}
-     * @memberof TransferFileCompleted
      */
     jobId: string;
     /**
      * 
-     * @type {string}
-     * @memberof TransferFileCompleted
      */
     relativePath: string;
     /**
      * 
-     * @type {string}
-     * @memberof TransferFileCompleted
      */
     targetPath: string;
     /**
      * 
-     * @type {boolean}
-     * @memberof TransferFileCompleted
      */
     success: boolean;
     /**
      * 
-     * @type {string}
-     * @memberof TransferFileCompleted
      */
     error: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof TransferFileCompleted
      */
     sizeBytes: number;
 }

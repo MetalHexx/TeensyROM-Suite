@@ -29,14 +29,10 @@ import {
 export interface ReconnectDeviceResponse {
     /**
      * 
-     * @type {CartDto}
-     * @memberof ReconnectDeviceResponse
      */
     device: CartDto;
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof ReconnectDeviceResponse
      */
     message: string;
 }

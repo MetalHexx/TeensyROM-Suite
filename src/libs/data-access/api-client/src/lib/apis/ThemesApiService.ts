@@ -12,66 +12,105 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  ApplyDeviceThemeBody,
-  ApplyDeviceThemeResponse,
-  DeleteThemeResponse,
-  GetDeviceThemeResponse,
-  GetThemeResponse,
-  HttpValidationProblemDetails,
-  ListThemesResponse,
-  ProblemDetails,
-  SaveThemeBody,
-  SaveThemeResponse,
-} from '../models/index';
 import {
+    type ApplyDeviceThemeBody,
     ApplyDeviceThemeBodyFromJSON,
     ApplyDeviceThemeBodyToJSON,
+} from '../models/ApplyDeviceThemeBody';
+import {
+    type ApplyDeviceThemeResponse,
     ApplyDeviceThemeResponseFromJSON,
     ApplyDeviceThemeResponseToJSON,
+} from '../models/ApplyDeviceThemeResponse';
+import {
+    type DeleteThemeResponse,
     DeleteThemeResponseFromJSON,
     DeleteThemeResponseToJSON,
+} from '../models/DeleteThemeResponse';
+import {
+    type GetDeviceThemeResponse,
     GetDeviceThemeResponseFromJSON,
     GetDeviceThemeResponseToJSON,
+} from '../models/GetDeviceThemeResponse';
+import {
+    type GetThemeResponse,
     GetThemeResponseFromJSON,
     GetThemeResponseToJSON,
+} from '../models/GetThemeResponse';
+import {
+    type HttpValidationProblemDetails,
     HttpValidationProblemDetailsFromJSON,
     HttpValidationProblemDetailsToJSON,
+} from '../models/HttpValidationProblemDetails';
+import {
+    type ListThemesResponse,
     ListThemesResponseFromJSON,
     ListThemesResponseToJSON,
+} from '../models/ListThemesResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type SaveThemeBody,
     SaveThemeBodyFromJSON,
     SaveThemeBodyToJSON,
+} from '../models/SaveThemeBody';
+import {
+    type SaveThemeResponse,
     SaveThemeResponseFromJSON,
     SaveThemeResponseToJSON,
-} from '../models/index';
+} from '../models/SaveThemeResponse';
 
 export interface ApplyDeviceThemeRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * The JSON request body carrying the colors and, optionally, the theme they came from.
+     */
     applyDeviceThemeBody: ApplyDeviceThemeBody;
 }
 
 export interface CreateThemeRequest {
+    /**
+     * The JSON request body carrying the name and colors.
+     */
     saveThemeBody: SaveThemeBody;
 }
 
 export interface DeleteThemeRequest {
+    /**
+     * 
+     */
     themeId: string;
 }
 
 export interface GetDeviceThemeRequest {
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface GetThemeRequest {
+    /**
+     * 
+     */
     themeId: string;
 }
 
 export interface UpdateThemeRequest {
+    /**
+     * 
+     */
     themeId: string;
+    /**
+     * The JSON request body carrying the name and colors.
+     */
     saveThemeBody: SaveThemeBody;
 }
 
@@ -81,10 +120,9 @@ export interface UpdateThemeRequest {
 export class ThemesApiService extends runtime.BaseAPI {
 
     /**
-     * Sends the seven menu colors to a TeensyROM device, then resets it so the C64 shows them.  - Resets the C64 and ends whatever is running. - The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors. - Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).  **Validation:** - The device id is 1-32 letters, digits, hyphens or underscores - Each color is 0-15 - The theme id, when given, is lowercase letters, digits and single hyphens
-     * Apply Device Theme
+     * Creates request options for applyDeviceTheme without sending the request
      */
-    async applyDeviceThemeRaw(requestParameters: ApplyDeviceThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ApplyDeviceThemeResponse>> {
+    async applyDeviceThemeRequestOpts(requestParameters: ApplyDeviceThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -105,13 +143,26 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/theme`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/theme`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: ApplyDeviceThemeBodyToJSON(requestParameters['applyDeviceThemeBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Sends the seven menu colors to a TeensyROM device, then resets it so the C64 shows them.  - Resets the C64 and ends whatever is running. - The colors are recorded for the device once it accepts them. The theme id is recorded only when that theme exists and holds exactly these colors. - Still answers 200 when the record cannot be written. The colors reached the device and `isRecorded` is false. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).  **Validation:** - The device id is 1-32 letters, digits, hyphens or underscores - Each color is 0-15 - The theme id, when given, is lowercase letters, digits and single hyphens
+     * Apply Device Theme
+     */
+    async applyDeviceThemeRaw(requestParameters: ApplyDeviceThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ApplyDeviceThemeResponse>> {
+        const requestOptions = await this.applyDeviceThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ApplyDeviceThemeResponseFromJSON(jsonValue));
     }
@@ -126,10 +177,9 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves a new custom theme. The id is generated from the name.  **Validation:** - Name is 1-24 characters after trimming, with no control characters - Each device color is 0-15 - The name is not used by another theme
-     * Create Theme
+     * Creates request options for createTheme without sending the request
      */
-    async createThemeRaw(requestParameters: CreateThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveThemeResponse>> {
+    async createThemeRequestOpts(requestParameters: CreateThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['saveThemeBody'] == null) {
             throw new runtime.RequiredError(
                 'saveThemeBody',
@@ -143,13 +193,25 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/themes`,
+
+        let urlPath = `/api/themes`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: SaveThemeBodyToJSON(requestParameters['saveThemeBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves a new custom theme. The id is generated from the name.  **Validation:** - Name is 1-24 characters after trimming, with no control characters - Each device color is 0-15 - The name is not used by another theme
+     * Create Theme
+     */
+    async createThemeRaw(requestParameters: CreateThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveThemeResponse>> {
+        const requestOptions = await this.createThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveThemeResponseFromJSON(jsonValue));
     }
@@ -164,10 +226,9 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Deletes a custom theme file. Shipped themes can\'t be deleted.  Device records that name the theme are kept.  **Validation:** - The theme id is lowercase letters, digits and single hyphens
-     * Delete Theme
+     * Creates request options for deleteTheme without sending the request
      */
-    async deleteThemeRaw(requestParameters: DeleteThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteThemeResponse>> {
+    async deleteThemeRequestOpts(requestParameters: DeleteThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['themeId'] == null) {
             throw new runtime.RequiredError(
                 'themeId',
@@ -179,12 +240,25 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/themes/{themeId}`.replace(`{${"themeId"}}`, encodeURIComponent(String(requestParameters['themeId']))),
+
+        let urlPath = `/api/themes/{themeId}`;
+        urlPath = urlPath.replace('{themeId}', encodeURIComponent(String(requestParameters['themeId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Deletes a custom theme file. Shipped themes can\'t be deleted.  Device records that name the theme are kept.  **Validation:** - The theme id is lowercase letters, digits and single hyphens
+     * Delete Theme
+     */
+    async deleteThemeRaw(requestParameters: DeleteThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteThemeResponse>> {
+        const requestOptions = await this.deleteThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => DeleteThemeResponseFromJSON(jsonValue));
     }
@@ -199,10 +273,9 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads the colors last applied to a device. The device does not need to be connected.  A device with no record reports the factory colors with isRecorded false.  **Validation:** - The device id is 1-32 letters, digits, hyphens or underscores
-     * Get Device Theme
+     * Creates request options for getDeviceTheme without sending the request
      */
-    async getDeviceThemeRaw(requestParameters: GetDeviceThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDeviceThemeResponse>> {
+    async getDeviceThemeRequestOpts(requestParameters: GetDeviceThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -214,12 +287,25 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/theme`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/theme`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads the colors last applied to a device. The device does not need to be connected.  A device with no record reports the factory colors with isRecorded false.  **Validation:** - The device id is 1-32 letters, digits, hyphens or underscores
+     * Get Device Theme
+     */
+    async getDeviceThemeRaw(requestParameters: GetDeviceThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDeviceThemeResponse>> {
+        const requestOptions = await this.getDeviceThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetDeviceThemeResponseFromJSON(jsonValue));
     }
@@ -234,10 +320,9 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Reads one shipped or custom theme.  **Validation:** - The theme id is lowercase letters, digits and single hyphens
-     * Get Theme
+     * Creates request options for getTheme without sending the request
      */
-    async getThemeRaw(requestParameters: GetThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetThemeResponse>> {
+    async getThemeRequestOpts(requestParameters: GetThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['themeId'] == null) {
             throw new runtime.RequiredError(
                 'themeId',
@@ -249,12 +334,25 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/themes/{themeId}`.replace(`{${"themeId"}}`, encodeURIComponent(String(requestParameters['themeId']))),
+
+        let urlPath = `/api/themes/{themeId}`;
+        urlPath = urlPath.replace('{themeId}', encodeURIComponent(String(requestParameters['themeId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Reads one shipped or custom theme.  **Validation:** - The theme id is lowercase letters, digits and single hyphens
+     * Get Theme
+     */
+    async getThemeRaw(requestParameters: GetThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetThemeResponse>> {
+        const requestOptions = await this.getThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetThemeResponseFromJSON(jsonValue));
     }
@@ -269,20 +367,31 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Lists every theme: the shipped themes by sort order, then the custom themes by name.  A custom theme whose file is corrupt is skipped and left on disk.
-     * List Themes
+     * Creates request options for listThemes without sending the request
      */
-    async listThemesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListThemesResponse>> {
+    async listThemesRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/themes`,
+
+        let urlPath = `/api/themes`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Lists every theme: the shipped themes by sort order, then the custom themes by name.  A custom theme whose file is corrupt is skipped and left on disk.
+     * List Themes
+     */
+    async listThemesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListThemesResponse>> {
+        const requestOptions = await this.listThemesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ListThemesResponseFromJSON(jsonValue));
     }
@@ -297,10 +406,9 @@ export class ThemesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Replaces the name and colors of a custom theme. The id does not change.  Shipped themes can\'t be changed; save a copy with a new name instead.  **Validation:** - The theme id is lowercase letters, digits and single hyphens - Name is 1-24 characters after trimming, with no control characters - Each device color is 0-15 - The name is not used by another theme
-     * Update Theme
+     * Creates request options for updateTheme without sending the request
      */
-    async updateThemeRaw(requestParameters: UpdateThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveThemeResponse>> {
+    async updateThemeRequestOpts(requestParameters: UpdateThemeRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['themeId'] == null) {
             throw new runtime.RequiredError(
                 'themeId',
@@ -321,13 +429,26 @@ export class ThemesApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/themes/{themeId}`.replace(`{${"themeId"}}`, encodeURIComponent(String(requestParameters['themeId']))),
+
+        let urlPath = `/api/themes/{themeId}`;
+        urlPath = urlPath.replace('{themeId}', encodeURIComponent(String(requestParameters['themeId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: SaveThemeBodyToJSON(requestParameters['saveThemeBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Replaces the name and colors of a custom theme. The id does not change.  Shipped themes can\'t be changed; save a copy with a new name instead.  **Validation:** - The theme id is lowercase letters, digits and single hyphens - Name is 1-24 characters after trimming, with no control characters - Each device color is 0-15 - The name is not used by another theme
+     * Update Theme
+     */
+    async updateThemeRaw(requestParameters: UpdateThemeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveThemeResponse>> {
+        const requestOptions = await this.updateThemeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveThemeResponseFromJSON(jsonValue));
     }

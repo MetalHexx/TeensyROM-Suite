@@ -29,28 +29,20 @@ import {
 export interface CartStorageDto {
     /**
      * The unique ID of the TeensyROM device.
-     * @type {string}
-     * @memberof CartStorageDto
      */
     deviceId: string;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof CartStorageDto
      */
     type: TeensyStorageType;
     /**
      * Indicates whether the storage is available.
-     * @type {boolean}
-     * @memberof CartStorageDto
      */
     available: boolean;
     /**
      * Indicates whether this storage has been fully indexed.
      * True = full index completed, False = requires indexing (default).
      * Based on DeviceSettings.IndexingStatus timestamps.
-     * @type {boolean}
-     * @memberof CartStorageDto
      */
     indexExists: boolean;
 }

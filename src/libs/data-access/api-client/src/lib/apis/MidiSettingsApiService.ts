@@ -12,29 +12,37 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  GetMidiSettingsResponse,
-  HttpValidationProblemDetails,
-  ProblemDetails,
-  SaveMidiSettingsRequest,
-  SaveMidiSettingsResponse,
-} from '../models/index';
 import {
+    type GetMidiSettingsResponse,
     GetMidiSettingsResponseFromJSON,
     GetMidiSettingsResponseToJSON,
+} from '../models/GetMidiSettingsResponse';
+import {
+    type HttpValidationProblemDetails,
     HttpValidationProblemDetailsFromJSON,
     HttpValidationProblemDetailsToJSON,
+} from '../models/HttpValidationProblemDetails';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type SaveMidiSettingsRequest,
     SaveMidiSettingsRequestFromJSON,
     SaveMidiSettingsRequestToJSON,
+} from '../models/SaveMidiSettingsRequest';
+import {
+    type SaveMidiSettingsResponse,
     SaveMidiSettingsResponseFromJSON,
     SaveMidiSettingsResponseToJSON,
-} from '../models/index';
+} from '../models/SaveMidiSettingsResponse';
 
 export interface SaveMidiSettingsOperationRequest {
+    /**
+     * 
+     */
     saveMidiSettingsRequest: SaveMidiSettingsRequest;
 }
 
@@ -44,20 +52,31 @@ export interface SaveMidiSettingsOperationRequest {
 export class MidiSettingsApiService extends runtime.BaseAPI {
 
     /**
-     * Retrieves the MIDI settings set: known controllers, control mappings and deck-to-cartridge bindings.  The set lives in midi-settings.json beside Settings.json and is cached in memory. When no file exists yet, all three lists are empty and no file is created.
-     * Get MIDI Settings
+     * Creates request options for getMidiSettings without sending the request
      */
-    async getMidiSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetMidiSettingsResponse>> {
+    async getMidiSettingsRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/midi-settings`,
+
+        let urlPath = `/api/midi-settings`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Retrieves the MIDI settings set: known controllers, control mappings and deck-to-cartridge bindings.  The set lives in midi-settings.json beside Settings.json and is cached in memory. When no file exists yet, all three lists are empty and no file is created.
+     * Get MIDI Settings
+     */
+    async getMidiSettingsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetMidiSettingsResponse>> {
+        const requestOptions = await this.getMidiSettingsRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetMidiSettingsResponseFromJSON(jsonValue));
     }
@@ -72,10 +91,9 @@ export class MidiSettingsApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves the whole MIDI settings set: known controllers, control mappings and deck-to-cartridge bindings.  The set replaces the stored one and is persisted to midi-settings.json beside Settings.json.  **Validation:** - At most 64 controllers, 1024 mappings and 2 deck bindings - Controller and mapping IDs are 1-64 letters, digits, hyphens or underscores, and unique - Each mapping source names a controller in the same request, and no two mappings share a source - Mapping owner is A, B, mixer or set; the control must be a known deck control (A, B) or a set control (set: set-select, set-load-a, set-load-b); the mixer owns none - Style kind must be known; amount is required (and range-checked) for relative-offset, relative-signed, step and step-release, optional (range-checked) for hold, and null otherwise - A pitch-bend source (number 0) pairs only with the hand style, and a hand style only with a pitch-bend source; it drives only a deck\'s seek control - A hand style needs a reach (amount, 0.02-2 seconds) and a grip (0.05-3 seconds); grip must be null for every other style - Deck slots are A or B, each bound at most once, to different devices  Anything outside these rules is rejected with a 400 and nothing is written.
-     * Save MIDI Settings
+     * Creates request options for saveMidiSettings without sending the request
      */
-    async saveMidiSettingsRaw(requestParameters: SaveMidiSettingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveMidiSettingsResponse>> {
+    async saveMidiSettingsRequestOpts(requestParameters: SaveMidiSettingsOperationRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['saveMidiSettingsRequest'] == null) {
             throw new runtime.RequiredError(
                 'saveMidiSettingsRequest',
@@ -89,13 +107,25 @@ export class MidiSettingsApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/midi-settings`,
+
+        let urlPath = `/api/midi-settings`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: SaveMidiSettingsRequestToJSON(requestParameters['saveMidiSettingsRequest']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves the whole MIDI settings set: known controllers, control mappings and deck-to-cartridge bindings.  The set replaces the stored one and is persisted to midi-settings.json beside Settings.json.  **Validation:** - At most 64 controllers, 1024 mappings and 2 deck bindings - Controller and mapping IDs are 1-64 letters, digits, hyphens or underscores, and unique - Each mapping source names a controller in the same request, and no two mappings share a source - Mapping owner is A, B, mixer or set; the control must be a known deck control (A, B) or a set control (set: set-select, set-load-a, set-load-b); the mixer owns none - Style kind must be known; amount is required (and range-checked) for relative-offset, relative-signed, step and step-release, optional (range-checked) for hold, and null otherwise - A pitch-bend source (number 0) pairs only with the hand style, and a hand style only with a pitch-bend source; it drives only a deck\'s seek control - A hand style needs a reach (amount, 0.02-2 seconds) and a grip (0.05-3 seconds); grip must be null for every other style - Deck slots are A or B, each bound at most once, to different devices  Anything outside these rules is rejected with a 400 and nothing is written.
+     * Save MIDI Settings
+     */
+    async saveMidiSettingsRaw(requestParameters: SaveMidiSettingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveMidiSettingsResponse>> {
+        const requestOptions = await this.saveMidiSettingsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveMidiSettingsResponseFromJSON(jsonValue));
     }

@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface KnownMidiControllerDto {
     /**
      * Stable identifier for the controller, referenced by mappings. 1-64 letters, digits, hyphens or underscores.
-     * @type {string}
-     * @memberof KnownMidiControllerDto
      */
     id: string;
     /**
      * Display name of the controller, 1-128 characters.
-     * @type {string}
-     * @memberof KnownMidiControllerDto
      */
     name: string;
     /**
      * The browser's MIDI port id the last time the controller was connected, up to 256 characters. Null when unknown.
-     * @type {string}
-     * @memberof KnownMidiControllerDto
      */
     lastPortId?: string | null;
     /**
      * Whether the app is listening to this controller.
-     * @type {boolean}
-     * @memberof KnownMidiControllerDto
      */
     listening: boolean;
 }
@@ -67,7 +59,7 @@ export function KnownMidiControllerDtoFromJSONTyped(json: any, ignoreDiscriminat
         
         'id': json['id'],
         'name': json['name'],
-        'lastPortId': json['lastPortId'] == null ? undefined : json['lastPortId'],
+        'lastPortId': json['lastPortId'] === undefined ? undefined : json['lastPortId'] === null ? null : json['lastPortId'],
         'listening': json['listening'],
     };
 }

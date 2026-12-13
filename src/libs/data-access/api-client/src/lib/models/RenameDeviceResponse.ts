@@ -29,14 +29,10 @@ import {
 export interface RenameDeviceResponse {
     /**
      * 
-     * @type {CartDto}
-     * @memberof RenameDeviceResponse
      */
     device: CartDto;
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof RenameDeviceResponse
      */
     message: string;
 }

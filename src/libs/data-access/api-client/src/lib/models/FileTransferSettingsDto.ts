@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface FileTransferSettingsDto {
     /**
      * Automatically launch files after copying them.
-     * @type {boolean}
-     * @memberof FileTransferSettingsDto
      */
     autoLaunchOnCopyEnabled: boolean;
     /**
      * Send every file in a folder upload, not only known types.
-     * @type {boolean}
-     * @memberof FileTransferSettingsDto
      */
     allFileTypesInFolders: boolean;
     /**
      * Send everything inside archives, not only known types.
-     * @type {boolean}
-     * @memberof FileTransferSettingsDto
      */
     allFileTypesInArchives: boolean;
 }

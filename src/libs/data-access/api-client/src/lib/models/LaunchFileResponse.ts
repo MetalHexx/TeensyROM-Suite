@@ -29,20 +29,14 @@ import {
 export interface LaunchFileResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof LaunchFileResponse
      */
     message: string;
     /**
      * 
-     * @type {FileItemDto}
-     * @memberof LaunchFileResponse
      */
     launchedFile: FileItemDto;
     /**
      * Indicates whether the file is compatible with the TeensyROM hardware.
-     * @type {boolean}
-     * @memberof LaunchFileResponse
      */
     isCompatible: boolean;
 }

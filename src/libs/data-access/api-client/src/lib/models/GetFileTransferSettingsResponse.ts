@@ -29,8 +29,6 @@ import {
 export interface GetFileTransferSettingsResponse {
     /**
      * 
-     * @type {FileTransferSettingsDto}
-     * @memberof GetFileTransferSettingsResponse
      */
     fileTransferSettings: FileTransferSettingsDto;
 }

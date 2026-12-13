@@ -29,20 +29,14 @@ import {
 export interface TransferSkipDto {
     /**
      * 
-     * @type {TransferSkipReason}
-     * @memberof TransferSkipDto
      */
     reason: TransferSkipReason;
     /**
      * 
-     * @type {number}
-     * @memberof TransferSkipDto
      */
     count: number;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof TransferSkipDto
      */
     types: Array<string>;
 }

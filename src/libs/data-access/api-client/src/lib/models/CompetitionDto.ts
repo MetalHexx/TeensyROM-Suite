@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface CompetitionDto {
     /**
      * The name of the competition.
-     * @type {string}
-     * @memberof CompetitionDto
      */
     name: string;
     /**
      * The place/position achieved in the competition (e.g., 1st, 2nd, 3rd).
-     * @type {number}
-     * @memberof CompetitionDto
      */
     place?: number | null;
 }
@@ -52,7 +48,7 @@ export function CompetitionDtoFromJSONTyped(json: any, ignoreDiscriminator: bool
     return {
         
         'name': json['name'],
-        'place': json['place'] == null ? undefined : json['place'],
+        'place': json['place'] === undefined ? undefined : json['place'] === null ? null : json['place'],
     };
 }
 

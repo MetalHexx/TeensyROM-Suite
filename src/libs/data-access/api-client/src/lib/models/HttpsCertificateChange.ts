@@ -20,7 +20,7 @@
 export const HttpsCertificateChange = {
     None: 'None',
     Created: 'Created',
-    Reissued: 'Reissued'
+    Reissued: 'Reissued',
 } as const;
 export type HttpsCertificateChange = typeof HttpsCertificateChange[keyof typeof HttpsCertificateChange];
 

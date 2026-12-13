@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface SaveDjLibraryStateResponse {
     /**
      * A message indicating the result of the save operation.
-     * @type {string}
-     * @memberof SaveDjLibraryStateResponse
      */
     message: string;
 }
