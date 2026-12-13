@@ -55,12 +55,14 @@ This document defines standards for creating and managing libraries within the t
 
 ## Library Creation Commands
 
+`--directory` is the library's own folder, including its name; the generator does not append `--name` to it.
+
 ### Domain Services Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=services \
-  --directory=libs/domain/[domain] \
+  --directory=libs/domain/[domain]/services \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/domain/[domain]/services
@@ -69,9 +71,9 @@ npx nx generate @nrwl/angular:library \
 ### Domain State Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=state \
-  --directory=libs/domain/[domain] \
+  --directory=libs/domain/[domain]/state \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/domain/[domain]/state
@@ -80,9 +82,9 @@ npx nx generate @nrwl/angular:library \
 ### Feature Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=[feature] \
-  --directory=libs/features \
+  --directory=libs/features/[feature] \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/features/[feature]
@@ -91,9 +93,9 @@ npx nx generate @nrwl/angular:library \
 ### UI Component Library
 
 ```bash
-npx nx generate @nrwl/angular:library \
+npx nx generate @nx/angular:library \
   --name=[category] \
-  --directory=libs/ui \
+  --directory=libs/ui/[category] \
   --buildable=false \
   --publishable=false \
   --importPath=@teensyrom-nx/ui/[category]
