@@ -9,6 +9,7 @@ import {
   DeviceStore,
   PlayerStore,
   PLAYER_CONTEXT,
+  SettingsStore,
   StorageStore,
   TransferStore,
   TRANSFER_CONTEXT,
@@ -25,6 +26,7 @@ import {
   STORAGE_SERVICE,
   IStorageService,
   SETTINGS_SERVICE,
+  Settings,
   WATCH_FOLDER_SERVICE,
 } from '@teensyrom-nx/domain';
 import { FileTransferViewComponent } from './file-transfer-view.component';
@@ -56,6 +58,15 @@ const createMockDirectory = (path = '/'): StorageDirectory => ({
   directories: [],
   files: [],
 });
+
+// The panel disables its switches until settings have loaded, and a disabled switch cannot take focus.
+const loadedSettings = {
+  fileTransferSettings: {
+    autoLaunchOnCopyEnabled: false,
+    allFileTypesInFolders: false,
+    allFileTypesInArchives: false,
+  },
+} as unknown as Settings;
 
 describe('FileTransferViewComponent', () => {
   let fixture: ComponentFixture<FileTransferViewComponent>;
@@ -117,7 +128,14 @@ describe('FileTransferViewComponent', () => {
         { provide: PLAYER_CONTEXT, useValue: mockPlayerContext },
         { provide: PlayerStore, useValue: mockPlayerStore },
         { provide: TRANSFER_CONTEXT, useValue: mockTransferContext },
-        { provide: SETTINGS_SERVICE, useValue: { getSettings: () => of(null), saveSettings: () => of(undefined) } },
+        {
+          provide: SETTINGS_SERVICE,
+          useValue: {
+            getSettings: () => of(loadedSettings),
+            getFileTransferSettings: () => of(loadedSettings.fileTransferSettings),
+            saveSettings: () => of(undefined),
+          },
+        },
         { provide: WATCH_FOLDER_SERVICE, useValue: { list: vi.fn().mockResolvedValue([]) } },
         ...extraProviders,
       ],
@@ -125,6 +143,7 @@ describe('FileTransferViewComponent', () => {
 
     transferStore = TestBed.inject(TransferStore);
     storageStore = TestBed.inject(StorageStore);
+    await TestBed.inject(SettingsStore).loadSettings();
   };
 
   const createFixture = () => {
