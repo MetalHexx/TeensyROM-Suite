@@ -118,14 +118,11 @@ npx nx generate @nrwl/angular:library \
   "prefix": "lib",
   "projectType": "library",
   "tags": ["scope:domain", "type:contracts"], // Required: Clean Architecture tags
-  "implicitDependencies": ["[domain]-services"], // For state libraries depending on services
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    }
-  }
+  "implicitDependencies": ["[domain]-services"] // For state libraries depending on services
 }
 ```
+
+The `lint` and `test` targets are inferred from the `nx.json` plugins (`@nx/eslint/plugin`, `@nx/vitest`), so the project file declares no executor for them.
 
 ### Required Project Tags
 
@@ -164,13 +161,14 @@ npx nx generate @nrwl/angular:library \
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import angular from '@analogjs/vite-plugin-angular';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/libs/domain/[domain]/[type]',
-  plugins: [angular(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+  plugins: [angular()],
   test: {
     watch: false,
     globals: true,

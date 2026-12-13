@@ -121,7 +121,7 @@ Check that prerequisite tasks are complete by verifying their reports exist in `
 Fill this section with the agent's specialized knowledge area. Examples:
 
 ### For a Frontend Component Agent:
-- Angular 19 standalone components with signal-based inputs/outputs
+- Angular 22 standalone components with signal-based inputs/outputs
 - Modern control flow (@if, @for, @switch)
 - Angular Material integration
 - SCSS with design tokens and spacing system

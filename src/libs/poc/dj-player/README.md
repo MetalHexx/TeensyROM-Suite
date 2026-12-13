@@ -40,29 +40,24 @@ Both point at a sibling checkout, but the two specifiers are not interchangeable
 # in SIDablist
 pnpm --filter @sidablist/core build
 
-# in TeensyROM-Web/src — nothing to reinstall
+# in TeensyROM-Web/src — reinstall to pick up the rebuild
+pnpm install
 pnpm nx serve teensyrom-ui
 ```
 
-The dev server picks the rebuilt package up on its next reload.
-
-No reinstall is needed, but not for the reason you would expect. pnpm 10 does **not** symlink a
-`file:` directory dependency — it hard-links each file into `node_modules/.pnpm`. The loop stays
-fast because `tsc` rewrites its outputs in place, so the hard links survive a rebuild and both
-repositories keep pointing at the same bytes. **If core's build ever starts by deleting `dist`, that
-breaks**: the new files are different inodes, the old hard links are orphaned, and this workspace
-silently keeps serving the previous build until you `pnpm install` again. Run the core smoke job in
-the setup drawer before you conclude a core change did nothing — `pnpm install` and retry if it still
-disagrees with what you just built.
+The reinstall is required. pnpm 12 still does not symlink a `file:` directory dependency: it
+hard-links each file into `node_modules/.pnpm`, and since pnpm 11.8.0 every `pnpm install` refetches
+it. A rebuilt core therefore reaches this workspace only after that install, as `src/AGENTS.md` says:
+rebuild SIDablist, then reinstall here. Run the core smoke job in the setup drawer before you conclude
+a core change did nothing, and `pnpm install` again if it still disagrees with what you just built.
 
 ### Why the Package Declares `main` and `types`
 
 `@sidablist/core` is ESM-only and its `exports` map is the real entry-point contract. It also
-declares `main` and `types` pointing at the same files, purely so this workspace can resolve it:
-`tsconfig.base.json` sets `"moduleResolution": "node"`, which predates `exports` and would otherwise
-fail with `TS2307: Cannot find module '@sidablist/core'` even though the bundler resolves it fine.
-Removing either field breaks the type-check here; switching this workspace to `bundler` resolution
-would be the alternative, and is a far larger change than the POC justifies.
+declares `main` and `types` pointing at the same files. This workspace resolves with
+`"moduleResolution": "bundler"` (`tsconfig.base.json`), which reads `exports`, so the type-check no
+longer depends on those two fields. They stay because they belong to SIDablist, which this project
+does not change.
 
 ### Why the Worker Goes Through a First-Party Shim
 
@@ -101,8 +96,8 @@ is load-bearing rather than an optimisation.
 
 It is a `dev-server` option, not a build option and not a Vite setting. The
 `@angular/build:application` schema rejects `prebundle` outright (`additionalProperties: false`), and
-`vite.config.mts` is read only by the `@nx/vite:test` executor — so writing the exclusion in either
-place fails loudly or does nothing at all.
+`vite.config.mts` is read only by the `test` target (Vitest, inferred by `@nx/vitest`) — so writing
+the exclusion in either place fails loudly or does nothing at all.
 
 ### Verifying the Link
 

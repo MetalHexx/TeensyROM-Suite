@@ -1,11 +1,11 @@
 ---
 name: frontend-domain
-description: 'TeensyROM Angular 19 frontend domain knowledge — Clean Architecture, Nx monorepo, NgRx Signal Store, component patterns, testing standards, and coding conventions. Use when working on Angular components, stores, services, infrastructure, features, UI components, writing frontend tests, or understanding frontend architecture. Covers dependency injection, layer boundaries, ESLint enforcement, and modern Angular patterns.'
+description: 'TeensyROM Angular 22 frontend domain knowledge — Clean Architecture, Nx monorepo, NgRx Signal Store, component patterns, testing standards, and coding conventions. Use when working on Angular components, stores, services, infrastructure, features, UI components, writing frontend tests, or understanding frontend architecture. Covers dependency injection, layer boundaries, ESLint enforcement, and modern Angular patterns.'
 ---
 
 # Frontend Domain Skill
 
-Architecture guardrails and task routing for the TeensyROM Angular 19 Nx monorepo. Enables any agent to understand layer boundaries, enforce patterns, and navigate to the right documentation.
+Architecture guardrails and task routing for the TeensyROM Angular 22 Nx monorepo. Enables any agent to understand layer boundaries, enforce patterns, and navigate to the right documentation.
 
 ## When to Use
 
@@ -17,7 +17,7 @@ Architecture guardrails and task routing for the TeensyROM Angular 19 Nx monorep
 
 ## Architecture Overview
 
-Angular 19 Nx monorepo with **Clean Architecture** enforced by ESLint module boundaries.
+Angular 22 Nx monorepo with **Clean Architecture** enforced by ESLint module boundaries.
 
 **Layer dependency direction** (inner ← outer):
 
@@ -36,7 +36,7 @@ Domain (pure TS) ← Application (Signal Stores) ← Infrastructure (HTTP, Signa
 3. **API client restricted to infrastructure** — `*ApiService` classes from `libs/data-access/api-client` are only imported in `libs/infrastructure`. Mappers convert DTOs to domain models.
 4. **Signals-first** — Use `input()`, `output()`, `signal()`, `computed()`. No legacy `@Input()` / `@Output()` decorators.
 5. **Modern control flow** — Use `@if`, `@for`, `@switch`. No `*ngIf`, `*ngFor`, `*ngSwitch`.
-6. **Standalone by default** — Angular 19 components are standalone. No `standalone: true` needed.
+6. **Standalone by default** — Angular 22 components are standalone. No `standalone: true` needed.
 7. **No `::ng-deep`** — Use CSS variables, inputs, or wrapper components instead.
 8. **Spacing via design tokens** — No hardcoded pixel values. No raw `@media` queries. Use shared mixins.
 9. **Contract-typed mocks** — All test mocks typed as `Partial<IContract>` from domain layer. No ad-hoc inline types.
