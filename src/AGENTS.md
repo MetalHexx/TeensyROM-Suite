@@ -117,6 +117,7 @@ Style:
 - Install: `pnpm install` (bootstrap SIDablist first).
 - Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
 - Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
+- Infrastructure integration specs: `pnpm nx run infrastructure:test:integration`. The `device/` specs need Trom API up on 10213; the target is not in CI.
 - Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the hardware suites.
 - API: build with `dotnet build` on `apps/api/TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`).
 - API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine` and `IndexHub.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).

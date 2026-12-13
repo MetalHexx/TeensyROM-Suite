@@ -1,17 +1,17 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { DeviceService } from './device.service';
-import {
-  DevicesApiService,
-  Configuration,
-} from '@teensyrom-nx/data-access/api-client';
+import { DevicesApiService, Configuration } from '@teensyrom-nx/data-access/api-client';
 import { ALERT_SERVICE, IAlertService, API_CONFIG, IApiConfig } from '@teensyrom-nx/domain';
 import { firstValueFrom } from 'rxjs';
+
+// The engine binds IPv4 only, so `localhost` is not safe here.
+const API_BASE_URL = 'http://127.0.0.1:10213';
 
 /**
  * Device Service Integration Tests
  *
- * These tests hit a live API at http://localhost:5168 and require a running backend.
+ * These tests hit a live API at http://127.0.0.1:10213 and require a running backend.
  * They are gated behind the RUN_INTEGRATION environment variable.
  *
  * Run with: pnpm nx run infrastructure:test:integration
@@ -19,47 +19,48 @@ import { firstValueFrom } from 'rxjs';
  * Philosophy: Verify "the API is reachable and returns expected shapes" - nothing more.
  * Error handling and edge cases belong in unit tests with mocks.
  */
-describe.runIf(process.env['RUN_INTEGRATION'] === 'true')(
-  'DeviceService Integration Tests',
-  () => {
-    let deviceService: DeviceService;
+describe.runIf(process.env['RUN_INTEGRATION'] === 'true')('DeviceService Integration Tests', () => {
+  let deviceService: DeviceService;
 
-    beforeAll(() => {
-      const config = new Configuration({
-        basePath: 'http://localhost:5168',
-        fetchApi: fetch,
-      });
-
-      const mockAlertService: Partial<IAlertService> = {
-        error: () => {
-          // No-op for integration tests
-        },
-      };
-
-      const mockApiConfig: IApiConfig = {
-        basePath: 'http://localhost:10213',
-        signalRBasePath: 'http://localhost:10213',
-        getBaseUrl: () => 'http://localhost:10213',
-      };
-
-      TestBed.configureTestingModule({
-        providers: [
-          DeviceService,
-          { provide: DevicesApiService, useValue: new DevicesApiService(config) },
-          { provide: ALERT_SERVICE, useValue: mockAlertService },
-          { provide: API_CONFIG, useValue: mockApiConfig },
-        ],
-      });
-
-      deviceService = TestBed.inject(DeviceService);
+  beforeAll(() => {
+    const config = new Configuration({
+      basePath: API_BASE_URL,
+      fetchApi: fetch,
     });
 
-    it('should find devices and return a list', async () => {
-      const devices = await firstValueFrom(deviceService.findDevices());
+    const mockAlertService: Partial<IAlertService> = {
+      error: () => {
+        // No-op for integration tests
+      },
+      // findDevices warns about an attached device whose storage is not indexed.
+      warning: () => {
+        // No-op for integration tests
+      },
+    };
 
-      expect(devices).toBeDefined();
-      expect(Array.isArray(devices)).toBe(true);
-      // Don't assert specific devices - hardware-dependent
-    }, 40000);
-  }
-);
+    const mockApiConfig: IApiConfig = {
+      basePath: API_BASE_URL,
+      signalRBasePath: API_BASE_URL,
+      getBaseUrl: () => API_BASE_URL,
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        DeviceService,
+        { provide: DevicesApiService, useValue: new DevicesApiService(config) },
+        { provide: ALERT_SERVICE, useValue: mockAlertService },
+        { provide: API_CONFIG, useValue: mockApiConfig },
+      ],
+    });
+
+    deviceService = TestBed.inject(DeviceService);
+  });
+
+  it('should find devices and return a list', async () => {
+    const devices = await firstValueFrom(deviceService.findDevices());
+
+    expect(devices).toBeDefined();
+    expect(Array.isArray(devices)).toBe(true);
+    // Don't assert specific devices - hardware-dependent
+  }, 40000);
+});
