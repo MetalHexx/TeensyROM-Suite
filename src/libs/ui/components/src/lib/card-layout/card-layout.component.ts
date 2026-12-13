@@ -8,7 +8,7 @@ import {
   signal,
   AfterViewInit,
   OnDestroy,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
@@ -100,12 +100,12 @@ export class CardLayoutComponent implements AfterViewInit, OnDestroy {
    */
   protected computedCardClass = computed(() => {
     const classes: string[] = [];
-    
+
     // Add custom cardClass if provided
     if (this.cardClass()) {
       classes.push(this.cardClass());
     }
-    
+
     // Add glassy classes if enabled
     if (this.glassy()) {
       const intensity = this.glassyIntensity();
@@ -116,7 +116,7 @@ export class CardLayoutComponent implements AfterViewInit, OnDestroy {
         classes.push('elevated-card');
       }
     }
-    
+
     return classes.join(' ');
   });
 

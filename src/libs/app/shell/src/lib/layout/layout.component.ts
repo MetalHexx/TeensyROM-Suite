@@ -1,4 +1,11 @@
-import { Component, computed, inject, Signal, effect, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Signal,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../components/header/header.component';
 import { NavigationService, NAV_ITEMS } from '@teensyrom-nx/app/navigation';

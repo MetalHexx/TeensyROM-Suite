@@ -1,4 +1,11 @@
-import { Component, inject, input, computed, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  computed,
+  ChangeDetectionStrategy,
+  booleanAttribute,
+} from '@angular/core';
 
 import {
   ScalingCompactCardComponent,
@@ -22,8 +29,8 @@ import { VolumePopupComponent } from '../player-toolbar/volume-control/volume-po
     SlidingContainerComponent,
     ProgressBarComponent,
     FileTimeComponent,
-    VolumePopupComponent
-],
+    VolumePopupComponent,
+  ],
   templateUrl: './player-toolbar-mini.component.html',
   styleUrl: './player-toolbar-mini.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

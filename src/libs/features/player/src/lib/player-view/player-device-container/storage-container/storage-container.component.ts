@@ -1,4 +1,12 @@
-import { Component, input, inject, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  inject,
+  computed,
+  effect,
+  untracked,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { DirectoryTreeContainerComponent } from './directory-tree-container/directory-tree-container.component';
 import { DirectoryFilesComponent } from './directory-files/directory-files.component';
@@ -13,8 +21,8 @@ import { PlayHistoryComponent } from './play-history/play-history.component';
     DirectoryTreeContainerComponent,
     DirectoryFilesComponent,
     SearchResultsComponent,
-    PlayHistoryComponent
-],
+    PlayHistoryComponent,
+  ],
   templateUrl: './storage-container.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './storage-container.component.scss',
@@ -61,9 +69,7 @@ export class StorageContainerComponent {
       // re-triggers this same effect on every failed attempt, which is an infinite
       // synchronous retry loop with no backoff.
       if (!entry || (!entry.isLoaded && !entry.isLoading && !entry.error)) {
-        untracked(() =>
-          this.storageStore.initializeStorage({ deviceId, storageType })
-        );
+        untracked(() => this.storageStore.initializeStorage({ deviceId, storageType }));
       }
     }
   });

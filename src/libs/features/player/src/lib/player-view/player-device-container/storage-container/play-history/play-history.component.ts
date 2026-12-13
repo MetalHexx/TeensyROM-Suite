@@ -19,8 +19,8 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
     HistoryEntryComponent,
     ScalingCardComponent,
     EmptyStateMessageComponent,
-    SearchToolbarComponent
-],
+    SearchToolbarComponent,
+  ],
   templateUrl: './play-history.component.html',
   styleUrls: ['./play-history.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

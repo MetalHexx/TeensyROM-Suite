@@ -8,7 +8,7 @@ import {
   viewChild,
   afterNextRender,
   Injector,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 

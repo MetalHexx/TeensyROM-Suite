@@ -1,6 +1,5 @@
 import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
-
 /**
  * Compact, static image thumbnail for cover art, album artwork, or file
  * previews. Renders a single `<img>` with `object-fit: cover` and rounded

@@ -25,7 +25,13 @@ import {
   TransferLaunchState,
   TransferOriginKind,
 } from '@teensyrom-nx/domain';
-import { DeviceStore, PLAYER_CONTEXT, TransferStore, PlayerStore, PLAYER_STORAGE } from '@teensyrom-nx/application';
+import {
+  DeviceStore,
+  PLAYER_CONTEXT,
+  TransferStore,
+  PlayerStore,
+  PLAYER_STORAGE,
+} from '@teensyrom-nx/application';
 import { createMockPlayerContext } from '@teensyrom-nx/testing/app-mocks';
 import { of, Subject } from 'rxjs';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -70,8 +76,11 @@ const createSnapshot = (overrides: Partial<TransferJobSnapshot> = {}): TransferJ
   ...overrides,
 });
 
-@Component({ standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
-template: '<p>Test</p>' })
+@Component({
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '<p>Test</p>',
+})
 class TestComponent {}
 
 describe('LayoutComponent', () => {
@@ -136,7 +145,10 @@ describe('LayoutComponent', () => {
         // PlayerStore's action factories inject these eagerly at construction. TransferPlaybackGuard
         // forces that construction (it injects PlayerStore), so they must be satisfied here too.
         { provide: PLAYER_SERVICE, useValue: {} },
-        { provide: PLAYER_STORAGE, useValue: { save: vi.fn(), load: vi.fn(), hasSavedState: vi.fn(), clear: vi.fn() } },
+        {
+          provide: PLAYER_STORAGE,
+          useValue: { save: vi.fn(), load: vi.fn(), hasSavedState: vi.fn(), clear: vi.fn() },
+        },
       ],
     }).compileComponents();
 
@@ -200,7 +212,9 @@ describe('LayoutComponent', () => {
     });
 
     const transferModalCalls = () =>
-      mockDialog.open.mock.calls.filter(([componentType]) => componentType === TransferModalComponent);
+      mockDialog.open.mock.calls.filter(
+        ([componentType]) => componentType === TransferModalComponent
+      );
 
     it('opens the details dialog, disabling close, on the device of the user’s own drop', () => {
       transferStore.setTargetDevice({ deviceId });
@@ -294,7 +308,9 @@ describe('LayoutComponent', () => {
     let indexResult: Subject<IndexReport>;
 
     const indexingDialogCalls = () =>
-      mockDialog.open.mock.calls.filter(([componentType]) => componentType === IndexingDialogHostComponent);
+      mockDialog.open.mock.calls.filter(
+        ([componentType]) => componentType === IndexingDialogHostComponent
+      );
 
     beforeEach(() => {
       deviceStore = TestBed.inject(DeviceStore);

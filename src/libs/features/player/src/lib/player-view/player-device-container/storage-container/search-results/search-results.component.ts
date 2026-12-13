@@ -20,8 +20,8 @@ import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/
     SearchItemComponent,
     SearchToolbarComponent,
     ScalingCardComponent,
-    EmptyStateMessageComponent
-],
+    EmptyStateMessageComponent,
+  ],
   templateUrl: './search-results.component.html',
   styleUrls: ['./search-results.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

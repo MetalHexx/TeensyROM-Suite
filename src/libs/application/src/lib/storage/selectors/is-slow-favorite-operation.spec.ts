@@ -56,10 +56,7 @@ describe('isSlowFavoriteOperation', () => {
     };
 
     TestBed.configureTestingModule({
-      providers: [
-        StorageStore,
-        { provide: STORAGE_SERVICE, useValue: mockStorageService },
-      ],
+      providers: [StorageStore, { provide: STORAGE_SERVICE, useValue: mockStorageService }],
     });
 
     store = TestBed.inject(StorageStore) as unknown as WritableStore<StorageState>;
@@ -90,19 +87,15 @@ describe('isSlowFavoriteOperation', () => {
   });
 
   describe('3.5-Second Delay Threshold', () => {
-    it(
-      'should return false immediately when operation starts',
-      { timeout: 5000 },
-      async () => {
-        const slowOperationSignal = TestBed.runInInjectionContext(() => {
-          const selector = isSlowFavoriteOperation(store);
-          return selector.isSlowFavoriteOperation();
-        });
+    it('should return false immediately when operation starts', { timeout: 5000 }, async () => {
+      const slowOperationSignal = TestBed.runInInjectionContext(() => {
+        const selector = isSlowFavoriteOperation(store);
+        return selector.isSlowFavoriteOperation();
+      });
 
-        setFavoriteProcessing(true);
-        expect(slowOperationSignal()).toBe(false);
-      }
-    );
+      setFavoriteProcessing(true);
+      expect(slowOperationSignal()).toBe(false);
+    });
 
     it(
       'should return true after 3.5 seconds when operation is still processing',
@@ -189,39 +182,35 @@ describe('isSlowFavoriteOperation', () => {
   });
 
   describe('Multiple Rapid State Changes', () => {
-    it(
-      'should handle rapid start/stop cycles',
-      { timeout: 6000 },
-      async () => {
-        const slowOperationSignal = TestBed.runInInjectionContext(() => {
-          const selector = isSlowFavoriteOperation(store);
-          return selector.isSlowFavoriteOperation();
-        });
+    it('should handle rapid start/stop cycles', { timeout: 6000 }, async () => {
+      const slowOperationSignal = TestBed.runInInjectionContext(() => {
+        const selector = isSlowFavoriteOperation(store);
+        return selector.isSlowFavoriteOperation();
+      });
 
-        // Quick operation 1
-        setFavoriteProcessing(true);
-        await wait(500);
-        setFavoriteProcessing(false);
+      // Quick operation 1
+      setFavoriteProcessing(true);
+      await wait(500);
+      setFavoriteProcessing(false);
 
-        // Quick operation 2
-        await wait(100);
-        setFavoriteProcessing(true);
-        await wait(500);
-        setFavoriteProcessing(false);
+      // Quick operation 2
+      await wait(100);
+      setFavoriteProcessing(true);
+      await wait(500);
+      setFavoriteProcessing(false);
 
-        // Quick operation 3
-        await wait(100);
-        setFavoriteProcessing(true);
-        await wait(500);
-        setFavoriteProcessing(false);
+      // Quick operation 3
+      await wait(100);
+      setFavoriteProcessing(true);
+      await wait(500);
+      setFavoriteProcessing(false);
 
-        // Wait past threshold
-        await wait(3000);
+      // Wait past threshold
+      await wait(3000);
 
-        // Should never have become true
-        expect(slowOperationSignal()).toBe(false);
-      }
-    );
+      // Should never have become true
+      expect(slowOperationSignal()).toBe(false);
+    });
 
     it(
       'should reset delay timer when operation stops and starts again',
@@ -287,27 +276,23 @@ describe('isSlowFavoriteOperation', () => {
   });
 
   describe('Error Handling', () => {
-    it(
-      'should return false when operation completes with error',
-      { timeout: 6000 },
-      async () => {
-        const slowOperationSignal = TestBed.runInInjectionContext(() => {
-          const selector = isSlowFavoriteOperation(store);
-          return selector.isSlowFavoriteOperation();
-        });
+    it('should return false when operation completes with error', { timeout: 6000 }, async () => {
+      const slowOperationSignal = TestBed.runInInjectionContext(() => {
+        const selector = isSlowFavoriteOperation(store);
+        return selector.isSlowFavoriteOperation();
+      });
 
-        setFavoriteProcessing(true);
+      setFavoriteProcessing(true);
 
-        // Wait for slow operation to trigger
-        await wait(3600);
-        expect(slowOperationSignal()).toBe(true);
+      // Wait for slow operation to trigger
+      await wait(3600);
+      expect(slowOperationSignal()).toBe(true);
 
-        // Complete with error
-        setFavoriteProcessing(false, 'Operation failed');
-        await wait(50);
-        expect(slowOperationSignal()).toBe(false);
-      }
-    );
+      // Complete with error
+      setFavoriteProcessing(false, 'Operation failed');
+      await wait(50);
+      expect(slowOperationSignal()).toBe(false);
+    });
 
     it(
       'should not affect delay if error is set while still processing',
@@ -367,24 +352,20 @@ describe('isSlowFavoriteOperation', () => {
       }
     );
 
-    it(
-      'should handle operation that exactly hits the threshold',
-      { timeout: 5000 },
-      async () => {
-        const slowOperationSignal = TestBed.runInInjectionContext(() => {
-          const selector = isSlowFavoriteOperation(store);
-          return selector.isSlowFavoriteOperation();
-        });
+    it('should handle operation that exactly hits the threshold', { timeout: 5000 }, async () => {
+      const slowOperationSignal = TestBed.runInInjectionContext(() => {
+        const selector = isSlowFavoriteOperation(store);
+        return selector.isSlowFavoriteOperation();
+      });
 
-        setFavoriteProcessing(true);
+      setFavoriteProcessing(true);
 
-        // Wait slightly more than 3.5 seconds to ensure we cross the threshold
-        await wait(3550);
+      // Wait slightly more than 3.5 seconds to ensure we cross the threshold
+      await wait(3550);
 
-        // Should be true at or after threshold
-        expect(slowOperationSignal()).toBe(true);
-      }
-    );
+      // Should be true at or after threshold
+      expect(slowOperationSignal()).toBe(true);
+    });
   });
 
   describe('Signal Caching', () => {

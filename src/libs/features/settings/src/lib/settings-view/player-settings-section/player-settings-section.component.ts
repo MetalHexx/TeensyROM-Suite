@@ -24,8 +24,8 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
     MatFormFieldModule,
     MatSelectModule,
     ScalingCardComponent,
-    SettingsToggleItemComponent
-],
+    SettingsToggleItemComponent,
+  ],
   templateUrl: './player-settings-section.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-settings-section.component.scss',

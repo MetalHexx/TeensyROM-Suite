@@ -24,8 +24,8 @@ import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
     MatFormFieldModule,
     MatInputModule,
     MatSliderModule,
-    ScalingCardComponent
-],
+    ScalingCardComponent,
+  ],
   templateUrl: './search-settings-section.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-settings-section.component.scss',

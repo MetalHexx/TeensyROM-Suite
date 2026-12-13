@@ -44,8 +44,8 @@ export interface DeviceSettingsCard {
     IconLabelComponent,
     SettingsToggleItemComponent,
     AudioSettingsSectionComponent,
-    AudioInputDeviceListComponent
-],
+    AudioInputDeviceListComponent,
+  ],
   templateUrl: './device-settings-section.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './device-settings-section.component.scss',
@@ -95,7 +95,9 @@ export class DeviceSettingsSectionComponent {
       const entry = controls.find((c) => c.get('deviceId')?.value === device.deviceId);
       return {
         device,
-        group: entry ? (entry as FormGroup) : this.getDefaultGroup(device.deviceId, createDefaultGroup),
+        group: entry
+          ? (entry as FormGroup)
+          : this.getDefaultGroup(device.deviceId, createDefaultGroup),
         hasEntry: !!entry,
         isOnline: device.deviceState !== DeviceState.ConnectionLost,
       };

@@ -1,4 +1,14 @@
-import { Component, computed, DestroyRef, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { interval } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -145,7 +155,7 @@ export class CycleImageComponent {
       this.previousIndex.set(null);
       this.showPrevious.set(false);
       this.animationKey.update((v) => v + 1);
-      
+
       // Emit image change event
       this.emitImageChange();
     });
@@ -191,7 +201,7 @@ export class CycleImageComponent {
     if (!this.shouldCycle()) {
       return;
     }
-    
+
     // Move current to previous
     this.previousIndex.set(this.currentIndex());
     this.showPrevious.set(true);

@@ -1,4 +1,11 @@
-import { Component, input, output, HostListener, HostBinding, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  HostListener,
+  HostBinding,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
@@ -182,4 +189,3 @@ export class StorageItemComponent {
     }
   }
 }
-

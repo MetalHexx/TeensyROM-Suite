@@ -1,4 +1,14 @@
-import { Component, input, output, signal, computed, inject, Self, effect, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  computed,
+  inject,
+  Self,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { trigger, style, transition, animate } from '@angular/animations';
 import type { AnimationDirection, AnimationParentMode } from '../shared/animation.types';

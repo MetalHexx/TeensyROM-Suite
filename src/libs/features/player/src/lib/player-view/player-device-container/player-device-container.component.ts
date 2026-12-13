@@ -1,10 +1,28 @@
-import { Component, input, computed, inject, effect, untracked, signal, viewChild, ElementRef, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  computed,
+  inject,
+  effect,
+  untracked,
+  signal,
+  viewChild,
+  ElementRef,
+  afterNextRender,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Device, StorageType } from '@teensyrom-nx/domain';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { EmptyStateMessageComponent, ScalingCompactCardComponent, SwipePaneContainerComponent, SwipePaneDirective, ScalingCardComponent } from '@teensyrom-nx/ui/components';
+import {
+  EmptyStateMessageComponent,
+  ScalingCompactCardComponent,
+  SwipePaneContainerComponent,
+  SwipePaneDirective,
+  ScalingCardComponent,
+} from '@teensyrom-nx/ui/components';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { map } from 'rxjs/operators';
 import { FileImageComponent } from './file-image/file-image.component';
@@ -39,8 +57,8 @@ const TOUCH_DEVICE_QUERY = '(hover: none)';
     SwipePaneContainerComponent,
     SwipePaneDirective,
     PlayerToolbarActionsComponent,
-    EmptyStateMessageComponent
-],
+    EmptyStateMessageComponent,
+  ],
   templateUrl: './player-device-container.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-device-container.component.scss',
@@ -51,16 +69,12 @@ export class PlayerDeviceContainerComponent {
   private readonly breakpointObserver = inject(BreakpointObserver);
 
   protected readonly isPhone = toSignal(
-    this.breakpointObserver.observe(PHONE_BREAKPOINT).pipe(
-      map(result => result.matches)
-    ),
+    this.breakpointObserver.observe(PHONE_BREAKPOINT).pipe(map((result) => result.matches)),
     { initialValue: false }
   );
 
   protected readonly isTouchDevice = toSignal(
-    this.breakpointObserver.observe(TOUCH_DEVICE_QUERY).pipe(
-      map(result => result.matches)
-    ),
+    this.breakpointObserver.observe(TOUCH_DEVICE_QUERY).pipe(map((result) => result.matches)),
     { initialValue: false }
   );
 
@@ -113,7 +127,6 @@ export class PlayerDeviceContainerComponent {
     return this.settingsStore.enableVideoForDevice(deviceId)();
   });
 
-
   constructor() {
     // Initialize player state when device container mounts
     // This ensures default filter from settings is applied for:
@@ -149,14 +162,14 @@ export class PlayerDeviceContainerComponent {
 
     afterNextRender(() => {
       const container = this.swipeContainer()?.nativeElement;
-      
+
       if (this.isPhone() && container) {
         // Synchronously scroll to pane 1 (file-image) — no animation
         container.scrollLeft = container.clientWidth;
-        
+
         // Setup scroll tracking AFTER initial positioning
         this.setupSwipeTracking();
-        
+
         // Show the container on next frame after scroll is established
         requestAnimationFrame(() => {
           this.swipeReady.set(true);
@@ -332,7 +345,7 @@ export class PlayerDeviceContainerComponent {
       : 'Index your storage to browse and launch files.'
   );
 
-  readonly emptyStateIcon = computed(() => this.hasStorageIndex() ? 'play_circle' : 'sd_storage');
+  readonly emptyStateIcon = computed(() => (this.hasStorageIndex() ? 'play_circle' : 'sd_storage'));
 
   readonly emptyStateTitle = computed(() =>
     this.hasStorageIndex() ? 'Ready to Play' : 'Index Your Storage'
@@ -349,7 +362,8 @@ export class PlayerDeviceContainerComponent {
   });
 
   readonly emptyStateSecondaryMessage = computed(() =>
-    this.hasStorageIndex() ? '' : 'Visit <strong>Devices</strong> in the navigation to manage indexing.'
+    this.hasStorageIndex()
+      ? ''
+      : 'Visit <strong>Devices</strong> in the navigation to manage indexing.'
   );
-
 }

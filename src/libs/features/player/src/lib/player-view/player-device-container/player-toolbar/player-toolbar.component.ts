@@ -1,4 +1,11 @@
-import { Component, inject, input, computed, ChangeDetectionStrategy, booleanAttribute } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  computed,
+  ChangeDetectionStrategy,
+  booleanAttribute,
+} from '@angular/core';
 
 import {
   ScalingCompactCardComponent,
@@ -26,8 +33,8 @@ import { VolumeControlComponent } from './volume-control/volume-control.componen
     FileInfoComponent,
     FileTimeComponent,
     PlayerToolbarActionsComponent,
-    VolumeControlComponent
-],
+    VolumeControlComponent,
+  ],
   templateUrl: './player-toolbar.component.html',
   styleUrl: './player-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,10 +116,10 @@ export class PlayerToolbarComponent {
   timerState = computed(() => {
     const deviceId = this.deviceId();
     if (!deviceId) return null;
-    
+
     void this.playerContext.getCurrentFile(deviceId)()?.file?.path;
     void this.playerContext.getPlayTimerConfig(deviceId)();
-    
+
     const timerSignal = this.playerContext.getTimerState(deviceId);
     return timerSignal();
   });
@@ -254,30 +261,30 @@ export class PlayerToolbarComponent {
 
   showProgressBar = computed(() => {
     const state = this.timerState();
-    
+
     // Show progress bar if timer is active (includes custom timers and SID file timers)
     return state !== null && state.showProgress;
   });
 
   currentTime = computed(() => {
     const state = this.timerState();
-    
+
     // Use timer state if available (will be created when custom timer is enabled)
     if (state !== null) {
       return state.currentTime;
     }
-    
+
     return 0;
   });
-  
+
   totalTime = computed(() => {
     const state = this.timerState();
-    
+
     // Use timer state if available (will be created when custom timer is enabled)
     if (state !== null) {
       return state.totalTime;
     }
-    
+
     return 0;
   });
 

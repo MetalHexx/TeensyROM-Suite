@@ -7,7 +7,7 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import type { AnimationParentMode } from '../shared/animation.types';

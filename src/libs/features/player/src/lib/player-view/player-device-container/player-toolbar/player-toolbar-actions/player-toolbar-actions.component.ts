@@ -1,9 +1,22 @@
-import { Component, inject, input, computed, booleanAttribute, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  computed,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { IconButtonComponent, DropdownMenuComponent, DropdownMenuItemComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
+import {
+  IconButtonComponent,
+  DropdownMenuComponent,
+  DropdownMenuItemComponent,
+  TooltipConfig,
+  TooltipPosition,
+} from '@teensyrom-nx/ui/components';
 import { PLAYER_CONTEXT, StorageStore } from '@teensyrom-nx/application';
 import { LaunchMode } from '@teensyrom-nx/domain';
 import { StorageKeyUtil } from '@teensyrom-nx/application';
@@ -27,8 +40,8 @@ const DURATION_OPTIONS = [
     MatTooltipModule,
     IconButtonComponent,
     DropdownMenuComponent,
-    DropdownMenuItemComponent
-],
+    DropdownMenuItemComponent,
+  ],
   templateUrl: './player-toolbar-actions.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './player-toolbar-actions.component.scss',
@@ -60,15 +73,15 @@ export class PlayerToolbarActionsComponent {
 
   timerBadgeText = computed(() => {
     const durationMs = this.selectedDurationMs();
-    const option = DURATION_OPTIONS.find(opt => opt.valueMs === durationMs);
+    const option = DURATION_OPTIONS.find((opt) => opt.valueMs === durationMs);
     return option?.label ?? '3m';
   });
 
-  timerTooltip = computed<TooltipConfig>(() => {    
+  timerTooltip = computed<TooltipConfig>(() => {
     return {
       title: this.isCustomTimerEnabled() ? 'Disable Play Timer' : 'Enable Play Timer',
       body: 'Set a play timer to allow games, demos and images to continuously play in a stream.  SID durations are unaffected.',
-      position: TooltipPosition.Top
+      position: TooltipPosition.Top,
     };
   });
 
@@ -81,16 +94,14 @@ export class PlayerToolbarActionsComponent {
     return baseText;
   });
 
-  historyViewVisible = computed(() =>
-    this.playerContext.isHistoryViewVisible(this.deviceId())()
-  );
+  historyViewVisible = computed(() => this.playerContext.isHistoryViewVisible(this.deviceId())());
 
   historyTooltip = computed<TooltipConfig>(() => ({
     title: this.historyViewVisible() ? 'Hide Launch History' : 'Show Launch History',
-    body: this.historyViewVisible() 
-      ? 'Exit launch history and return to current directory' 
+    body: this.historyViewVisible()
+      ? 'Exit launch history and return to current directory'
       : 'Shows a history of all the files you have launched.',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   }));
 
   shuffleTooltip = computed<TooltipConfig>(() => ({
@@ -99,15 +110,15 @@ export class PlayerToolbarActionsComponent {
     ● Enabled: Next/Previous launches random files.
     ● Disabled: Next/Previous launches files in directory order.
     ● All launches, regardless of mode, are tracked in launch history.`,
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   }));
 
   favoriteTooltip = computed<TooltipConfig>(() => ({
     title: this.isFavorite() ? 'Untag Favorite' : 'Tag Favorite',
-    body: this.isFavorite() 
-      ? '● Removes the file from the /favorites directory.\n● TeensyROM will reset if a game or program is currently running.' 
+    body: this.isFavorite()
+      ? '● Removes the file from the /favorites directory.\n● TeensyROM will reset if a game or program is currently running.'
       : '● Places a copy of the file in the /favorites directory.\n● TeensyROM will reset if a game or program is currently running.',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   }));
 
   currentFile = computed(() => {
@@ -178,7 +189,7 @@ export class PlayerToolbarActionsComponent {
     const isCurrentlyFavorite = file?.isFavorite ?? false;
     const filePath = file.path;
     const newFavoriteStatus = !isCurrentlyFavorite;
-    
+
     if (isCurrentlyFavorite) {
       await this.storageStore.removeFavorite({
         deviceId,

@@ -1,4 +1,14 @@
-import { Component, Inject, ChangeDetectionStrategy, signal, viewChild, OnDestroy, inject, effect, computed } from '@angular/core';
+import {
+  Component,
+  Inject,
+  ChangeDetectionStrategy,
+  signal,
+  viewChild,
+  OnDestroy,
+  inject,
+  effect,
+  computed,
+} from '@angular/core';
 
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
@@ -21,7 +31,13 @@ import {
   openVideoStream,
   stopVideoStream,
 } from '@teensyrom-nx/ui/components';
-import { CrtSettings, CRT_STORAGE, validatePresetName, CRT_PRESET_KEYS, crtVideoStandardFor } from '@teensyrom-nx/domain';
+import {
+  CrtSettings,
+  CRT_STORAGE,
+  validatePresetName,
+  CRT_PRESET_KEYS,
+  crtVideoStandardFor,
+} from '@teensyrom-nx/domain';
 import { DeviceStore } from '@teensyrom-nx/application';
 import { PlayerToolbarComponent } from '../../player-toolbar/player-toolbar.component';
 import { FilterToolbarComponent } from '../../storage-container/filter-toolbar/filter-toolbar.component';
@@ -46,8 +62,8 @@ export interface VideoDialogData {
     VideoDeviceSelectorComponent,
     VideoControlsToolbarComponent,
     PlayerToolbarComponent,
-    FilterToolbarComponent
-],
+    FilterToolbarComponent,
+  ],
   templateUrl: './video-dialog.component.html',
   styleUrl: './video-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,7 +78,8 @@ export class VideoDialogComponent implements OnDestroy {
   );
 
   /** Reference to overlay container for fullscreen control */
-  protected readonly overlayContainer = viewChild<ContentOverlayContainerComponent>('overlayContainer');
+  protected readonly overlayContainer =
+    viewChild<ContentOverlayContainerComponent>('overlayContainer');
 
   /** Whether CRT effects are enabled */
   protected readonly isCrtEnabled = signal<boolean>(true);
@@ -105,7 +122,10 @@ export class VideoDialogComponent implements OnDestroy {
    * Shows "Default" to users instead of context-based labels like "Large Video (WebGL)".
    */
   protected readonly currentPresetLabel = computed(() => 'Default');
-  protected readonly excludePresets = computed(() => [CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL, CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]);
+  protected readonly excludePresets = computed(() => [
+    CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL,
+    CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL,
+  ]);
 
   /**
    * Validation function for custom preset names.
@@ -128,21 +148,24 @@ export class VideoDialogComponent implements OnDestroy {
     this.selectedDeviceId.set(data.selectedDeviceId);
 
     // Initialize CRT settings from saved settings or default preset
-    effect(() => {
-      const deviceId = data.deviceId;
-      if (deviceId) {
-        const saved = this.crtStorage.load(deviceId, 'video-dialog');
-        if (saved) {
-          this.crtSettings.set(saved);
-        } else {
-          // Default to LARGE_VIDEO_WEBGL preset for new users
-          this.crtSettings.set({
-            ...CRT_PRESETS[CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL],
-            videoStandard: this.deviceStandard(),
-          });
+    effect(
+      () => {
+        const deviceId = data.deviceId;
+        if (deviceId) {
+          const saved = this.crtStorage.load(deviceId, 'video-dialog');
+          if (saved) {
+            this.crtSettings.set(saved);
+          } else {
+            // Default to LARGE_VIDEO_WEBGL preset for new users
+            this.crtSettings.set({
+              ...CRT_PRESETS[CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL],
+              videoStandard: this.deviceStandard(),
+            });
+          }
         }
-      }
-    }, { allowSignalWrites: true });
+      },
+      { allowSignalWrites: true }
+    );
   }
 
   /** Close the dialog */
@@ -157,17 +180,17 @@ export class VideoDialogComponent implements OnDestroy {
 
   /** Toggle CRT effect on/off */
   toggleCrtEffect(): void {
-    this.isCrtEnabled.update(enabled => !enabled);
+    this.isCrtEnabled.update((enabled) => !enabled);
   }
 
   /** Toggle CRT controls panel visibility */
   toggleCrtControls(): void {
-    this.showCrtControls.update(show => !show);
+    this.showCrtControls.update((show) => !show);
   }
 
   /** Toggle device selector visibility */
   toggleDeviceSelector(): void {
-    this.showDeviceSelector.update(show => !show);
+    this.showDeviceSelector.update((show) => !show);
   }
 
   /** Handle device selector opened/closed state - pauses overlay hover */
@@ -227,7 +250,7 @@ export class VideoDialogComponent implements OnDestroy {
     } else {
       // Custom preset: load from storage
       const customPresets = this.crtStorage.loadCustomPresets();
-      const preset = customPresets.find(p => p.name === presetName);
+      const preset = customPresets.find((p) => p.name === presetName);
 
       if (!preset) {
         console.warn(`[VideoDialogComponent] Custom preset not found: ${presetName}`);

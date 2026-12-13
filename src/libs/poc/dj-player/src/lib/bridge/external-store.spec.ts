@@ -38,8 +38,12 @@ class FakeStore {
   }
 }
 
-@Component({ selector: 'lib-test-host', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
-template: '' })
+@Component({
+  selector: 'lib-test-host',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '',
+})
 class TestHostComponent {
   readonly store = new FakeStore();
   readonly value = storeSignal(this.store);

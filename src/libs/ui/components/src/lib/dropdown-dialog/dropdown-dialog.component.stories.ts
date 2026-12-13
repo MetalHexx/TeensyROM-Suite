@@ -1,4 +1,10 @@
-import { Component, afterNextRender, input, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  input,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { DropdownDialogComponent } from './dropdown-dialog.component';
 
@@ -50,7 +56,7 @@ const meta: Meta<DropdownDialogComponent> = {
           '`lib-dropdown-dialog` directly instead when the projected `[dialog-content]` is a ' +
           'form or confirmation prompt (e.g. `PresetNameDialogComponent` or ' +
           '`ConfirmationDialogComponent`) that already brings its own styling and does not ' +
-          'want the menu\'s card chrome. `centered` switches the CDK position-fallback chain ' +
+          "want the menu's card chrome. `centered` switches the CDK position-fallback chain " +
           'from the usual start/end dropdown layout to a horizontally-centered popover, ' +
           'useful for prompts that should hang directly under a single trigger rather than ' +
           'align to one edge. Opening moves focus into the popup and keeps Tab inside it; ' +

@@ -1,6 +1,5 @@
 import { inject, Injectable, signal, DOCUMENT } from '@angular/core';
 
-
 export type Theme = 'dark' | 'light';
 const STORAGE_KEY = 'theme-preference';
 

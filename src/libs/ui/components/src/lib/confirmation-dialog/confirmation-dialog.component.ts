@@ -39,8 +39,8 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
     MatSlideToggleModule,
     IconButtonComponent,
     ActionButtonComponent,
-    StyledIconComponent
-],
+    StyledIconComponent,
+  ],
   templateUrl: './confirmation-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './confirmation-dialog.component.scss',

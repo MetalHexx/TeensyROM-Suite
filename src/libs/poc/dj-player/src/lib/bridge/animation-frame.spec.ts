@@ -47,8 +47,12 @@ function fireVisibilityChange(): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-@Component({ selector: 'lib-test-host', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
-template: '' })
+@Component({
+  selector: 'lib-test-host',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '',
+})
 class TestHostComponent {
   private next = 0;
   readonly value = animationFrameSignal(() => this.next++);

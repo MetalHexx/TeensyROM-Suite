@@ -66,8 +66,8 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
     StorageDeviceItemComponent,
     ScrollingModule,
     DirectoryTrailContainerComponent,
-    SearchToolbarComponent
-],
+    SearchToolbarComponent,
+  ],
   templateUrl: './directory-files.component.html',
   styleUrls: ['./directory-files.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -236,7 +236,6 @@ export class DirectoryFilesComponent {
 
           // Single smooth scroll directly to centered position
           viewport.scrollToOffset(targetOffset, 'smooth');
-
         }, 150);
       }
     });
@@ -254,8 +253,7 @@ export class DirectoryFilesComponent {
    * Track storage devices by storage type for Angular change detection.
    * Used in device-level view with virtual scrolling.
    */
-  trackByStorageType = (_index: number, item: StorageDeviceItem): StorageType =>
-    item.storageType;
+  trackByStorageType = (_index: number, item: StorageDeviceItem): StorageType => item.storageType;
 
   isSelected(item: DirectoryItem | FileItem): boolean {
     const selected = this.selectedItem();

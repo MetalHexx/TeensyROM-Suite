@@ -1,5 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, input, signal, type WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  signal,
+  type WritableSignal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, type StorageDirectoryState } from '@teensyrom-nx/application';
@@ -257,7 +263,9 @@ describe('DjDirectoryListingComponent', () => {
       .componentInstance as StorageItemComponent;
     expect(storageItem.label()).toBe('b.bin');
     expect(storageItem.icon()).toBe('insert_drive_file');
-    expect(fixture.nativeElement.querySelector('.listing-row').getAttribute('draggable')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.listing-row').getAttribute('draggable')
+    ).toBeNull();
   });
 
   describe('dragging a song row', () => {
@@ -384,9 +392,9 @@ describe('DjDirectoryListingComponent', () => {
     };
 
     const rowPaths = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('.listing-row') as NodeListOf<HTMLElement>).map(
-        (r) => r.getAttribute('data-item-path')
-      );
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.listing-row') as NodeListOf<HTMLElement>
+      ).map((r) => r.getAttribute('data-item-path'));
 
     const resultRows = () =>
       Array.from(fixture.nativeElement.querySelectorAll('.listing-row')) as HTMLElement[];
@@ -411,12 +419,15 @@ describe('DjDirectoryListingComponent', () => {
       ['searching', searchStateWith({ isSearching: true })],
       ['failed', searchStateWith({ error: 'boom' })],
       ['empty', searchStateWith({ results: [] })],
-    ])('replaces the directory with a single state message when the search is %s', async (_name, state) => {
-      await withSearch(state);
+    ])(
+      'replaces the directory with a single state message when the search is %s',
+      async (_name, state) => {
+        await withSearch(state);
 
-      expect(fixture.nativeElement.querySelectorAll('lib-empty-state-message').length).toBe(1);
-      expect(fixture.nativeElement.querySelector('.listing-viewport')).toBeFalsy();
-    });
+        expect(fixture.nativeElement.querySelectorAll('lib-empty-state-message').length).toBe(1);
+        expect(fixture.nativeElement.querySelector('.listing-viewport')).toBeFalsy();
+      }
+    );
 
     it('renders a row per result with its path and gives each row actions its own storage', async () => {
       await withSearch(searchStateWith({ results: [sdSong, usbSong] }));
@@ -479,7 +490,11 @@ describe('DjDirectoryListingComponent', () => {
     });
 
     it('falls back to the active storage for a result without one', async () => {
-      const unplaced = createTestFileItem({ name: 'x.sid', path: '/x.sid', storageType: undefined });
+      const unplaced = createTestFileItem({
+        name: 'x.sid',
+        path: '/x.sid',
+        storageType: undefined,
+      });
       await withSearch(searchStateWith({ results: [unplaced] }));
 
       const { dataTransfer } = createFakeDataTransfer();

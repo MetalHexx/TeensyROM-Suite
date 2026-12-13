@@ -1,4 +1,12 @@
-import { Component, DestroyRef, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { ScalingCompactCardComponent } from '../scaling-compact-card/scaling-compact-card.component';
 import { NavRailItem } from './nav-rail.model';
@@ -188,7 +196,7 @@ export class NavRailComponent {
   onPinClick(): void {
     const newPinnedState = !this.isPinned();
     this.isPinned.set(newPinnedState);
-    
+
     if (newPinnedState) {
       // When pinning, expand immediately
       this.clearCollapseTimer();
@@ -207,7 +215,7 @@ export class NavRailComponent {
         position: TooltipPosition.Right,
       };
     }
-    
+
     this.pinClick.emit(newPinnedState);
   }
 

@@ -37,8 +37,8 @@ type ListingRow = DirectoryRow | FileRow;
     IconButtonComponent,
     EmptyStateMessageComponent,
     DirectoryTrailContainerComponent,
-    TransferSearchToolbarComponent
-],
+    TransferSearchToolbarComponent,
+  ],
   templateUrl: './transfer-directory-listing.component.html',
   styleUrl: './transfer-directory-listing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,7 +79,9 @@ export class TransferDirectoryListingComponent {
 
   readonly existingFileIcon = EXISTING_FILE_ICON;
 
-  private readonly searchState = computed(() => this.storageStore.getSearchState(this.deviceId())());
+  private readonly searchState = computed(() =>
+    this.storageStore.getSearchState(this.deviceId())()
+  );
 
   readonly hasSearched = computed(() => this.searchState()?.hasSearched ?? false);
   readonly isSearching = computed(() => this.searchState()?.isSearching ?? false);

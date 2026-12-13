@@ -1,4 +1,3 @@
-
 import { DestroyRef, Injectable, computed, inject, isDevMode, DOCUMENT } from '@angular/core';
 import { clamp } from '@sidablist/core';
 import { logWarn } from '@teensyrom-nx/utils';

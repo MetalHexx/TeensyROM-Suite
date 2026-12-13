@@ -70,7 +70,11 @@ function patchRuntimeOverrides(outputDir) {
   console.log('Patching runtime.ts for noImplicitOverride...');
   const runtimePath = join(outputDir, 'runtime.ts');
   const content = readFileSync(runtimePath, 'utf8');
-  writeFileSync(runtimePath, content.replace(/constructor\(public cause: Error/, 'constructor(public override cause: Error'), 'utf8');
+  writeFileSync(
+    runtimePath,
+    content.replace(/constructor\(public cause: Error/, 'constructor(public override cause: Error'),
+    'utf8'
+  );
 }
 
 function renameApiServiceClasses(outputDir) {

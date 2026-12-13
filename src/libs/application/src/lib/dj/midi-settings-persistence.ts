@@ -1,4 +1,3 @@
-
 import { DestroyRef, Injectable, inject, DOCUMENT } from '@angular/core';
 import { ALERT_SERVICE, type IAlertService } from '@teensyrom-nx/domain';
 import { logError, logWarn } from '@teensyrom-nx/utils';
@@ -111,13 +110,11 @@ export class MidiSettingsPersistence {
           ];
     });
     const decks = this.store.decks();
-    const deckSettings = DECK_SLOTS.map(
-      (slot): DeckSettingsRecord => ({
-        slot,
-        slip: decks[slot].slip,
-        liveLoopBeats: decks[slot].liveLoopBeats,
-      })
-    );
+    const deckSettings = DECK_SLOTS.map((slot): DeckSettingsRecord => ({
+      slot,
+      slip: decks[slot].slip,
+      liveLoopBeats: decks[slot].liveLoopBeats,
+    }));
     const send = { ...this.store.send() };
     if (!this.mappingStore.loaded()) {
       return {

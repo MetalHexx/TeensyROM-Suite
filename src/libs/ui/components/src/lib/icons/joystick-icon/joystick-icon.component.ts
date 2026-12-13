@@ -1,6 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
-
 /**
  * Fixed-artwork SVG icon depicting a joystick/controller, sized and colored
  * by its parent via `fill: currentColor`. Has no inputs or outputs — it is a

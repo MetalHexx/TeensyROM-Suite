@@ -1,12 +1,27 @@
-import { ChangeDetectionStrategy, Component, inject, computed, signal, HostListener } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  computed,
+  signal,
+  HostListener,
+} from '@angular/core';
 
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { EmptyStateMessageComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
+import {
+  EmptyStateMessageComponent,
+  TooltipConfig,
+  TooltipPosition,
+} from '@teensyrom-nx/ui/components';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LoadingTextComponent, ScalingCompactCardComponent, ActionButtonComponent } from '@teensyrom-nx/ui/components';
+import {
+  LoadingTextComponent,
+  ScalingCompactCardComponent,
+  ActionButtonComponent,
+} from '@teensyrom-nx/ui/components';
 import { DeviceSettingsSectionComponent } from './device-settings-section/device-settings-section.component';
 import { PlayerSettingsSectionComponent } from './player-settings-section/player-settings-section.component';
 import { SearchSettingsSectionComponent } from './search-settings-section/search-settings-section.component';
@@ -28,8 +43,8 @@ import { DeviceStore } from '@teensyrom-nx/application';
     ActionButtonComponent,
     DeviceSettingsSectionComponent,
     PlayerSettingsSectionComponent,
-    SearchSettingsSectionComponent
-],
+    SearchSettingsSectionComponent,
+  ],
   providers: [SettingsFormService],
   templateUrl: './settings-view.component.html',
   styleUrl: './settings-view.component.scss',
@@ -71,32 +86,32 @@ export class SettingsViewComponent {
   // Tooltip configurations
   readonly playerNavigateTooltip: TooltipConfig = {
     body: 'Navigate to player settings',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   readonly devicesNavigateTooltip: TooltipConfig = {
     body: 'Navigate to device settings',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   readonly searchNavigateTooltip: TooltipConfig = {
     body: 'Navigate to search settings',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   readonly saveTooltip: TooltipConfig = {
     body: 'Save all changes',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   readonly undoTooltip: TooltipConfig = {
     body: 'Undo the last saved change',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   readonly redoTooltip: TooltipConfig = {
     body: 'Redo the last undone change',
-    position: TooltipPosition.Top
+    position: TooltipPosition.Top,
   };
 
   /**

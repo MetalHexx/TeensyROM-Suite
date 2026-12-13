@@ -12,7 +12,6 @@ import {
   computed,
 } from '@angular/core';
 
-
 /**
  * A pure presentation layout container component that manages overlay positioning,
  * hover-to-reveal behavior, and optional fullscreen support via named content projection slots.
@@ -218,7 +217,7 @@ export class ContentOverlayContainerComponent {
    * Checks if any CDK overlay panes owned by this container are currently visible.
    * Uses scoped detection to only count overlays triggered from within this container,
    * preventing false positives from parent dialogs or other components' overlays.
-   * 
+   *
    * Note: Only transient overlays (dropdowns) are counted. Persistent overlays
    * like CRT settings panel are not included because they should not prevent auto-hide behavior.
    * Custom tooltips (see docs/projects/CUSTOM-TOOLTIP/) don't use CDK overlays and thus don't
@@ -247,12 +246,12 @@ export class ContentOverlayContainerComponent {
 
   /**
    * Determines if a CDK overlay pane is owned by (triggered from within) this container.
-   * 
+   *
    * Uses spatial proximity checking to detect dropdowns that originated from within this container.
-   * 
+   *
    * Note: Material tooltips are no longer used - we now use custom tooltips that don't use CDK overlays.
    * See docs/projects/CUSTOM-TOOLTIP/ for details on the custom tooltip implementation.
-   * 
+   *
    * Note: CRT panel overlays are intentionally NOT detected here. They're persistent
    * user-controlled panels that should not prevent auto-hide behavior, so we don't
    * count them as "open overlays" that keep the overlay layer visible.
@@ -277,7 +276,7 @@ export class ContentOverlayContainerComponent {
       const overlayRect = overlayPane.getBoundingClientRect();
       // Check if dropdown is within expanded container bounds (150px padding for positioning)
       const tolerance = 150;
-      const isNearContainer = 
+      const isNearContainer =
         overlayRect.left < containerRect.right + tolerance &&
         overlayRect.right > containerRect.left - tolerance &&
         overlayRect.top < containerRect.bottom + tolerance &&
@@ -327,7 +326,7 @@ export class ContentOverlayContainerComponent {
   onMouseLeave(): void {
     // Immediately clear the timer
     this.clearInactivityTimer();
-    
+
     // Defer the check to next event loop tick to ensure MutationObserver has run
     setTimeout(() => {
       // Don't hide overlays if user moved to a dropdown owned by this container
