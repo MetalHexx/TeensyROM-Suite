@@ -1,8 +1,6 @@
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using TeensyRom.Core.Abstractions;
-using TeensyRom.Core.Logging;
-using TeensyRom.Core.Settings;
 using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Tests.Integration.Common
@@ -42,20 +40,6 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 {
                     builder.ConfigureServices(services =>
                     {
-                        var settingsServiceDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(SettingsService));
-                        if (settingsServiceDescriptor != null)
-                        {
-                            services.Remove(settingsServiceDescriptor);
-                        }
-                        var iSettingsServiceDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(ISettingsService));
-                        if (iSettingsServiceDescriptor != null)
-                        {
-                            services.Remove(iSettingsServiceDescriptor);
-                        }
-
-                        services.AddSingleton<SettingsService, TestSettingsService>();
-                        services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
-
                         // No device discovery: the engine never opens a serial port or scans the network.
                         var deviceManagerDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IDeviceConnectionManager));
                         if (deviceManagerDescriptor != null)
@@ -69,12 +53,5 @@ namespace TeensyRom.Api.Tests.Integration.Common
         }
 
         public void Dispose() => _factory.Dispose();
-    }
-
-    /// <summary>
-    /// The settings service the test fixtures register in place of the engine's own. It behaves the same.
-    /// </summary>
-    public class TestSettingsService(ILoggingService log) : SettingsService(log)
-    {
     }
 }

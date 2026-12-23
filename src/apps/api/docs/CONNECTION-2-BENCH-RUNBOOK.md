@@ -6,7 +6,7 @@ during the large-launch-loop investigation (2026-09-20). Use `netcoredbg`/the `a
 *sequence and state* (tracepoints), never for a number that goes in the tables below. Every number here
 comes from the log tap's millisecond timestamps against a pristine, undebugged API.
 
-The automated suite these sections cite (`TeensyRom.Core.Device.Tests.Integration`, with `ConnectionTransitionsTests` and `DiscoveryOccasionsTests`) was removed in December 2026, so take every measurement below by hand, with the log tap and the `device-transport-probe` scripts.
+The hardware tests these sections cite (`ConnectionTransitionsTests` and `DiscoveryOccasionsTests` in `TeensyRom.Core.Device.Tests.Integration`) were removed in December 2026, so take every measurement below by hand, with the log tap and the `device-transport-probe` scripts.
 
 ## Prerequisites
 
