@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -24,6 +25,11 @@ export interface ImageChangeEvent {
   currentIndex: number;
   /** Total number of images */
   totalImages: number;
+}
+
+/** Whether two URL lists hold the same URLs in the same order. */
+function sameUrls(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((url, i) => url === b[i]);
 }
 
 /**
@@ -105,6 +111,9 @@ export class CycleImageComponent {
   /** Incrementing counter used to key the fade-in animation trigger on each image change. */
   animationKey = signal(0);
 
+  /** The URLs in `images()`; changes only when the URLs change, not the array reference. */
+  private readonly imageSet = computed(() => this.images(), { equal: sameUrls });
+
   /** `images()` when non-empty, otherwise a single-element array with `placeholderUrl()`. */
   private effectiveImages = computed(() => {
     const imgs = this.images();
@@ -150,18 +159,20 @@ export class CycleImageComponent {
   constructor() {
     // Reset when images change and trigger animation
     effect(() => {
-      this.images(); // Trigger on images change
-      this.currentIndex.set(0);
-      this.previousIndex.set(null);
-      this.showPrevious.set(false);
-      this.animationKey.update((v) => v + 1);
+      this.imageSet(); // Trigger on a change of URLs only
+      untracked(() => {
+        this.currentIndex.set(0);
+        this.previousIndex.set(null);
+        this.showPrevious.set(false);
+        this.animationKey.update((v) => v + 1);
 
-      // Emit image change event
-      this.emitImageChange();
+        this.emitImageChange();
+      });
     });
 
     // Start carousel when there are multiple images
     effect((onCleanup) => {
+      this.imageSet(); // Restart the interval when the URLs change
       if (!this.shouldCycle()) {
         return;
       }
