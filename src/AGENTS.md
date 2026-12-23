@@ -117,6 +117,7 @@ Style:
 - Install: `pnpm install` (bootstrap SIDablist first).
 - Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
 - Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
+- Browser tests (Cypress, against a production build, no engine): `pnpm nx e2e:report teensyrom-ui-e2e --skip-nx-cache`; see [`E2E_TESTS.md`](apps/teensyrom-ui-e2e/E2E_TESTS.md).
 - Infrastructure integration specs: `pnpm nx run infrastructure:test:integration`. The `device/` specs need Trom API up on 10213; the target is not in CI.
 - Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the .NET integration suites.
 - API: build with `dotnet build` on `apps/api/TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`).
@@ -126,7 +127,7 @@ Style:
 - Toolchain: the .NET 11 SDK (root `global.json` pins 11.0.100; no previews), which includes the .NET 11 runtime the `net11.0` projects run and test on. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
 - OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
 - Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/index-states` opens the real indexing dialog in every state (source `libs/app/shell/src/lib/dev-index-fixtures/`); `/dev/dj-poc`.
-- CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.
+- CI: `pr-backend-checks`, `pr-frontend-checks`, `pr-browser-tests`, `pr-cli-checks`, `pr-site-checks` in `.github/workflows/`.
 
 ## Workflow
 
@@ -143,7 +144,7 @@ Style:
 | Features       | Unit test                                        | Application layer       |
 | UI             | Unit test presentational logic                   | Minimal                 |
 
-- Colocate `*.spec.ts`. MSW only in `*.integration.spec.ts`. E2E: Cypress under `apps/teensyrom-ui-e2e/src`.
+- Colocate `*.spec.ts`. MSW only in `*.integration.spec.ts`. E2E: Cypress under `apps/teensyrom-ui-e2e/src`; CI runs the suite on every pull request that can affect the web app, on a production build with no engine.
 - No test needs a TeensyROM. Connection changes are proven on a bench by hand, with the probe scripts in the `device-transport-probe` skill.
 
 ## Documentation

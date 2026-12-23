@@ -1,0 +1,139 @@
+name: PR Browser Tests
+
+# No paths filter, on purpose: a required check that is filtered out never reports, which would block
+# the pull request for good. The job decides for itself whether there is anything to test.
+# This workflow takes no secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # global.json pins the .NET 11 SDK, and the @nx/dotnet plugin in nx.json needs it to build the project graph.
+  DOTNET_SDK_VERSION: '11.0.x'
+
+jobs:
+  browser-tests:
+    # The branch rule requires this exact name.
+    name: Browser Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: ./src
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      # On a pull request the checked-out commit is a merge commit, so HEAD^1..HEAD is exactly what the pull
+      # request changes. --no-renames lists both sides of a move, so moving a file out of the web app counts.
+      - name: Decide whether to run
+        id: scope
+        shell: bash
+        run: |
+          run=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            run=true
+          else
+            changed=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
+            while IFS= read -r file; do
+              case "$file" in
+                src/apps/api/* | src/apps/cli/* | src/site/*) ;;
+                src/* | .nvmrc | global.json | .github/workflows/pr-browser-tests.yml) run=true ;;
+              esac
+            done <<< "$changed"
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+      # nx.json loads @nx/dotnet, whose project-graph analyzer runs `dotnet` and honours global.json (SDK 11).
+      - name: Setup .NET
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+
+      - name: Setup pnpm
+        if: steps.scope.outputs.run == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: src/package.json
+
+      - name: Setup Node.js
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      # `src/package.json` depends on @sidablist/core and @sidablist/asid via relative file:/link:
+      # paths (../../SIDablist/libs/{core,asid}) — a deliberate choice over a published, versioned
+      # package (see src/libs/poc/dj-player/README.md), so a standalone checkout of this repo alone
+      # cannot resolve them. Check out the matching SIDablist branch when one exists (a coupled
+      # cross-repo change lands on both under the same branch name), falling back to main.
+      - name: Determine SIDablist ref to check out
+        if: steps.scope.outputs.run == 'true'
+        id: sidablist-ref
+        working-directory: ${{ github.workspace }}
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/MetalHexx/SIDablist.git "$BRANCH" > /dev/null 2>&1; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      # actions/checkout refuses a `path` outside $GITHUB_WORKSPACE, but package.json's relative
+      # dependency needs a true sibling of this checkout, not a nested directory — hence the move.
+      - name: Checkout SIDablist (sibling dependency)
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: MetalHexx/SIDablist
+          ref: ${{ steps.sidablist-ref.outputs.ref }}
+          path: SIDablist
+
+      - name: Move SIDablist beside this checkout
+        if: steps.scope.outputs.run == 'true'
+        working-directory: ${{ github.workspace }}
+        run: mv SIDablist ../SIDablist
+
+      - name: Build SIDablist packages
+        if: steps.scope.outputs.run == 'true'
+        working-directory: ${{ github.workspace }}/../SIDablist
+        run: |
+          npx --yes pnpm@10.11.0 install --frozen-lockfile
+          npx --yes pnpm@10.11.0 run build
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # Cypress keeps its program outside the pnpm store, so a restored store can leave it missing.
+      - name: Install Cypress
+        if: steps.scope.outputs.run == 'true'
+        run: pnpm exec cypress install
+
+      - name: Browser tests
+        if: steps.scope.outputs.run == 'true'
+        run: pnpm exec nx e2e:report teensyrom-ui-e2e
+
+      - name: Upload report and screenshots
+        if: failure() && steps.scope.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-test-results
+          path: src/apps/teensyrom-ui-e2e/dist/cypress
+          if-no-files-found: ignore
