@@ -1010,9 +1010,9 @@ Public surface: `StorageStore`/`IPlayerContext` (mocked), `onFileSelected()`/`se
 | 596 | A playing file missing from the current search results doesn't crash and isn't highlighted | isCurrentlyPlaying() for both results | false for both; no throw | state | port | search-results.component.spec.ts |
 | 597 | Double-clicking with no search state doesn't crash and doesn't launch | onFileDoubleClick(), launchFileWithContext | resolves; not called | state | port | search-results.component.spec.ts |
 
-## 26. storage-container/search-toolbar/search-toolbar.component.spec.ts (27 tests)
+## 26. storage-container/search-toolbar/search-toolbar.component.spec.ts (23 tests)
 
-Public surface: `StorageStore`/`IPlayerContext` (mocked), `searchText()`, `canSearch()`,
+Public surface: `StorageStore`/`IPlayerContext` (mocked), `searchText()`,
 `onSearchInputChange()`, `executeSearch()`, `clearSearch()`, `hasActiveSearch()`, `isSearching()`,
 `currentFilter()`, rendered `lib-input-field`, `.search-toolbar-content`.
 
@@ -1020,11 +1020,7 @@ Public surface: `StorageStore`/`IPlayerContext` (mocked), `searchText()`, `canSe
 |---|---|---|---|---|---|---|
 | 598 | Component instantiates | component | truthy | state | port | search-toolbar.component.spec.ts |
 | 599 | searchText initializes empty | searchText() | '' | state | port | search-toolbar.component.spec.ts |
-| 600 | canSearch is false initially | canSearch() | false | state | port | search-toolbar.component.spec.ts |
 | 601 | onSearchInputChange updates searchText | onSearchInputChange(), searchText() | 'test query' | state | port | search-toolbar.component.spec.ts |
-| 602 | canSearch becomes true once text is entered | onSearchInputChange(), canSearch() | true | state | port | search-toolbar.component.spec.ts |
-| 603 | canSearch stays false for whitespace-only text | onSearchInputChange('   '), canSearch() | false | state | port | search-toolbar.component.spec.ts |
-| 604 | canSearch is false while a search is already in progress | getSearchState (mocked isSearching=true), canSearch() | false | state | port | search-toolbar.component.spec.ts |
 | 605 | executeSearch() calls searchFiles with deviceId/searchText/filterType | executeSearch(), StorageStore.searchFiles | called with correct params | state | port | search-toolbar.component.spec.ts |
 | 606 | executeSearch() trims the search text before calling searchFiles | executeSearch(), searchFiles | called with trimmed text | state | port | search-toolbar.component.spec.ts |
 | 607 | executeSearch() is a no-op for empty/whitespace text | executeSearch(), searchFiles | not called | state | port | search-toolbar.component.spec.ts |

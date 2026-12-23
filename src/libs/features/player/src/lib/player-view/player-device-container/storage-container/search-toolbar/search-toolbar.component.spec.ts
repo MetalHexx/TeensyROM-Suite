@@ -69,36 +69,10 @@ describe('SearchToolbarComponent', () => {
     expect(component.searchText()).toBe('');
   });
 
-  it('reports canSearch false initially', () => {
-    const { component } = render();
-    expect(component.canSearch()).toBe(false);
-  });
-
   it('updates searchText on input change', () => {
     const { component } = render();
     component.onSearchInputChange('test query');
     expect(component.searchText()).toBe('test query');
-  });
-
-  it('reports canSearch true once text is entered', () => {
-    const { component } = render();
-    component.onSearchInputChange('test');
-    expect(component.canSearch()).toBe(true);
-  });
-
-  it('reports canSearch false for whitespace-only text', () => {
-    const { component } = render();
-    component.onSearchInputChange('   ');
-    expect(component.canSearch()).toBe(false);
-  });
-
-  it('reports canSearch false while a search is already in progress', () => {
-    const { component, storageStore } = render({}, { search: vi.fn().mockReturnValue(NEVER) });
-    void storageStore.searchFiles({ deviceId, searchText: 'test' });
-
-    component.onSearchInputChange('more text');
-
-    expect(component.canSearch()).toBe(false);
   });
 
   describe('executeSearch', () => {
@@ -423,6 +397,27 @@ describe('SearchToolbarComponent', () => {
 
       expect(view.requests()).toEqual([request('abc'), request('abcd')]);
       expect(view.box().value).toBe('abcd');
+    });
+
+    it('keeps the trailing space typed before the pause when the search runs', async () => {
+      const view = await renderBoth();
+      await view.type('iron ');
+      await view.wait(1000);
+      await view.reply(0);
+
+      expect(view.requests()).toEqual([request('iron')]);
+      expect(view.box().value).toBe('iron ');
+    });
+
+    it('does not put back text cleared before the reply arrives', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+      await view.pressEnter();
+      await view.type('');
+      await view.reply(0);
+
+      expect(view.requests()).toEqual([request('abc')]);
+      expect(view.box().value).toBe('');
     });
 
     it('waits for a running search to finish before searching what was typed', async () => {

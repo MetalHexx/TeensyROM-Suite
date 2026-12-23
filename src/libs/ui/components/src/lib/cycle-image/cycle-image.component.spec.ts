@@ -50,10 +50,13 @@ describe('CycleImageComponent', () => {
       fixture.detectChanges();
 
       vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
       expect(component.currentIndex()).toBe(1);
       vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
       expect(component.currentIndex()).toBe(2);
       vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
       expect(component.currentIndex()).toBe(0);
     });
 

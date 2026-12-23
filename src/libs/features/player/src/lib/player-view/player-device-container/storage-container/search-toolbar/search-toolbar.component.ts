@@ -76,21 +76,25 @@ export class SearchToolbarComponent implements OnDestroy {
   // Local signal for search input text
   readonly searchText = signal<string>('');
 
-  // Computed signal for search button enabled state
-  readonly canSearch = computed(() => this.searchText().trim().length > 0 && !this.isSearching());
-
   // Pending auto-search; defined only while one is waiting to run
   private searchTimeout?: ReturnType<typeof setTimeout>;
 
+  // The stored search text, or null when there is no search. Unchanged by replies and
+  // by the search running, so the effect below runs only when the stored text changes.
+  private readonly storedSearchText = computed(() => {
+    const searchState = this.searchState();
+    return searchState ? searchState.searchText : null;
+  });
+
   constructor() {
-    // Reactive effect: keep the input field in step with the search state from the store
+    // Keep the input field in step with the stored search text
     effect(() => {
-      const searchState = this.searchState();
+      const storedText = this.storedSearchText();
 
       untracked(() => {
-        // A null state means the search was cleared, by clearSearch() here or by a navigation
+        // A null text means the search was cleared, by clearSearch() here or by a navigation
         // action (navigateToDirectory, navigateUp, etc.)
-        if (!searchState) {
+        if (storedText === null) {
           this.cancelPendingSearch();
           this.setText('');
           return;
@@ -98,12 +102,8 @@ export class SearchToolbarComponent implements OnDestroy {
 
         // A pending search means the user has typed past what the store holds, so the box wins.
         // The text is missing when a search was cleared before its reply arrived.
-        if (
-          !this.searchTimeout &&
-          searchState.searchText &&
-          searchState.searchText !== this.searchText()
-        ) {
-          this.setText(searchState.searchText);
+        if (!this.searchTimeout && storedText && storedText !== this.searchText().trim()) {
+          this.setText(storedText);
         }
       });
     });

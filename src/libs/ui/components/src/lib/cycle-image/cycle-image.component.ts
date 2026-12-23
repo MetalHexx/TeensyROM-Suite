@@ -96,7 +96,7 @@ export class CycleImageComponent {
 
   // Outputs
   /**
-   * Emitted when the displayed image changes (on cycle or when images input changes).
+   * Emitted when the displayed image changes (on cycle or when the image URLs change).
    * Useful for parent components that need to react to image changes (e.g., CRT effects).
    */
   imageChange = output<ImageChangeEvent>();
@@ -155,7 +155,7 @@ export class CycleImageComponent {
   /** Used to unsubscribe the cycling interval when the component is destroyed. */
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Resets to the first image whenever `images()` changes, and starts the cycling interval when there is more than one image. */
+  /** Resets to the first image whenever the image URLs change, and starts the cycling interval when there is more than one image. */
   constructor() {
     // Reset when images change and trigger animation
     effect(() => {
