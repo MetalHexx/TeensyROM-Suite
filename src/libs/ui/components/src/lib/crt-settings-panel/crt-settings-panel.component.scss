@@ -48,8 +48,8 @@
 
   // Make Material sliders more compact
   ::ng-deep .mat-mdc-slider {
-    --mdc-slider-handle-height: 16px;
-    --mdc-slider-handle-width: 16px;
+    --mat-slider-handle-height: 16px;
+    --mat-slider-handle-width: 16px;
     min-height: 32px;
     
     .mdc-slider__track {

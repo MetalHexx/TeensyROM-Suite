@@ -29,8 +29,6 @@ import {
 export interface GetWatchFoldersResponse {
     /**
      * The watch folders, in the order they were added.
-     * @type {Array<WatchFolderDto>}
-     * @memberof GetWatchFoldersResponse
      */
     watchFolders: Array<WatchFolderDto>;
 }

@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface DeckDeviceBindingDto {
     /**
      * The deck slot: "A" or "B". Each slot may be bound once.
-     * @type {string}
-     * @memberof DeckDeviceBindingDto
      */
     slot: string;
     /**
      * Device id of the cartridge (1-32 letters, digits, hyphens or underscores). The two slots may not share a device.
-     * @type {string}
-     * @memberof DeckDeviceBindingDto
      */
     deviceId: string;
     /**
      * The device's display name the last time it was seen, up to 128 characters.
-     * @type {string}
-     * @memberof DeckDeviceBindingDto
      */
     lastSeenName: string;
 }

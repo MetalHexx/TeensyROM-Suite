@@ -58,32 +58,22 @@ export interface GetSettingsResponse {
     /**
      * List of known devices with their per-device settings.
      * Each device has its own video and connection preferences.
-     * @type {Array<DeviceSettingsDto>}
-     * @memberof GetSettingsResponse
      */
     knownDevices: Array<DeviceSettingsDto>;
     /**
      * 
-     * @type {PlayerSettingsDto}
-     * @memberof GetSettingsResponse
      */
     playerSettings: PlayerSettingsDto;
     /**
      * 
-     * @type {FileTransferSettingsDto}
-     * @memberof GetSettingsResponse
      */
     fileTransferSettings: FileTransferSettingsDto;
     /**
      * 
-     * @type {SearchSettingsDto}
-     * @memberof GetSettingsResponse
      */
     searchSettings: SearchSettingsDto;
     /**
      * 
-     * @type {AppSettingsDto}
-     * @memberof GetSettingsResponse
      */
     appSettings: AppSettingsDto;
 }

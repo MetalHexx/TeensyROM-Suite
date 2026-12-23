@@ -20,7 +20,7 @@
 export const TransferSkipReason = {
     UnsupportedType: 'UnsupportedType',
     HiddenOrSystem: 'HiddenOrSystem',
-    PartialDownload: 'PartialDownload'
+    PartialDownload: 'PartialDownload',
 } as const;
 export type TransferSkipReason = typeof TransferSkipReason[keyof typeof TransferSkipReason];
 

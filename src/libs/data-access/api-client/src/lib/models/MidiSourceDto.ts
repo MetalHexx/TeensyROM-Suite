@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface MidiSourceDto {
     /**
      * Id of the controller that sends the message. Must name a controller in the same set.
-     * @type {string}
-     * @memberof MidiSourceDto
      */
     controllerId: string;
     /**
      * MIDI channel, 1-16.
-     * @type {number}
-     * @memberof MidiSourceDto
      */
     channel: number;
     /**
      * Message kind: "note", "cc" or "pitch-bend".
-     * @type {string}
-     * @memberof MidiSourceDto
      */
     kind: string;
     /**
      * Note or controller number, 0-127. Must be 0 for a pitch bend, which has none.
-     * @type {number}
-     * @memberof MidiSourceDto
      */
     number: number;
 }

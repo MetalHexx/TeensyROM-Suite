@@ -12,91 +12,200 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  CompoType,
-  ContentEntryV2,
-  ContentItem,
-} from '../models/index';
 import {
+    type CompoType,
     CompoTypeFromJSON,
     CompoTypeToJSON,
+} from '../models/CompoType';
+import {
+    type ContentEntryV2,
     ContentEntryV2FromJSON,
     ContentEntryV2ToJSON,
+} from '../models/ContentEntryV2';
+import {
+    type ContentItem,
     ContentItemFromJSON,
     ContentItemToJSON,
-} from '../models/index';
+} from '../models/ContentItem';
 
 export interface FileExistRequest {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * 
+     */
     fileId: string;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface FileExistAsDirectContentRequest {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetCompoTypesRequest {
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetContentEntryRequest {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * 
+     */
     fileId: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetFileRequest {
+    /**
+     * 
+     */
     itemId: string;
+    /**
+     * 
+     */
     categoryId: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetFile2Request {
+    /**
+     * 
+     */
     itemEntryId: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetGroupsByNameRequest {
+    /**
+     * 
+     */
     groupname: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetGroupsByNameAndYearRequest {
+    /**
+     * 
+     */
     groupname: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * 
+     */
     year: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetGroupsByReleaseRequest {
+    /**
+     * 
+     */
     release: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetHandlesByNameRequest {
+    /**
+     * 
+     */
     handle: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetMetadataForItemRequest {
+    /**
+     * 
+     */
     id: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
 export interface GetReleaseGroupForReleaseRequest {
+    /**
+     * 
+     */
     release: string;
+    /**
+     * 
+     */
     category: number;
+    /**
+     * The Calling Client Id
+     */
     clientId?: string;
 }
 
@@ -106,8 +215,9 @@ export interface GetReleaseGroupForReleaseRequest {
 export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
 
     /**
+     * Creates request options for fileExist without sending the request
      */
-    async fileExistRaw(requestParameters: FileExistRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async fileExistRequestOpts(requestParameters: FileExistRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -137,12 +247,25 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/{itemId}/{categoryId}/{fileId}/exist`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))).replace(`{${"fileId"}}`, encodeURIComponent(String(requestParameters['fileId']))),
+
+        let urlPath = `/search/{itemId}/{categoryId}/{fileId}/exist`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+        urlPath = urlPath.replace('{fileId}', encodeURIComponent(String(requestParameters['fileId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async fileExistRaw(requestParameters: FileExistRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.fileExistRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<string>(response);
@@ -159,8 +282,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for fileExistAsDirectContent without sending the request
      */
-    async fileExistAsDirectContentRaw(requestParameters: FileExistAsDirectContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async fileExistAsDirectContentRequestOpts(requestParameters: FileExistAsDirectContentRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -183,12 +307,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/{itemId}/{categoryId}/exist`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))),
+
+        let urlPath = `/search/{itemId}/{categoryId}/exist`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async fileExistAsDirectContentRaw(requestParameters: FileExistAsDirectContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.fileExistAsDirectContentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<string>(response);
@@ -205,8 +341,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getCompoTypes without sending the request
      */
-    async getCompoTypesRaw(requestParameters: GetCompoTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<CompoType>>> {
+    async getCompoTypesRequestOpts(requestParameters: GetCompoTypesRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -215,12 +352,22 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/compotypes`,
+
+        let urlPath = `/search/compotypes`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getCompoTypesRaw(requestParameters: GetCompoTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<CompoType>>> {
+        const requestOptions = await this.getCompoTypesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(CompoTypeFromJSON));
     }
@@ -233,8 +380,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getContentEntry without sending the request
      */
-    async getContentEntryRaw(requestParameters: GetContentEntryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentEntryV2>> {
+    async getContentEntryRequestOpts(requestParameters: GetContentEntryRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -264,12 +412,25 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/entry/{itemId}/{categoryId}/{fileId}`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))).replace(`{${"fileId"}}`, encodeURIComponent(String(requestParameters['fileId']))),
+
+        let urlPath = `/search/entry/{itemId}/{categoryId}/{fileId}`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+        urlPath = urlPath.replace('{fileId}', encodeURIComponent(String(requestParameters['fileId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getContentEntryRaw(requestParameters: GetContentEntryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentEntryV2>> {
+        const requestOptions = await this.getContentEntryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ContentEntryV2FromJSON(jsonValue));
     }
@@ -282,8 +443,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getFile without sending the request
      */
-    async getFileRaw(requestParameters: GetFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async getFileRequestOpts(requestParameters: GetFileRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['itemId'] == null) {
             throw new runtime.RequiredError(
                 'itemId',
@@ -306,12 +468,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/zip/{itemId}/{categoryId}`.replace(`{${"itemId"}}`, encodeURIComponent(String(requestParameters['itemId']))).replace(`{${"categoryId"}}`, encodeURIComponent(String(requestParameters['categoryId']))),
+
+        let urlPath = `/search/zip/{itemId}/{categoryId}`;
+        urlPath = urlPath.replace('{itemId}', encodeURIComponent(String(requestParameters['itemId'])));
+        urlPath = urlPath.replace('{categoryId}', encodeURIComponent(String(requestParameters['categoryId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getFileRaw(requestParameters: GetFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.getFileRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<string>(response);
@@ -328,8 +502,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getFile2 without sending the request
      */
-    async getFile2Raw(requestParameters: GetFile2Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async getFile2RequestOpts(requestParameters: GetFile2Request): Promise<runtime.RequestOpts> {
         if (requestParameters['itemEntryId'] == null) {
             throw new runtime.RequiredError(
                 'itemEntryId',
@@ -345,12 +520,23 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/bin/{itemEntryId}`.replace(`{${"itemEntryId"}}`, encodeURIComponent(String(requestParameters['itemEntryId']))),
+
+        let urlPath = `/search/bin/{itemEntryId}`;
+        urlPath = urlPath.replace('{itemEntryId}', encodeURIComponent(String(requestParameters['itemEntryId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getFile2Raw(requestParameters: GetFile2Request, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.getFile2RequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<string>(response);
@@ -367,8 +553,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getGroupsByName without sending the request
      */
-    async getGroupsByNameRaw(requestParameters: GetGroupsByNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+    async getGroupsByNameRequestOpts(requestParameters: GetGroupsByNameRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['groupname'] == null) {
             throw new runtime.RequiredError(
                 'groupname',
@@ -391,12 +578,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/groups/{groupname}/{category}`.replace(`{${"groupname"}}`, encodeURIComponent(String(requestParameters['groupname']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/search/groups/{groupname}/{category}`;
+        urlPath = urlPath.replace('{groupname}', encodeURIComponent(String(requestParameters['groupname'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getGroupsByNameRaw(requestParameters: GetGroupsByNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+        const requestOptions = await this.getGroupsByNameRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse<any>(response);
     }
@@ -409,8 +608,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getGroupsByNameAndYear without sending the request
      */
-    async getGroupsByNameAndYearRaw(requestParameters: GetGroupsByNameAndYearRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+    async getGroupsByNameAndYearRequestOpts(requestParameters: GetGroupsByNameAndYearRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['groupname'] == null) {
             throw new runtime.RequiredError(
                 'groupname',
@@ -440,12 +640,25 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/groups/{groupname}/{category}/{year}`.replace(`{${"groupname"}}`, encodeURIComponent(String(requestParameters['groupname']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))).replace(`{${"year"}}`, encodeURIComponent(String(requestParameters['year']))),
+
+        let urlPath = `/search/groups/{groupname}/{category}/{year}`;
+        urlPath = urlPath.replace('{groupname}', encodeURIComponent(String(requestParameters['groupname'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+        urlPath = urlPath.replace('{year}', encodeURIComponent(String(requestParameters['year'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getGroupsByNameAndYearRaw(requestParameters: GetGroupsByNameAndYearRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+        const requestOptions = await this.getGroupsByNameAndYearRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse<any>(response);
     }
@@ -458,8 +671,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getGroupsByRelease without sending the request
      */
-    async getGroupsByReleaseRaw(requestParameters: GetGroupsByReleaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+    async getGroupsByReleaseRequestOpts(requestParameters: GetGroupsByReleaseRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['release'] == null) {
             throw new runtime.RequiredError(
                 'release',
@@ -482,12 +696,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/releases/{release}/{category}`.replace(`{${"release"}}`, encodeURIComponent(String(requestParameters['release']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/search/releases/{release}/{category}`;
+        urlPath = urlPath.replace('{release}', encodeURIComponent(String(requestParameters['release'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getGroupsByReleaseRaw(requestParameters: GetGroupsByReleaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+        const requestOptions = await this.getGroupsByReleaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse<any>(response);
     }
@@ -500,8 +726,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getHandlesByName without sending the request
      */
-    async getHandlesByNameRaw(requestParameters: GetHandlesByNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+    async getHandlesByNameRequestOpts(requestParameters: GetHandlesByNameRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['handle'] == null) {
             throw new runtime.RequiredError(
                 'handle',
@@ -524,12 +751,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/handles/{handle}/{category}`.replace(`{${"handle"}}`, encodeURIComponent(String(requestParameters['handle']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/search/handles/{handle}/{category}`;
+        urlPath = urlPath.replace('{handle}', encodeURIComponent(String(requestParameters['handle'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getHandlesByNameRaw(requestParameters: GetHandlesByNameRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+        const requestOptions = await this.getHandlesByNameRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse<any>(response);
     }
@@ -542,8 +781,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getMetadataForItem without sending the request
      */
-    async getMetadataForItemRaw(requestParameters: GetMetadataForItemRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentItem>> {
+    async getMetadataForItemRequestOpts(requestParameters: GetMetadataForItemRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['id'] == null) {
             throw new runtime.RequiredError(
                 'id',
@@ -566,12 +806,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/meta/{id}/{category}`.replace(`{${"id"}}`, encodeURIComponent(String(requestParameters['id']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/search/meta/{id}/{category}`;
+        urlPath = urlPath.replace('{id}', encodeURIComponent(String(requestParameters['id'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getMetadataForItemRaw(requestParameters: GetMetadataForItemRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ContentItem>> {
+        const requestOptions = await this.getMetadataForItemRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ContentItemFromJSON(jsonValue));
     }
@@ -584,8 +836,9 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getReleaseGroupForRelease without sending the request
      */
-    async getReleaseGroupForReleaseRaw(requestParameters: GetReleaseGroupForReleaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+    async getReleaseGroupForReleaseRequestOpts(requestParameters: GetReleaseGroupForReleaseRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['release'] == null) {
             throw new runtime.RequiredError(
                 'release',
@@ -608,12 +861,24 @@ export class SearchAdvancedFacadeApiService extends runtime.BaseAPI {
             headerParameters['client-id'] = String(requestParameters['clientId']);
         }
 
-        const response = await this.request({
-            path: `/search/releasegroup/{release}/{category}`.replace(`{${"release"}}`, encodeURIComponent(String(requestParameters['release']))).replace(`{${"category"}}`, encodeURIComponent(String(requestParameters['category']))),
+
+        let urlPath = `/search/releasegroup/{release}/{category}`;
+        urlPath = urlPath.replace('{release}', encodeURIComponent(String(requestParameters['release'])));
+        urlPath = urlPath.replace('{category}', encodeURIComponent(String(requestParameters['category'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async getReleaseGroupForReleaseRaw(requestParameters: GetReleaseGroupForReleaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<ContentItem>>> {
+        const requestOptions = await this.getReleaseGroupForReleaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(ContentItemFromJSON));
     }

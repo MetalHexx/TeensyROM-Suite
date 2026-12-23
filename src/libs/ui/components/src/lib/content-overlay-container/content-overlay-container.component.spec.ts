@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ContentOverlayContainerComponent } from './content-overlay-container.component';
 
@@ -6,6 +6,7 @@ import { ContentOverlayContainerComponent } from './content-overlay-container.co
 @Component({
   standalone: true,
   imports: [ContentOverlayContainerComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-content-overlay-container
       [showOverlaysOnHover]="showOverlaysOnHover"

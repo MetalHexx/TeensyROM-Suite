@@ -19,7 +19,7 @@
  */
 export const ThemeKind = {
     Shipped: 'Shipped',
-    Custom: 'Custom'
+    Custom: 'Custom',
 } as const;
 export type ThemeKind = typeof ThemeKind[keyof typeof ThemeKind];
 

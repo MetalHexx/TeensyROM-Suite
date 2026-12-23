@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect } from 'vitest';
 import { SynthPanelComponent } from './synth-panel.component';
 
 @Component({
   imports: [SynthPanelComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<lib-synth-panel><p class="inner">content</p></lib-synth-panel>`,
 })
 class HostComponent {}

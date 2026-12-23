@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface LaunchAsidPlayerResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof LaunchAsidPlayerResponse
      */
     message: string;
     /**
      * Whether the device moved onto its USB serial port for this launch; it stays there until the next reconnect.
-     * @type {boolean}
-     * @memberof LaunchAsidPlayerResponse
      */
     movedToSerial: boolean;
 }

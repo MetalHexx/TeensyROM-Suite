@@ -1,22 +1,56 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { TestBed } from '@angular/core/testing';
 import { StorageService } from '../storage/storage.service';
 import { FilesApiService, Configuration } from '@teensyrom-nx/data-access/api-client';
-import { StorageType } from '@teensyrom-nx/domain';
+import {
+  ALERT_SERVICE,
+  API_CONFIG,
+  IAlertService,
+  IApiConfig,
+  StorageType,
+} from '@teensyrom-nx/domain';
 import { firstValueFrom } from 'rxjs';
 
+// The engine binds IPv4 only, so `localhost` is not safe here.
+const API_BASE_URL = 'http://127.0.0.1:10213';
+
 // Gate integration tests behind env variable to avoid external dependency by default
-const run = process.env.RUN_INTEGRATION === 'true' ? describe : describe.skip;
+const run = process.env['RUN_INTEGRATION'] === 'true' ? describe : describe.skip;
 
 run('StorageService Integration Tests', () => {
   let storageService: StorageService;
 
   beforeAll(() => {
     const config = new Configuration({
-      basePath: 'http://localhost:5168',
+      basePath: API_BASE_URL,
       fetchApi: fetch,
     });
-    const filesApiService = new FilesApiService(config);
-    storageService = new StorageService(filesApiService);
+
+    const mockAlertService: Partial<IAlertService> = {
+      error: () => {
+        // No-op for integration tests
+      },
+      warning: () => {
+        // No-op for integration tests
+      },
+    };
+
+    const mockApiConfig: IApiConfig = {
+      basePath: API_BASE_URL,
+      signalRBasePath: API_BASE_URL,
+      getBaseUrl: () => API_BASE_URL,
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        StorageService,
+        { provide: FilesApiService, useValue: new FilesApiService(config) },
+        { provide: ALERT_SERVICE, useValue: mockAlertService },
+        { provide: API_CONFIG, useValue: mockApiConfig },
+      ],
+    });
+
+    storageService = TestBed.inject(StorageService);
   });
 
   it('should return 404 error when index is called with a bad device ID', async () => {
@@ -31,6 +65,6 @@ run('StorageService Integration Tests', () => {
     }
 
     expect(error).toBeDefined();
-    expect(error?.message).toContain('Response returned an error code');
+    expect(error?.message).toBe('Device not found.');
   });
 });

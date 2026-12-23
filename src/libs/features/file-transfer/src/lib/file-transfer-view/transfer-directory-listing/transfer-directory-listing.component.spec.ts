@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Component, input, signal } from '@angular/core';
+import { Component, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, StorageDirectoryState, SearchState } from '@teensyrom-nx/application';
@@ -13,6 +13,7 @@ import { TransferSearchToolbarComponent } from './transfer-search-toolbar/transf
 @Component({
   selector: 'lib-directory-trail-container',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '<div class="mock-directory-trail"></div>',
 })
 class MockDirectoryTrailContainerComponent {
@@ -22,6 +23,7 @@ class MockDirectoryTrailContainerComponent {
 @Component({
   selector: 'lib-transfer-search-toolbar',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '<div class="mock-search-toolbar"></div>',
 })
 class MockTransferSearchToolbarComponent {

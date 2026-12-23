@@ -22,7 +22,7 @@ export const FileItemType = {
     Song: 'Song',
     Game: 'Game',
     Image: 'Image',
-    Hex: 'Hex'
+    Hex: 'Hex',
 } as const;
 export type FileItemType = typeof FileItemType[keyof typeof FileItemType];
 

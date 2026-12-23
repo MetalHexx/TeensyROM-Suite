@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -57,6 +58,7 @@ let nextInstanceId = 0;
   selector: 'lib-inline-edit-title',
   imports: [MatIconModule],
   templateUrl: './inline-edit-title.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './inline-edit-title.component.scss',
 })
 export class InlineEditTitleComponent {

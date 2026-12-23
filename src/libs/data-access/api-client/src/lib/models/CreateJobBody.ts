@@ -22,28 +22,20 @@ export interface CreateJobBody {
     /**
      * The directory on device storage that received files will be written to. Must be a valid
      * Unix-style directory path.
-     * @type {string}
-     * @memberof CreateJobBody
      */
     destinationDirectory?: string;
     /**
      * How many of the files this job will receive are archives the server must expand. The browser
      * knows this from its own drop scan; the server cannot discover it, and without it cannot tell
      * "no archive has arrived yet" from "no archive is coming". Zero for an ordinary transfer.
-     * @type {number}
-     * @memberof CreateJobBody
      */
     expectedArchiveCount?: number;
     /**
      * Launch one file when this transfer completes even when the auto-launch setting is off.
-     * @type {boolean}
-     * @memberof CreateJobBody
      */
     launch?: boolean;
     /**
      * Send everything inside this job's archives, not only known types. When absent, the engine uses the Uploads switch.
-     * @type {boolean}
-     * @memberof CreateJobBody
      */
     allFileTypesInArchives?: boolean | null;
 }
@@ -68,7 +60,7 @@ export function CreateJobBodyFromJSONTyped(json: any, ignoreDiscriminator: boole
         'destinationDirectory': json['destinationDirectory'] == null ? undefined : json['destinationDirectory'],
         'expectedArchiveCount': json['expectedArchiveCount'] == null ? undefined : json['expectedArchiveCount'],
         'launch': json['launch'] == null ? undefined : json['launch'],
-        'allFileTypesInArchives': json['allFileTypesInArchives'] == null ? undefined : json['allFileTypesInArchives'],
+        'allFileTypesInArchives': json['allFileTypesInArchives'] === undefined ? undefined : json['allFileTypesInArchives'] === null ? null : json['allFileTypesInArchives'],
     };
 }
 

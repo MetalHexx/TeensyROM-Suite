@@ -2,16 +2,18 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import angular from '@analogjs/vite-plugin-angular';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
 export default defineConfig(() => ({
-  root: __dirname,
+  resolve: {
+    tsconfigPaths: true,
+  },
+  root: import.meta.dirname,
   cacheDir: '../../../../node_modules/.vite/libs/poc/dj-player',
   // Without an explicit tsconfig, the Angular plugin defaults to `./tsconfig.spec.json` resolved
   // against this config's root — a file that does not exist here, since the real one sits one level
   // up. Left unset, the plugin silently drops every file outside its (empty) program, and every spec
   // "passes" with zero collected tests rather than failing loudly.
-  plugins: [angular({ tsconfig: resolve(__dirname, '../tsconfig.validation.json') }), nxViteTsPaths()],
+  plugins: [angular({ tsconfig: resolve(import.meta.dirname, '../tsconfig.validation.json') })],
   test: {
     watch: false,
     globals: true,

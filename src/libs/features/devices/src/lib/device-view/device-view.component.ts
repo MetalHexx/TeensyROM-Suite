@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmationDialogComponent } from '@teensyrom-nx/ui/components';
 import { DeviceStore } from '@teensyrom-nx/application';
@@ -9,7 +9,7 @@ import { DeviceToolbarComponent } from './device-toolbar/device-toolbar.componen
 
 @Component({
   selector: 'lib-device-view',
-  imports: [CommonModule, DeviceItemComponent, DeviceLogsComponent, DeviceToolbarComponent],
+  imports: [DeviceItemComponent, DeviceLogsComponent, DeviceToolbarComponent],
   templateUrl: './device-view.component.html',
   styleUrl: './device-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

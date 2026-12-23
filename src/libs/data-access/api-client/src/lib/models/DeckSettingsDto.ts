@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface DeckSettingsDto {
     /**
      * The deck slot: "A" or "B". Each slot may appear once.
-     * @type {string}
-     * @memberof DeckSettingsDto
      */
     slot: string;
     /**
      * Whether slip is on for the deck.
-     * @type {boolean}
-     * @memberof DeckSettingsDto
      */
     slip: boolean;
     /**
      * The live loop size in beats: greater than 0 and at most 128.
-     * @type {number}
-     * @memberof DeckSettingsDto
      */
     liveLoopBeats: number;
 }

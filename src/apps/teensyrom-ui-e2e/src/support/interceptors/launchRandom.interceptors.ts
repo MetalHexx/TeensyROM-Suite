@@ -13,7 +13,7 @@ import { interceptError, type EndpointDefinition } from './primitives/intercepto
 
 export const LAUNCH_RANDOM_ENDPOINT: EndpointDefinition = {
   method: 'POST' as Method,
-  pattern: 'http://localhost:5168/devices/*/storage/*/random-launch*',
+  pattern: '/api/devices/*/storage/*/random-launch*',
   alias: 'launchRandom',
 } as const;
 
@@ -45,7 +45,7 @@ export interface InterceptLaunchRandomOptions {
 
 /**
  * Intercepts POST /devices/{deviceId}/storage/{storageType}/random-launch - Random file launch endpoint
- * Route matches any deviceId and storageType via wildcard: POST http://localhost:5168/devices/<wildcard>/storage/<wildcard>/random-launch
+ * Route matches any deviceId and storageType via wildcard: POST /api/devices/<wildcard>/storage/<wildcard>/random-launch
  * Supports filesystem random selection and deterministic testing scenarios
  * Uses primitive functions for simplified implementation and RFC 9110 compliance
  *

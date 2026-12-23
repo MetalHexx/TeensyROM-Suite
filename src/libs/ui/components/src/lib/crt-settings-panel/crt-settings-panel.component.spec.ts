@@ -1,3 +1,4 @@
+import { provideNgReflectAttributes } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { vi } from 'vitest';
@@ -83,12 +84,10 @@ describe('CrtSettingsPanelComponent', () => {
     // Reset mock between tests
     vi.clearAllMocks();
     mockCrtStorage.loadCustomPresets.mockReturnValue([]);
-    
+
     await TestBed.configureTestingModule({
       imports: [CrtSettingsPanelComponent, NoopAnimationsModule],
-      providers: [
-        { provide: CRT_STORAGE, useValue: mockCrtStorage },
-      ],
+      providers: [provideNgReflectAttributes(), { provide: CRT_STORAGE, useValue: mockCrtStorage }],
     }).compileComponents();
 
     fixture = createComponentFixture();
@@ -145,7 +144,9 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(2); // intensity, size
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Scanline Intensity');
       expect(labelTexts).toContain('Scanline Size');
@@ -167,7 +168,9 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(1);
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Vignette');
     });
@@ -188,7 +191,9 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(1);
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Screen Curvature');
     });
@@ -209,7 +214,9 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(1);
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Barrel Distortion');
     });
@@ -227,7 +234,9 @@ describe('CrtSettingsPanelComponent', () => {
       });
       fixture.detectChanges();
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).not.toContain('Barrel Distortion');
     });
@@ -248,7 +257,9 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(4); // contrast, brightness, saturation, hue
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Contrast');
       expect(labelTexts).toContain('Brightness');
@@ -275,14 +286,15 @@ describe('CrtSettingsPanelComponent', () => {
       const sliders = fixture.nativeElement.querySelectorAll('mat-slider');
       expect(sliders.length).toBe(11); // 2 scanline + 1 vignette + 4 color + 1 phosphor + 1 bloom + 1 distortion + 1 chromatic (no curvature)
 
-      const labels = fixture.nativeElement.querySelectorAll('.control-label') as NodeListOf<Element>;
+      const labels = fixture.nativeElement.querySelectorAll(
+        '.control-label'
+      ) as NodeListOf<Element>;
       const labelTexts = Array.from(labels).map((l) => l.textContent?.trim());
       expect(labelTexts).toContain('Scanline Intensity');
       expect(labelTexts).toContain('Vignette');
       expect(labelTexts).toContain('Brightness');
       expect(labelTexts).not.toContain('Screen Curvature');
     });
-
   });
 
   describe('Settings Change Emission', () => {
@@ -368,7 +380,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should render auto crop toggle in Scanlines & Screen panel', () => {
       fixture.detectChanges();
-      
+
       const toggle = fixture.nativeElement.querySelector('mat-slide-toggle');
       expect(toggle).toBeTruthy();
       expect(toggle.textContent?.trim()).toBe('Auto-Crop Border');
@@ -473,7 +485,6 @@ describe('CrtSettingsPanelComponent', () => {
     });
   });
 
-
   describe('Preset Selection', () => {
     /** Helper to call protected onPresetSelect method */
     function callOnPresetSelect(preset: CrtPresetName): void {
@@ -513,7 +524,9 @@ describe('CrtSettingsPanelComponent', () => {
     it('should display percentage values with % suffix', () => {
       fixture.detectChanges();
 
-      const controlValues = fixture.nativeElement.querySelectorAll('.control-value') as NodeListOf<Element>;
+      const controlValues = fixture.nativeElement.querySelectorAll(
+        '.control-value'
+      ) as NodeListOf<Element>;
       const intensityValue = Array.from(controlValues).find((el) =>
         el.textContent?.includes('50%')
       );
@@ -523,10 +536,10 @@ describe('CrtSettingsPanelComponent', () => {
     it('should display px values with px suffix', () => {
       fixture.detectChanges();
 
-      const controlValues = fixture.nativeElement.querySelectorAll('.control-value') as NodeListOf<Element>;
-      const sizeValue = Array.from(controlValues).find((el) =>
-        el.textContent?.includes('2px')
-      );
+      const controlValues = fixture.nativeElement.querySelectorAll(
+        '.control-value'
+      ) as NodeListOf<Element>;
+      const sizeValue = Array.from(controlValues).find((el) => el.textContent?.includes('2px'));
       expect(sizeValue).toBeTruthy();
     });
   });
@@ -543,7 +556,9 @@ describe('CrtSettingsPanelComponent', () => {
       });
       fixture.detectChanges();
 
-      const controlValues = fixture.nativeElement.querySelectorAll('.control-value') as NodeListOf<Element>;
+      const controlValues = fixture.nativeElement.querySelectorAll(
+        '.control-value'
+      ) as NodeListOf<Element>;
       const valueTexts = Array.from(controlValues).map((el) => el.textContent?.trim());
 
       expect(valueTexts).toContain('25%');
@@ -602,9 +617,7 @@ describe('CrtSettingsPanelComponent', () => {
 
       const overlay = document.querySelector('.cdk-overlay-container');
       const menuItems = overlay?.querySelectorAll('lib-dropdown-menu-item');
-      const itemTexts = Array.from(menuItems || []).map((item) =>
-        item.textContent?.trim()
-      );
+      const itemTexts = Array.from(menuItems || []).map((item) => item.textContent?.trim());
 
       expect(itemTexts).toContain('Small Video (WebGL)');
       expect(itemTexts).toContain('Large Video (WebGL)');
@@ -625,7 +638,9 @@ describe('CrtSettingsPanelComponent', () => {
 
       // Click the 'default-small-video-webgl' preset item via the button element
       const overlay = document.querySelector('.cdk-overlay-container');
-      const smallWebglButton = overlay?.querySelector('[data-testid="preset-default-small-video-webgl"]') as HTMLElement;
+      const smallWebglButton = overlay?.querySelector(
+        '[data-testid="preset-default-small-video-webgl"]'
+      ) as HTMLElement;
       smallWebglButton?.click();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -650,16 +665,20 @@ describe('CrtSettingsPanelComponent', () => {
 
       // Click a preset item - the DropdownMenuItemComponent has autoClose=true by default
       // which calls parentDropdown.close() after emitting itemClick
-      const largeWebglButton = overlay?.querySelector('[data-testid="preset-default-large-video-webgl"]') as HTMLElement;
+      const largeWebglButton = overlay?.querySelector(
+        '[data-testid="preset-default-large-video-webgl"]'
+      ) as HTMLElement;
       largeWebglButton?.click();
       fixture.detectChanges();
-      
-      // Give time for async close operation  
-      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Give time for async close operation
+      await new Promise((resolve) => setTimeout(resolve, 200));
       fixture.detectChanges();
 
       // The dropdown should be closed (no menu wrapper visible)
-      const menuWrapperAfter = document.querySelector('.cdk-overlay-container .dropdown-menu-wrapper');
+      const menuWrapperAfter = document.querySelector(
+        '.cdk-overlay-container .dropdown-menu-wrapper'
+      );
       expect(menuWrapperAfter).toBeFalsy();
     });
   });
@@ -703,7 +722,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should load custom presets on component initialization', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -726,7 +745,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should have dialog visibility signals default to false', () => {
       fixture.detectChanges();
-      
+
       expect(component['showNameDialog']()).toBe(false);
       expect(component['showConfirmDialog']()).toBe(false);
     });
@@ -745,44 +764,47 @@ describe('CrtSettingsPanelComponent', () => {
   describe('All Presets Computed', () => {
     it('should combine built-in and custom presets correctly', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
 
       const allPresets = component['allPresets']();
-      
+
       expect(allPresets.builtIn.length).toBe(3); // 3 built-in presets
     });
 
     it('should filter out excluded presets from allPresets', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       // Create new fixture with excludePresets input
       fixture = createComponentFixture();
       component = fixture.componentInstance;
-      fixture.componentRef.setInput('excludePresets', ['default-large-video-webgl' as CrtPresetName, 'default-small-image-webgl' as CrtPresetName]);
+      fixture.componentRef.setInput('excludePresets', [
+        'default-large-video-webgl' as CrtPresetName,
+        'default-small-image-webgl' as CrtPresetName,
+      ]);
       fixture.detectChanges();
 
       const allPresets = component['allPresets']();
       expect(allPresets.builtIn.length).toBe(1); // Only small-video preset remains
       expect(allPresets.builtIn[0]).toBe('default-small-video-webgl');
       expect(allPresets.custom.length).toBe(3);
-      expect(allPresets.custom).toEqual(mockCustomPresets.sort((a, b) => 
-        a.name.localeCompare(b.name)
-      ));
+      expect(allPresets.custom).toEqual(
+        mockCustomPresets.sort((a, b) => a.name.localeCompare(b.name))
+      );
     });
 
     it('should sort custom presets alphabetically', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
 
       const allPresets = component['allPresets']();
-      const customNames = allPresets.custom.map(p => p.name);
-      
+      const customNames = allPresets.custom.map((p) => p.name);
+
       // Should be sorted: arcade, my-preset, zebra
       expect(customNames[0]).toBe('custom-arcade-setup');
       expect(customNames[1]).toBe('custom-my-preset');
@@ -793,7 +815,7 @@ describe('CrtSettingsPanelComponent', () => {
       fixture.detectChanges();
 
       const allPresets = component['allPresets']();
-      
+
       expect(allPresets.builtIn.length).toBe(3);
       expect(allPresets.custom.length).toBe(0);
     });
@@ -812,7 +834,7 @@ describe('CrtSettingsPanelComponent', () => {
     it('should detect matching custom preset', () => {
       const customPreset = mockCustomPresets[0];
       mockCrtStorage.loadCustomPresets.mockReturnValue([customPreset]);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.componentRef.setInput('settings', customPreset.settings);
@@ -822,13 +844,13 @@ describe('CrtSettingsPanelComponent', () => {
       expect(currentName).toBe(customPreset.name);
     });
 
-    it('should return null if settings don\'t match any preset', () => {
+    it("should return null if settings don't match any preset", () => {
       const uniqueSettings: CrtSettings = {
         ...DEFAULT_CRT_SETTINGS,
         scanlineIntensity: 0.123, // Unlikely to match any preset
         brightness: 0.987,
       };
-      
+
       fixture.componentRef.setInput('settings', uniqueSettings);
       fixture.detectChanges();
 
@@ -867,7 +889,7 @@ describe('CrtSettingsPanelComponent', () => {
 
       const overlay = document.querySelector('.cdk-overlay-container');
       const menuItems = overlay?.querySelectorAll('lib-dropdown-menu-item');
-      
+
       // 2 built-in + 1 save action (no custom presets in this test)
       expect(menuItems?.length).toBeGreaterThanOrEqual(2);
     });
@@ -887,7 +909,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should render custom presets section label', async () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -899,14 +921,14 @@ describe('CrtSettingsPanelComponent', () => {
 
       const overlay = document.querySelector('.cdk-overlay-container');
       const labels = overlay?.querySelectorAll('.dropdown-section-label');
-      const labelTexts = Array.from(labels || []).map(l => l.textContent?.trim());
-      
+      const labelTexts = Array.from(labels || []).map((l) => l.textContent?.trim());
+
       expect(labelTexts).toContain('Custom Presets');
     });
 
     it('should display custom presets when they exist', async () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -919,14 +941,16 @@ describe('CrtSettingsPanelComponent', () => {
       fixture.detectChanges(); // Extra cycle for overlay rendering
 
       const overlay = document.querySelector('.cdk-overlay-container');
-      const customItems = overlay?.querySelectorAll('lib-dropdown-menu-item button[data-testid^="preset-custom-"]');
-      
+      const customItems = overlay?.querySelectorAll(
+        'lib-dropdown-menu-item button[data-testid^="preset-custom-"]'
+      );
+
       expect(customItems?.length).toBe(3);
     });
 
     it('should sort custom presets alphabetically in UI', async () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -939,13 +963,15 @@ describe('CrtSettingsPanelComponent', () => {
       fixture.detectChanges(); // Extra cycle for overlay rendering
 
       const overlay = document.querySelector('.cdk-overlay-container');
-      const customItems = overlay?.querySelectorAll('lib-dropdown-menu-item button[data-testid^="preset-custom-"]');
-      const customNames = Array.from(customItems || []).map(item => {
+      const customItems = overlay?.querySelectorAll(
+        'lib-dropdown-menu-item button[data-testid^="preset-custom-"]'
+      );
+      const customNames = Array.from(customItems || []).map((item) => {
         // Extract text from the .item-label span only (excludes action buttons)
         const labelSpan = item.querySelector('.item-label');
         return labelSpan?.textContent?.trim() || '';
       });
-      
+
       // Should be alphabetically sorted (without 'custom-' prefix)
       expect(customNames[0]).toBe('arcade-setup');
       expect(customNames[1]).toBe('my-preset');
@@ -962,13 +988,13 @@ describe('CrtSettingsPanelComponent', () => {
 
       const overlay = document.querySelector('.cdk-overlay-container');
       const emptyState = overlay?.querySelector('.dropdown-empty-state');
-      
+
       expect(emptyState?.textContent?.trim()).toBe('No custom presets');
     });
 
     it('should display rename and delete buttons for each custom preset', async () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -981,12 +1007,16 @@ describe('CrtSettingsPanelComponent', () => {
       fixture.detectChanges(); // Extra cycle for overlay rendering
 
       const overlay = document.querySelector('.cdk-overlay-container');
-      const customItems = overlay?.querySelectorAll('lib-dropdown-menu-item button[data-testid^="preset-custom-"]');
+      const customItems = overlay?.querySelectorAll(
+        'lib-dropdown-menu-item button[data-testid^="preset-custom-"]'
+      );
       expect(customItems?.length).toBe(3);
-      
+
       // Each action container should have 3 buttons (save, rename, delete)
-      const presetActions = overlay?.querySelectorAll('lib-dropdown-menu-item button[data-testid^="preset-custom-"] .item-actions');
-      presetActions?.forEach(actions => {
+      const presetActions = overlay?.querySelectorAll(
+        'lib-dropdown-menu-item button[data-testid^="preset-custom-"] .item-actions'
+      );
+      presetActions?.forEach((actions) => {
         const buttons = actions.querySelectorAll('lib-icon-button');
         expect(buttons.length).toBe(3);
       });
@@ -1003,7 +1033,7 @@ describe('CrtSettingsPanelComponent', () => {
       const overlay = document.querySelector('.cdk-overlay-container');
       const menuItems = overlay?.querySelectorAll('lib-dropdown-menu-item');
       const lastItem = menuItems?.[menuItems.length - 1];
-      
+
       expect(lastItem?.textContent).toContain('Save Current as Preset');
     });
   });
@@ -1016,7 +1046,7 @@ describe('CrtSettingsPanelComponent', () => {
     it('should call onPresetSelect with custom preset name when custom preset clicked', async () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
       const presetSpy = vi.fn();
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       component.presetSelected.subscribe(presetSpy);
@@ -1031,7 +1061,9 @@ describe('CrtSettingsPanelComponent', () => {
 
       // Find and click custom preset
       const overlay = document.querySelector('.cdk-overlay-container');
-      const customPresetButton = overlay?.querySelector('lib-dropdown-menu-item button[data-testid="preset-custom-arcade-setup"]') as HTMLElement;
+      const customPresetButton = overlay?.querySelector(
+        'lib-dropdown-menu-item button[data-testid="preset-custom-arcade-setup"]'
+      ) as HTMLElement;
       customPresetButton?.click();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -1041,7 +1073,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should open name dialog when rename button clicked', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue([mockCustomPresets[0]]);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -1059,7 +1091,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should open confirmation dialog when delete button clicked', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue([mockCustomPresets[0]]);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
@@ -1095,7 +1127,7 @@ describe('CrtSettingsPanelComponent', () => {
   describe('Helper Methods', () => {
     it('should strip custom- prefix from custom preset name', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = (component as any).stripCustomPrefix('custom-my-preset' as CustomPresetName);
       expect(result).toBe('my-preset');
@@ -1103,54 +1135,54 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should return built-in names without default- prefix in reserved names', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const reserved = (component as any).getReservedNames();
-      
+
       // Should contain built-in names without 'default-' prefix
       expect(reserved).toContain('small-video-webgl');
       expect(reserved).toContain('large-video-webgl');
       expect(reserved).toContain('small-image-webgl');
-      
+
       // Should NOT contain names with prefix
       expect(reserved).not.toContain('default-small-webgl');
     });
 
     it('should return custom names without custom- prefix in reserved names', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const reserved = (component as any).getReservedNames();
-      
+
       // Should contain custom names without 'custom-' prefix
       expect(reserved).toContain('arcade-setup');
       expect(reserved).toContain('my-preset');
-      
+
       // Should NOT contain names with prefix
       expect(reserved).not.toContain('custom-arcade-setup');
     });
 
     it('should combine built-in and custom names in reserved names', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValue(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const reserved = (component as any).getReservedNames();
-      
+
       // Should have 3 built-in + 3 custom = 6 total
       expect(reserved.length).toBe(6);
     });
 
     it('should return custom preset label from getPresetLabel for custom presets', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const label = (component as any).getPresetLabel('custom-my-preset' as CustomPresetName);
       expect(label).toBe('my-preset');
@@ -1158,7 +1190,7 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should return built-in preset label from CRT_PRESET_LABELS for built-in presets', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const label = (component as any).getPresetLabel('default-large-video-webgl' as CrtPresetName);
       expect(label).toBe('Large Video (WebGL)');
@@ -1167,7 +1199,7 @@ describe('CrtSettingsPanelComponent', () => {
     it('should use currentPresetLabel input when provided for built-in presets', () => {
       fixture.componentRef.setInput('currentPresetLabel', 'Default');
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const label = (component as any).getPresetLabel('default-small-webgl' as CrtPresetName);
       expect(label).toBe('Default');
@@ -1176,7 +1208,7 @@ describe('CrtSettingsPanelComponent', () => {
     it('should still strip custom- prefix for custom presets regardless of currentPresetLabel', () => {
       fixture.componentRef.setInput('currentPresetLabel', 'Default');
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const label = (component as any).getPresetLabel('custom-test' as CustomPresetName);
       expect(label).toBe('test');
@@ -1186,10 +1218,10 @@ describe('CrtSettingsPanelComponent', () => {
   describe('Save Preset Workflow', () => {
     it('should open name dialog when onSaveAsPreset is called', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
-      
+
       // Dialog should be visible
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(true);
@@ -1201,14 +1233,17 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should save preset with valid name', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onNameDialogConfirmed('Test Preset');
-      
+
       // Should call storage service with correct params
-      expect(mockCrtStorage.saveCustomPreset).toHaveBeenCalledWith('Test Preset', DEFAULT_CRT_SETTINGS);
+      expect(mockCrtStorage.saveCustomPreset).toHaveBeenCalledWith(
+        'Test Preset',
+        DEFAULT_CRT_SETTINGS
+      );
       // Should refresh custom presets
       expect(mockCrtStorage.loadCustomPresets).toHaveBeenCalled();
       // Should close dialog
@@ -1248,18 +1283,18 @@ describe('CrtSettingsPanelComponent', () => {
       mockCrtStorage.saveCustomPreset.mockImplementation(() => {
         throw new Error('Storage error');
       });
-      
+
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
-      
+
       // Should not throw
       expect(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (component as any).onNameDialogConfirmed('Test Preset');
       }).not.toThrow();
-      
+
       // Dialog should still close
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(false);
@@ -1267,15 +1302,15 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should close dialog when cancelled', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(true);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onNameDialogCancelled();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(false);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1285,37 +1320,40 @@ describe('CrtSettingsPanelComponent', () => {
     });
 
     it('should refresh custom presets after save', () => {
-      const updatedPresets = [...mockCustomPresets, {
-        name: 'custom-new-preset' as CustomPresetName,
-        settings: DEFAULT_CRT_SETTINGS,
-        createdAt: new Date().toISOString(),
-      }];
-      
+      const updatedPresets = [
+        ...mockCustomPresets,
+        {
+          name: 'custom-new-preset' as CustomPresetName,
+          settings: DEFAULT_CRT_SETTINGS,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
       // Reset all mocks first
       vi.clearAllMocks();
-      
+
       // Setup mock to return empty first (constructor), then updated list (after save)
       let callCount = 0;
       mockCrtStorage.loadCustomPresets.mockImplementation(() => {
         callCount++;
         return callCount === 1 ? [] : updatedPresets;
       });
-      
+
       // Also need to reset saveCustomPreset to not throw error (vi.fn() returns undefined by default)
       mockCrtStorage.saveCustomPreset.mockImplementation(() => undefined);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).customPresets().length).toBe(0);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onNameDialogConfirmed('New Preset');
-      
+
       // Custom presets should be updated
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).customPresets().length).toBe(4);
@@ -1336,10 +1374,10 @@ describe('CrtSettingsPanelComponent', () => {
       const newSettings = { ...DEFAULT_CRT_SETTINGS, brightness: 1.5 };
       fixture.componentRef.setInput('settings', newSettings);
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onUpdatePreset(presetName);
-      
+
       // Should call storage service with preset name and current settings
       expect(mockCrtStorage.updateCustomPreset).toHaveBeenCalledWith(presetName, newSettings);
       // Should refresh custom presets
@@ -1348,10 +1386,10 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should handle updating preset without changing dropdown state', () => {
       const presetName = 'custom-arcade-setup' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onUpdatePreset(presetName);
-      
+
       // Dialog states should remain unchanged
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(false);
@@ -1370,10 +1408,10 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should open name dialog with preset name when onRenamePreset is called', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset(presetName);
-      
+
       // Dialog should be visible in rename mode
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(true);
@@ -1385,12 +1423,12 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should rename preset with valid new name', () => {
       const oldName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset(oldName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onNameDialogConfirmed('Renamed Preset');
-      
+
       // Should call storage service with old and new names
       expect(mockCrtStorage.renameCustomPreset).toHaveBeenCalledWith(oldName, 'Renamed Preset');
       // Should refresh custom presets
@@ -1406,14 +1444,14 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should allow renaming to same name', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset(presetName);
-      
+
       // Get reserved names while renaming
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const reserved = (component as any).getReservedNames();
-      
+
       // Should NOT include current preset name
       expect(reserved).not.toContain('my-preset');
       // Should include other custom presets
@@ -1424,18 +1462,18 @@ describe('CrtSettingsPanelComponent', () => {
       mockCrtStorage.renameCustomPreset.mockImplementation(() => {
         throw new Error('Storage error');
       });
-      
+
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset(presetName);
-      
+
       // Should not throw
       expect(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (component as any).onNameDialogConfirmed('New Name');
       }).not.toThrow();
-      
+
       // Dialog should still close and reset
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showNameDialog()).toBe(false);
@@ -1454,10 +1492,10 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should open confirmation dialog when onDeletePreset is called', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
-      
+
       // Confirmation dialog should be visible
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showConfirmDialog()).toBe(true);
@@ -1467,12 +1505,12 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should delete preset when confirmed', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeleteConfirmed();
-      
+
       // Should call storage service
       expect(mockCrtStorage.deleteCustomPreset).toHaveBeenCalledWith(presetName);
       // Should refresh custom presets
@@ -1486,52 +1524,52 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should emit presetSelected with default when active preset is deleted', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // Set component settings to match the preset we're about to delete
       fixture.componentRef.setInput('settings', mockCustomPresets[1].settings);
       fixture.detectChanges();
-      
+
       const presetSelectedSpy = vi.fn();
       component.presetSelected.subscribe(presetSelectedSpy);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeleteConfirmed();
-      
+
       // Should emit presetSelected with default preset
       expect(presetSelectedSpy).toHaveBeenCalledWith(CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL);
     });
 
     it('should not emit presetSelected when non-active preset is deleted', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // Keep default settings (doesn't match any custom preset)
       fixture.detectChanges();
-      
+
       const presetSelectedSpy = vi.fn();
       component.presetSelected.subscribe(presetSelectedSpy);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeleteConfirmed();
-      
+
       // Should NOT emit presetSelected
       expect(presetSelectedSpy).not.toHaveBeenCalled();
     });
 
     it('should close dialog when cancelled', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showConfirmDialog()).toBe(true);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeleteCancelled();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showConfirmDialog()).toBe(false);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1542,10 +1580,10 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should generate correct confirmation message', () => {
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const message = (component as any).getConfirmationMessage();
       expect(message).toBe("Delete preset 'my-preset'? This action cannot be undone.");
@@ -1555,18 +1593,18 @@ describe('CrtSettingsPanelComponent', () => {
       mockCrtStorage.deleteCustomPreset.mockImplementation(() => {
         throw new Error('Storage error');
       });
-      
+
       const presetName = 'custom-my-preset' as CustomPresetName;
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset(presetName);
-      
+
       // Should not throw
       expect(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (component as any).onDeleteConfirmed();
       }).not.toThrow();
-      
+
       // Dialog should still close
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).showConfirmDialog()).toBe(false);
@@ -1577,23 +1615,23 @@ describe('CrtSettingsPanelComponent', () => {
     it('should render name dialog when showNameDialog is true', async () => {
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Initially no dialog
       let dialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       expect(dialog).toBeNull();
-      
+
       // Open dropdown first, then call save
       const bookmarkButton = findIconButton(fixture.nativeElement, 'bookmark');
       bookmarkButton?.querySelector('button')?.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open dialog
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Dialog should be rendered in CDK overlay container
       dialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       expect(dialog).toBeTruthy();
@@ -1605,23 +1643,23 @@ describe('CrtSettingsPanelComponent', () => {
       component = fixture.componentInstance;
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open dropdown first
       const bookmarkButton = findIconButton(fixture.nativeElement, 'bookmark');
       bookmarkButton?.querySelector('button')?.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Initially no dialog
       let dialog = document.querySelector('.cdk-overlay-container lib-confirmation-dialog');
       expect(dialog).toBeNull();
-      
+
       // Open dialog
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onDeletePreset('custom-my-preset' as CustomPresetName);
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Dialog should be rendered in CDK overlay container
       dialog = document.querySelector('.cdk-overlay-container lib-confirmation-dialog');
       expect(dialog).toBeTruthy();
@@ -1630,18 +1668,18 @@ describe('CrtSettingsPanelComponent', () => {
     it('should pass correct title to name dialog for save', async () => {
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open dropdown first
       const bookmarkButton = findIconButton(fixture.nativeElement, 'bookmark');
       bookmarkButton?.querySelector('button')?.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       const dialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       expect(dialog?.getAttribute('ng-reflect-title')).toBe('Save Preset');
     });
@@ -1652,28 +1690,28 @@ describe('CrtSettingsPanelComponent', () => {
       component = fixture.componentInstance;
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open dropdown first
       const bookmarkButton = findIconButton(fixture.nativeElement, 'bookmark');
       bookmarkButton?.querySelector('button')?.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset('custom-my-preset' as CustomPresetName);
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       const dialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       expect(dialog?.getAttribute('ng-reflect-title')).toBe('Rename Preset');
     });
 
     it('should pass empty initial value for save', () => {
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const initialValue = (component as any).getDialogInitialValue();
       expect(initialValue).toBe('');
@@ -1684,10 +1722,10 @@ describe('CrtSettingsPanelComponent', () => {
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onRenamePreset('custom-my-preset' as CustomPresetName);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const initialValue = (component as any).getDialogInitialValue();
       expect(initialValue).toBe('my-preset');
@@ -1699,25 +1737,25 @@ describe('CrtSettingsPanelComponent', () => {
       component = fixture.componentInstance;
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open dropdown first
       const bookmarkButton = findIconButton(fixture.nativeElement, 'bookmark');
       bookmarkButton?.querySelector('button')?.click();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       // Open name dialog
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onSaveAsPreset();
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       let nameDialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       let confirmDialog = document.querySelector('.cdk-overlay-container lib-confirmation-dialog');
-      
+
       expect(nameDialog).toBeTruthy();
       expect(confirmDialog).toBeNull();
-      
+
       // Close name dialog and open confirmation dialog
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).onNameDialogCancelled();
@@ -1725,10 +1763,10 @@ describe('CrtSettingsPanelComponent', () => {
       (component as any).onDeletePreset('custom-my-preset' as CustomPresetName);
       fixture.detectChanges();
       await fixture.whenStable();
-      
+
       nameDialog = document.querySelector('.cdk-overlay-container lib-preset-name-dialog');
       confirmDialog = document.querySelector('.cdk-overlay-container lib-confirmation-dialog');
-      
+
       expect(nameDialog).toBeNull();
       expect(confirmDialog).toBeTruthy();
     });
@@ -1737,13 +1775,13 @@ describe('CrtSettingsPanelComponent', () => {
   describe('Edge Cases', () => {
     it('should handle empty dialogPresetName when getting initial value', () => {
       fixture.detectChanges();
-      
+
       // Manually set dialogPresetName to empty
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).dialogPresetName.set('');
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).isRenaming.set(true);
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const initialValue = (component as any).getDialogInitialValue();
       expect(initialValue).toBe('');
@@ -1753,13 +1791,13 @@ describe('CrtSettingsPanelComponent', () => {
       mockCrtStorage.loadCustomPresets.mockImplementation(() => {
         throw new Error('Load error');
       });
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
-      
+
       // Should not throw during construction
       expect(() => fixture.detectChanges()).not.toThrow();
-      
+
       // Custom presets should be empty array
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).customPresets()).toEqual([]);
@@ -1767,28 +1805,27 @@ describe('CrtSettingsPanelComponent', () => {
 
     it('should keep existing preset list when refresh fails', () => {
       mockCrtStorage.loadCustomPresets.mockReturnValueOnce(mockCustomPresets);
-      
+
       fixture = createComponentFixture();
       component = fixture.componentInstance;
       fixture.detectChanges();
-      
+
       // Should have loaded presets
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).customPresets().length).toBe(3);
-      
+
       // Make next load fail
       mockCrtStorage.loadCustomPresets.mockImplementation(() => {
         throw new Error('Load error');
       });
-      
+
       // Try to refresh
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (component as any).refreshCustomPresets();
-      
+
       // Should keep existing list
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((component as any).customPresets().length).toBe(3);
     });
   });
 });
-

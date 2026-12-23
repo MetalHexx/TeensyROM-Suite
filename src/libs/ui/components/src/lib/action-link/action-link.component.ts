@@ -1,5 +1,5 @@
 import { Component, computed, input, ChangeDetectionStrategy, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { LinkComponent } from '../link/link.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
 
@@ -22,7 +22,7 @@ import { StyledIconColor } from '../styled-icon/styled-icon.component';
 @Component({
   selector: 'lib-action-link',
   standalone: true,
-  imports: [CommonModule, LinkComponent],
+  imports: [LinkComponent],
   templateUrl: './action-link.component.html',
   styleUrl: './action-link.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

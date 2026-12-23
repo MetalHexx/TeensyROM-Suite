@@ -115,6 +115,7 @@ function generateOpenApiClient(specPath, outputDir, generator, additionalPropsSt
     -g ${generator} \
     -o ${outputDir} \
     --skip-validate-spec \
+    --global-property apiDocs=false,modelDocs=false \
     --additional-properties=${additionalPropsStr}`;
   execSync(command, { stdio: 'inherit' });
 }

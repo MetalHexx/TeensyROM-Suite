@@ -19,7 +19,7 @@
  */
 export const BanKind = {
     File: 'File',
-    Folder: 'Folder'
+    Folder: 'Folder',
 } as const;
 export type BanKind = typeof BanKind[keyof typeof BanKind];
 

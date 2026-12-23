@@ -22,7 +22,7 @@ export const TeensyFilterType = {
     Games: 'Games',
     Music: 'Music',
     Hex: 'Hex',
-    Images: 'Images'
+    Images: 'Images',
 } as const;
 export type TeensyFilterType = typeof TeensyFilterType[keyof typeof TeensyFilterType];
 

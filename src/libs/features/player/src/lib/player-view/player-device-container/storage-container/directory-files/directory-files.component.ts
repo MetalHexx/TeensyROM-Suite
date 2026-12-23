@@ -9,7 +9,7 @@ import {
   viewChild,
   DestroyRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import {
   DirectoryItemComponent,
@@ -60,7 +60,6 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
 @Component({
   selector: 'lib-directory-files',
   imports: [
-    CommonModule,
     ScalingCardComponent,
     DirectoryItemComponent,
     FileItemComponent,
@@ -237,7 +236,6 @@ export class DirectoryFilesComponent {
 
           // Single smooth scroll directly to centered position
           viewport.scrollToOffset(targetOffset, 'smooth');
-
         }, 150);
       }
     });
@@ -255,8 +253,7 @@ export class DirectoryFilesComponent {
    * Track storage devices by storage type for Angular change detection.
    * Used in device-level view with virtual scrolling.
    */
-  trackByStorageType = (_index: number, item: StorageDeviceItem): StorageType =>
-    item.storageType;
+  trackByStorageType = (_index: number, item: StorageDeviceItem): StorageType => item.storageType;
 
   isSelected(item: DirectoryItem | FileItem): boolean {
     const selected = this.selectedItem();

@@ -19,7 +19,7 @@
  */
 export const TeensyStorageType = {
     Sd: 'SD',
-    Usb: 'USB'
+    Usb: 'USB',
 } as const;
 export type TeensyStorageType = typeof TeensyStorageType[keyof typeof TeensyStorageType];
 

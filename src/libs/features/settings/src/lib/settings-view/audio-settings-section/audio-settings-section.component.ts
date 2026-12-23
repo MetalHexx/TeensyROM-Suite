@@ -1,5 +1,14 @@
-import { Component, input, effect, inject, signal, computed, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  input,
+  effect,
+  inject,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+  DestroyRef,
+} from '@angular/core';
+
 import { MatSliderModule } from '@angular/material/slider';
 import { AbstractControl, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,7 +41,6 @@ import { SettingsFormService } from '../settings-form.service';
   selector: 'lib-audio-settings-section',
   standalone: true,
   imports: [
-    CommonModule,
     MatSliderModule,
     ReactiveFormsModule,
     FormsModule,
@@ -136,19 +144,17 @@ export class AudioSettingsSectionComponent {
       const ctrl = fg.get('enableAudioStream');
       if (ctrl) {
         this.isAudioStreamEnabled.set(ctrl.value === true);
-        ctrl.valueChanges
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe((value: boolean) => {
-            this.isAudioStreamEnabled.set(value);
-            this.enqueueAudioChange(async () => {
-              await this.saveSettingsNow();
-              if (value) {
-                await this.startAudioStreaming();
-              } else {
-                await this.stopAudioStreaming();
-              }
-            });
+        ctrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: boolean) => {
+          this.isAudioStreamEnabled.set(value);
+          this.enqueueAudioChange(async () => {
+            await this.saveSettingsNow();
+            if (value) {
+              await this.startAudioStreaming();
+            } else {
+              await this.stopAudioStreaming();
+            }
           });
+        });
       }
     });
 
@@ -190,8 +196,8 @@ export class AudioSettingsSectionComponent {
 
       // Watch for subsequent toggle changes to keep service in sync and prevent
       // codec mismatch (Opus bytes interpreted as raw PCM = squealing noise)
-      fg.get('useOpusEncoding')?.valueChanges
-        .pipe(takeUntilDestroyed(this.destroyRef))
+      fg.get('useOpusEncoding')
+        ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((value: boolean) => {
           this.useOpusEncoding.set(value);
           this.enqueueAudioChange(async () => {

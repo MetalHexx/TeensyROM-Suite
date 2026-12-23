@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface SetWatchFolderEnabledBody {
     /**
      * True to watch the folder, false to turn it off.
-     * @type {boolean}
-     * @memberof SetWatchFolderEnabledBody
      */
     enabled?: boolean;
 }

@@ -1,3 +1,5 @@
 # Shell and Python scripts run under bash and python on Linux, macOS, WSL and Git Bash, which reject CRLF.
 *.sh text eol=lf
 *.py text eol=lf
+# Nx reads the pnpm 12 lockfile's boot document by matching '---\n', which fails on CRLF checkouts.
+src/pnpm-lock.yaml text eol=lf

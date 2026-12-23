@@ -10,7 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { InputFieldComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
 import { StorageStore } from '@teensyrom-nx/application';
 
@@ -24,7 +24,7 @@ const SEARCH_DEBOUNCE_MS = 1000;
  */
 @Component({
   selector: 'lib-transfer-search-toolbar',
-  imports: [CommonModule, InputFieldComponent],
+  imports: [InputFieldComponent],
   templateUrl: './transfer-search-toolbar.component.html',
   styleUrl: './transfer-search-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -29,38 +29,26 @@ import {
 export interface WatchFolderDestinationDto {
     /**
      * The destination's id.
-     * @type {string}
-     * @memberof WatchFolderDestinationDto
      */
     id: string;
     /**
      * The chip id of the receiving device.
-     * @type {string}
-     * @memberof WatchFolderDestinationDto
      */
     deviceId: string;
     /**
      * The device's name, or null when the engine does not know the device.
-     * @type {string}
-     * @memberof WatchFolderDestinationDto
      */
     deviceName?: string | null;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof WatchFolderDestinationDto
      */
     storageType: TeensyStorageType;
     /**
      * The directory on the device storage that receives the files.
-     * @type {string}
-     * @memberof WatchFolderDestinationDto
      */
     path: string;
     /**
      * Whether a file is launched after each completed transfer.
-     * @type {boolean}
-     * @memberof WatchFolderDestinationDto
      */
     launch: boolean;
 }
@@ -91,7 +79,7 @@ export function WatchFolderDestinationDtoFromJSONTyped(json: any, ignoreDiscrimi
         
         'id': json['id'],
         'deviceId': json['deviceId'],
-        'deviceName': json['deviceName'] == null ? undefined : json['deviceName'],
+        'deviceName': json['deviceName'] === undefined ? undefined : json['deviceName'] === null ? null : json['deviceName'],
         'storageType': TeensyStorageTypeFromJSON(json['storageType']),
         'path': json['path'],
         'launch': json['launch'],

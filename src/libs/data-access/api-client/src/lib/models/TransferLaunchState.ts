@@ -23,7 +23,7 @@ export const TransferLaunchState = {
     Pending: 'Pending',
     Launched: 'Launched',
     Incompatible: 'Incompatible',
-    Failed: 'Failed'
+    Failed: 'Failed',
 } as const;
 export type TransferLaunchState = typeof TransferLaunchState[keyof typeof TransferLaunchState];
 

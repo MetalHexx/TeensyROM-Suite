@@ -29,50 +29,34 @@ import {
 export interface DjLoopMarkerDto {
     /**
      * The marker id, 1-64 letters, digits, hyphens or underscores, unique within the subtune.
-     * @type {string}
-     * @memberof DjLoopMarkerDto
      */
     id: string;
     /**
      * Display name, 1-48 characters after trimming with no control characters. Null when unnamed.
-     * @type {string}
-     * @memberof DjLoopMarkerDto
      */
     name?: string | null;
     /**
      * 
-     * @type {DjLoopBoundaryDto}
-     * @memberof DjLoopMarkerDto
      */
     start: DjLoopBoundaryDto;
     /**
      * 
-     * @type {DjLoopBoundaryDto}
-     * @memberof DjLoopMarkerDto
      */
     end?: DjLoopBoundaryDto | null;
     /**
      * The voices the marker applies to: 1-3 distinct values in 0-2.
-     * @type {Array<number>}
-     * @memberof DjLoopMarkerDto
      */
     voices: Array<number>;
     /**
      * 
-     * @type {any}
-     * @memberof DjLoopMarkerDto
      */
     settings?: any | null;
     /**
      * Whether the marker uses its own settings instead of the subtune's. Null when not set.
-     * @type {boolean}
-     * @memberof DjLoopMarkerDto
      */
     usesOwnSettings?: boolean | null;
     /**
      * Whether backing a scrubbed record past the loop's start wraps it to the loop's end instead of stopping it there. Null when not set.
-     * @type {boolean}
-     * @memberof DjLoopMarkerDto
      */
     wraps?: boolean | null;
 }
@@ -98,13 +82,13 @@ export function DjLoopMarkerDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
     return {
         
         'id': json['id'],
-        'name': json['name'] == null ? undefined : json['name'],
+        'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
         'start': DjLoopBoundaryDtoFromJSON(json['start']),
-        'end': json['end'] == null ? undefined : DjLoopBoundaryDtoFromJSON(json['end']),
+        'end': json['end'] === undefined ? undefined : json['end'] === null ? null : DjLoopBoundaryDtoFromJSON(json['end']),
         'voices': json['voices'],
-        'settings': json['settings'] == null ? undefined : json['settings'],
-        'usesOwnSettings': json['usesOwnSettings'] == null ? undefined : json['usesOwnSettings'],
-        'wraps': json['wraps'] == null ? undefined : json['wraps'],
+        'settings': json['settings'] === undefined ? undefined : json['settings'] === null ? null : json['settings'],
+        'usesOwnSettings': json['usesOwnSettings'] === undefined ? undefined : json['usesOwnSettings'] === null ? null : json['usesOwnSettings'],
+        'wraps': json['wraps'] === undefined ? undefined : json['wraps'] === null ? null : json['wraps'],
     };
 }
 

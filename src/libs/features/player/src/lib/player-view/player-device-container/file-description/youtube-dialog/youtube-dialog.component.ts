@@ -1,5 +1,5 @@
 import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ScalingCardComponent, IconButtonComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
@@ -12,7 +12,7 @@ export interface YouTubeDialogData {
 @Component({
   selector: 'lib-youtube-dialog',
   standalone: true,
-  imports: [CommonModule, ScalingCardComponent, IconButtonComponent],
+  imports: [ScalingCardComponent, IconButtonComponent],
   templateUrl: './youtube-dialog.component.html',
   styleUrl: './youtube-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

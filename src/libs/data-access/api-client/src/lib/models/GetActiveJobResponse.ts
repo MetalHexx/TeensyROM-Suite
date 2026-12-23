@@ -29,8 +29,6 @@ import {
 export interface GetActiveJobResponse {
     /**
      * 
-     * @type {TransferJobDto}
-     * @memberof GetActiveJobResponse
      */
     job?: TransferJobDto | null;
 }
@@ -52,7 +50,7 @@ export function GetActiveJobResponseFromJSONTyped(json: any, ignoreDiscriminator
     }
     return {
         
-        'job': json['job'] == null ? undefined : TransferJobDtoFromJSON(json['job']),
+        'job': json['job'] === undefined ? undefined : json['job'] === null ? null : TransferJobDtoFromJSON(json['job']),
     };
 }
 

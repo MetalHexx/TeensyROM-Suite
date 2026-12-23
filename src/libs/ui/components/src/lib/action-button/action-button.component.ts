@@ -1,5 +1,5 @@
-import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButtonModule } from '@angular/material/button';
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { TooltipDirective, TooltipConfig } from '../tooltip/tooltip.directive';
@@ -37,9 +37,10 @@ export type ActionButtonColor = 'primary' | 'success' | 'error' | 'highlight' | 
  */
 @Component({
   selector: 'lib-action-button',
-  imports: [CommonModule, MatButtonModule, TooltipDirective, IconLabelComponent],
+  imports: [MatButtonModule, TooltipDirective, IconLabelComponent],
   templateUrl: './action-button.component.html',
   styleUrl: './action-button.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.fit-content]': '!fullWidth()',
   },

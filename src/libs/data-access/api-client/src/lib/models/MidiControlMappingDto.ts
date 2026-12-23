@@ -36,32 +36,22 @@ import {
 export interface MidiControlMappingDto {
     /**
      * Unique identifier for the mapping. 1-64 letters, digits, hyphens or underscores.
-     * @type {string}
-     * @memberof MidiControlMappingDto
      */
     id: string;
     /**
      * 
-     * @type {MidiSourceDto}
-     * @memberof MidiControlMappingDto
      */
     source: MidiSourceDto;
     /**
      * Who owns the control: "A" or "B" for a deck, or "set" for the set. "mixer" is accepted as an owner but owns no controls today.
-     * @type {string}
-     * @memberof MidiControlMappingDto
      */
     owner: string;
     /**
      * The control to drive: one of the deck control names in the app's deck control list, for owner "A" or "B"; one of the set control names (set-select, set-load-a, set-load-b), for owner "set".
-     * @type {string}
-     * @memberof MidiControlMappingDto
      */
     control: string;
     /**
      * 
-     * @type {MidiMappingStyleDto}
-     * @memberof MidiControlMappingDto
      */
     style: MidiMappingStyleDto;
 }

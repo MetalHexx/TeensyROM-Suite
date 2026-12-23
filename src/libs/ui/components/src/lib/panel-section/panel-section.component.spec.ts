@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect } from 'vitest';
 import { PanelSectionComponent } from './panel-section.component';
 
 @Component({
   imports: [PanelSectionComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<lib-panel-section title="Filter"><p class="inner">content</p></lib-panel-section>`,
 })
 class HostComponent {}

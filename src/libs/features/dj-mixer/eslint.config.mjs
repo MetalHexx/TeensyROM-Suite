@@ -8,6 +8,10 @@ export default [
   {
     files: ['**/*.ts'],
     rules: {
+      // the upgrade keeps constructor injection; converting to inject() is a separate change
+      '@angular-eslint/prefer-inject': 'off',
+      // Angular 22 makes OnPush the default and the migration marked the rest Eager; converting to OnPush is a separate change
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
       '@angular-eslint/directive-selector': [
         'error',
         {

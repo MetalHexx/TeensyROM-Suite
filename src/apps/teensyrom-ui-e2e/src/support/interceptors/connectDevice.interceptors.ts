@@ -45,7 +45,7 @@ export interface InterceptConnectDeviceOptions {
 
 /**
  * Intercepts POST /devices/{deviceId}/connect - Device connection endpoint
- * Route matches any deviceId via wildcard: POST http://localhost:5168/devices/<wildcard>/connect
+ * Route matches any deviceId via wildcard: POST /api/devices/<wildcard>/connect
  */
 export function interceptConnectDevice(options: InterceptConnectDeviceOptions = {}): void {
   const device = options.device ?? singleDevice.devices[0];

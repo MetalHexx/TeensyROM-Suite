@@ -12,75 +12,127 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  AddWatchFolderBody,
-  AddWatchFolderResponse,
-  GetWatchFoldersResponse,
-  ProblemDetails,
-  RemoveWatchFolderDeviceResponse,
-  RemoveWatchFolderResponse,
-  SetWatchFolderDeviceBody,
-  SetWatchFolderDeviceResponse,
-  SetWatchFolderEnabledBody,
-  SetWatchFolderEnabledResponse,
-  SetWatchFolderFileTypesBody,
-  SetWatchFolderFileTypesResponse,
-} from '../models/index';
 import {
+    type AddWatchFolderBody,
     AddWatchFolderBodyFromJSON,
     AddWatchFolderBodyToJSON,
+} from '../models/AddWatchFolderBody';
+import {
+    type AddWatchFolderResponse,
     AddWatchFolderResponseFromJSON,
     AddWatchFolderResponseToJSON,
+} from '../models/AddWatchFolderResponse';
+import {
+    type GetWatchFoldersResponse,
     GetWatchFoldersResponseFromJSON,
     GetWatchFoldersResponseToJSON,
+} from '../models/GetWatchFoldersResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type RemoveWatchFolderDeviceResponse,
     RemoveWatchFolderDeviceResponseFromJSON,
     RemoveWatchFolderDeviceResponseToJSON,
+} from '../models/RemoveWatchFolderDeviceResponse';
+import {
+    type RemoveWatchFolderResponse,
     RemoveWatchFolderResponseFromJSON,
     RemoveWatchFolderResponseToJSON,
+} from '../models/RemoveWatchFolderResponse';
+import {
+    type SetWatchFolderDeviceBody,
     SetWatchFolderDeviceBodyFromJSON,
     SetWatchFolderDeviceBodyToJSON,
+} from '../models/SetWatchFolderDeviceBody';
+import {
+    type SetWatchFolderDeviceResponse,
     SetWatchFolderDeviceResponseFromJSON,
     SetWatchFolderDeviceResponseToJSON,
+} from '../models/SetWatchFolderDeviceResponse';
+import {
+    type SetWatchFolderEnabledBody,
     SetWatchFolderEnabledBodyFromJSON,
     SetWatchFolderEnabledBodyToJSON,
+} from '../models/SetWatchFolderEnabledBody';
+import {
+    type SetWatchFolderEnabledResponse,
     SetWatchFolderEnabledResponseFromJSON,
     SetWatchFolderEnabledResponseToJSON,
+} from '../models/SetWatchFolderEnabledResponse';
+import {
+    type SetWatchFolderFileTypesBody,
     SetWatchFolderFileTypesBodyFromJSON,
     SetWatchFolderFileTypesBodyToJSON,
+} from '../models/SetWatchFolderFileTypesBody';
+import {
+    type SetWatchFolderFileTypesResponse,
     SetWatchFolderFileTypesResponseFromJSON,
     SetWatchFolderFileTypesResponseToJSON,
-} from '../models/index';
+} from '../models/SetWatchFolderFileTypesResponse';
 
 export interface AddWatchFolderRequest {
+    /**
+     * The JSON request body, bound as a whole.
+     */
     addWatchFolderBody: AddWatchFolderBody;
 }
 
 export interface RemoveWatchFolderRequest {
+    /**
+     * 
+     */
     watchFolderId: string;
 }
 
 export interface RemoveWatchFolderDeviceRequest {
+    /**
+     * 
+     */
     watchFolderId: string;
+    /**
+     * 
+     */
     deviceId: string;
 }
 
 export interface SetWatchFolderDeviceRequest {
+    /**
+     * 
+     */
     watchFolderId: string;
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * The JSON request body, bound as a whole.
+     */
     setWatchFolderDeviceBody: SetWatchFolderDeviceBody;
 }
 
 export interface SetWatchFolderEnabledRequest {
+    /**
+     * 
+     */
     watchFolderId: string;
+    /**
+     * The JSON request body, bound as a whole.
+     */
     setWatchFolderEnabledBody: SetWatchFolderEnabledBody;
 }
 
 export interface SetWatchFolderFileTypesRequest {
+    /**
+     * 
+     */
     watchFolderId: string;
+    /**
+     * The JSON request body, bound as a whole.
+     */
     setWatchFolderFileTypesBody: SetWatchFolderFileTypesBody;
 }
 
@@ -90,10 +142,9 @@ export interface SetWatchFolderFileTypesRequest {
 export class WatchFoldersApiService extends runtime.BaseAPI {
 
     /**
-     * Sends the files of a folder on the engine\'s machine to a device storage.  - Adding a folder that is already watched adds a destination for another device to it. - The file-type switches apply only when the add creates the folder; a destination joining a watched folder leaves them as they are. - A device receives a folder through one destination only; a second one is refused with 409. - A folder nested inside a watched folder, or containing one, is refused with 400. - The device must be connected and report its chip id, and the storage must be available.
-     * Add Watch Folder
+     * Creates request options for addWatchFolder without sending the request
      */
-    async addWatchFolderRaw(requestParameters: AddWatchFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AddWatchFolderResponse>> {
+    async addWatchFolderRequestOpts(requestParameters: AddWatchFolderRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['addWatchFolderBody'] == null) {
             throw new runtime.RequiredError(
                 'addWatchFolderBody',
@@ -107,13 +158,25 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/watch-folders`,
+
+        let urlPath = `/api/watch-folders`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: AddWatchFolderBodyToJSON(requestParameters['addWatchFolderBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Sends the files of a folder on the engine\'s machine to a device storage.  - Adding a folder that is already watched adds a destination for another device to it. - The file-type switches apply only when the add creates the folder; a destination joining a watched folder leaves them as they are. - A device receives a folder through one destination only; a second one is refused with 409. - A folder nested inside a watched folder, or containing one, is refused with 400. - The device must be connected and report its chip id, and the storage must be available.
+     * Add Watch Folder
+     */
+    async addWatchFolderRaw(requestParameters: AddWatchFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AddWatchFolderResponse>> {
+        const requestOptions = await this.addWatchFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => AddWatchFolderResponseFromJSON(jsonValue));
     }
@@ -128,20 +191,31 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Lists every watch folder with its destinations and what it is doing right now.  - A watch folder is a folder on the engine\'s machine; its destinations are device storages that receive its files.
-     * Get Watch Folders
+     * Creates request options for getWatchFolders without sending the request
      */
-    async getWatchFoldersRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetWatchFoldersResponse>> {
+    async getWatchFoldersRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/watch-folders`,
+
+        let urlPath = `/api/watch-folders`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Lists every watch folder with its destinations and what it is doing right now.  - A watch folder is a folder on the engine\'s machine; its destinations are device storages that receive its files.
+     * Get Watch Folders
+     */
+    async getWatchFoldersRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetWatchFoldersResponse>> {
+        const requestOptions = await this.getWatchFoldersRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetWatchFoldersResponseFromJSON(jsonValue));
     }
@@ -156,10 +230,9 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Stops watching a folder and removes all its destinations.  - Never touches the folder on disk or anything on a device.
-     * Remove Watch Folder
+     * Creates request options for removeWatchFolder without sending the request
      */
-    async removeWatchFolderRaw(requestParameters: RemoveWatchFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveWatchFolderResponse>> {
+    async removeWatchFolderRequestOpts(requestParameters: RemoveWatchFolderRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['watchFolderId'] == null) {
             throw new runtime.RequiredError(
                 'watchFolderId',
@@ -171,12 +244,25 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/watch-folders/{watchFolderId}`.replace(`{${"watchFolderId"}}`, encodeURIComponent(String(requestParameters['watchFolderId']))),
+
+        let urlPath = `/api/watch-folders/{watchFolderId}`;
+        urlPath = urlPath.replace('{watchFolderId}', encodeURIComponent(String(requestParameters['watchFolderId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Stops watching a folder and removes all its destinations.  - Never touches the folder on disk or anything on a device.
+     * Remove Watch Folder
+     */
+    async removeWatchFolderRaw(requestParameters: RemoveWatchFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveWatchFolderResponse>> {
+        const requestOptions = await this.removeWatchFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => RemoveWatchFolderResponseFromJSON(jsonValue));
     }
@@ -191,10 +277,9 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Stops sending a watch folder\'s files to a device.  - Removes every destination of that device on the folder. - Removing the last destination removes the folder too. - Never touches the folder on disk or anything on a device.
-     * Remove Watch Folder Device
+     * Creates request options for removeWatchFolderDevice without sending the request
      */
-    async removeWatchFolderDeviceRaw(requestParameters: RemoveWatchFolderDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveWatchFolderDeviceResponse>> {
+    async removeWatchFolderDeviceRequestOpts(requestParameters: RemoveWatchFolderDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['watchFolderId'] == null) {
             throw new runtime.RequiredError(
                 'watchFolderId',
@@ -213,12 +298,26 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/watch-folders/{watchFolderId}/devices/{deviceId}`.replace(`{${"watchFolderId"}}`, encodeURIComponent(String(requestParameters['watchFolderId']))).replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/watch-folders/{watchFolderId}/devices/{deviceId}`;
+        urlPath = urlPath.replace('{watchFolderId}', encodeURIComponent(String(requestParameters['watchFolderId'])));
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Stops sending a watch folder\'s files to a device.  - Removes every destination of that device on the folder. - Removing the last destination removes the folder too. - Never touches the folder on disk or anything on a device.
+     * Remove Watch Folder Device
+     */
+    async removeWatchFolderDeviceRaw(requestParameters: RemoveWatchFolderDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveWatchFolderDeviceResponse>> {
+        const requestOptions = await this.removeWatchFolderDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => RemoveWatchFolderDeviceResponseFromJSON(jsonValue));
     }
@@ -233,10 +332,9 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Changes the device folder and/or the launch flag of a device\'s destination on a watch folder.  - A null or absent value is left as it is; at least one must be given. - Only the device folder and launch flag change. A different device or storage is a different destination. - Setting the values it already has succeeds and changes nothing. - The change applies to the next set of files delivered.
-     * Set Watch Folder Device
+     * Creates request options for setWatchFolderDevice without sending the request
      */
-    async setWatchFolderDeviceRaw(requestParameters: SetWatchFolderDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderDeviceResponse>> {
+    async setWatchFolderDeviceRequestOpts(requestParameters: SetWatchFolderDeviceRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['watchFolderId'] == null) {
             throw new runtime.RequiredError(
                 'watchFolderId',
@@ -264,13 +362,27 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/watch-folders/{watchFolderId}/devices/{deviceId}`.replace(`{${"watchFolderId"}}`, encodeURIComponent(String(requestParameters['watchFolderId']))).replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/watch-folders/{watchFolderId}/devices/{deviceId}`;
+        urlPath = urlPath.replace('{watchFolderId}', encodeURIComponent(String(requestParameters['watchFolderId'])));
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: SetWatchFolderDeviceBodyToJSON(requestParameters['setWatchFolderDeviceBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Changes the device folder and/or the launch flag of a device\'s destination on a watch folder.  - A null or absent value is left as it is; at least one must be given. - Only the device folder and launch flag change. A different device or storage is a different destination. - Setting the values it already has succeeds and changes nothing. - The change applies to the next set of files delivered.
+     * Set Watch Folder Device
+     */
+    async setWatchFolderDeviceRaw(requestParameters: SetWatchFolderDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderDeviceResponse>> {
+        const requestOptions = await this.setWatchFolderDeviceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SetWatchFolderDeviceResponseFromJSON(jsonValue));
     }
@@ -285,10 +397,9 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Turns a watch folder on or off without changing its destinations.  - Files that land while the folder is off are not sent later, not even after it is turned back on.
-     * Set Watch Folder Enabled
+     * Creates request options for setWatchFolderEnabled without sending the request
      */
-    async setWatchFolderEnabledRaw(requestParameters: SetWatchFolderEnabledRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderEnabledResponse>> {
+    async setWatchFolderEnabledRequestOpts(requestParameters: SetWatchFolderEnabledRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['watchFolderId'] == null) {
             throw new runtime.RequiredError(
                 'watchFolderId',
@@ -309,13 +420,26 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/watch-folders/{watchFolderId}/enabled`.replace(`{${"watchFolderId"}}`, encodeURIComponent(String(requestParameters['watchFolderId']))),
+
+        let urlPath = `/api/watch-folders/{watchFolderId}/enabled`;
+        urlPath = urlPath.replace('{watchFolderId}', encodeURIComponent(String(requestParameters['watchFolderId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: SetWatchFolderEnabledBodyToJSON(requestParameters['setWatchFolderEnabledBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Turns a watch folder on or off without changing its destinations.  - Files that land while the folder is off are not sent later, not even after it is turned back on.
+     * Set Watch Folder Enabled
+     */
+    async setWatchFolderEnabledRaw(requestParameters: SetWatchFolderEnabledRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderEnabledResponse>> {
+        const requestOptions = await this.setWatchFolderEnabledRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SetWatchFolderEnabledResponseFromJSON(jsonValue));
     }
@@ -330,10 +454,9 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Changes which files a watch folder sends, without changing its destinations.  - Send only the switches to change; a missing or null value stays as it is. - At least one switch is required. - Applies to files that land after the change.
-     * Set Watch Folder File Types
+     * Creates request options for setWatchFolderFileTypes without sending the request
      */
-    async setWatchFolderFileTypesRaw(requestParameters: SetWatchFolderFileTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderFileTypesResponse>> {
+    async setWatchFolderFileTypesRequestOpts(requestParameters: SetWatchFolderFileTypesRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['watchFolderId'] == null) {
             throw new runtime.RequiredError(
                 'watchFolderId',
@@ -354,13 +477,26 @@ export class WatchFoldersApiService extends runtime.BaseAPI {
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/api/watch-folders/{watchFolderId}/file-types`.replace(`{${"watchFolderId"}}`, encodeURIComponent(String(requestParameters['watchFolderId']))),
+
+        let urlPath = `/api/watch-folders/{watchFolderId}/file-types`;
+        urlPath = urlPath.replace('{watchFolderId}', encodeURIComponent(String(requestParameters['watchFolderId'])));
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
             body: SetWatchFolderFileTypesBodyToJSON(requestParameters['setWatchFolderFileTypesBody']),
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Changes which files a watch folder sends, without changing its destinations.  - Send only the switches to change; a missing or null value stays as it is. - At least one switch is required. - Applies to files that land after the change.
+     * Set Watch Folder File Types
+     */
+    async setWatchFolderFileTypesRaw(requestParameters: SetWatchFolderFileTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SetWatchFolderFileTypesResponse>> {
+        const requestOptions = await this.setWatchFolderFileTypesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SetWatchFolderFileTypesResponseFromJSON(jsonValue));
     }

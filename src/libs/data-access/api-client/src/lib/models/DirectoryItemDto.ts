@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface DirectoryItemDto {
     /**
      * The name of the directory.
-     * @type {string}
-     * @memberof DirectoryItemDto
      */
     name: string;
     /**
      * The full path to the directory.
-     * @type {string}
-     * @memberof DirectoryItemDto
      */
     path: string;
 }

@@ -42,7 +42,9 @@ vi.mock('@microsoft/signalr', () => {
   };
 
   return {
-    HubConnectionBuilder: vi.fn(() => mockBuilder),
+    HubConnectionBuilder: vi.fn(function () {
+      return mockBuilder;
+    }),
     __mockHubConnection: mockHubConnection,
     __mockBuilder: mockBuilder,
     __handlers: handlers,

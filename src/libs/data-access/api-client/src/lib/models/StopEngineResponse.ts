@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface StopEngineResponse {
     /**
      * A human-readable confirmation that the engine is shutting down.
-     * @type {string}
-     * @memberof StopEngineResponse
      */
     message: string;
 }

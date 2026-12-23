@@ -57,33 +57,23 @@ import {
 export interface SaveMidiSettingsRequest {
     /**
      * MIDI controllers the app has seen before. At most 64, with unique ids.
-     * @type {Array<KnownMidiControllerDto>}
-     * @memberof SaveMidiSettingsRequest
      */
     controllers: Array<KnownMidiControllerDto>;
     /**
      * Mappings from MIDI messages to deck and mixer controls. At most 1024, with unique ids and unique sources.
-     * @type {Array<MidiControlMappingDto>}
-     * @memberof SaveMidiSettingsRequest
      */
     mappings: Array<MidiControlMappingDto>;
     /**
      * Which TeensyROM cartridge each deck slot is bound to. At most one binding per slot, and the slots must name different devices.
-     * @type {Array<DeckDeviceBindingDto>}
-     * @memberof SaveMidiSettingsRequest
      */
     deckBindings: Array<DeckDeviceBindingDto>;
     /**
      * Each deck's own settings: slip and the live loop size in beats. Optional; at most one entry per slot.
      * Absent or null saves an empty list.
-     * @type {Array<DeckSettingsDto>}
-     * @memberof SaveMidiSettingsRequest
      */
     deckSettings?: Array<DeckSettingsDto> | null;
     /**
      * 
-     * @type {SendSettingsDto}
-     * @memberof SaveMidiSettingsRequest
      */
     sendSettings?: SendSettingsDto | null;
 }
@@ -111,8 +101,8 @@ export function SaveMidiSettingsRequestFromJSONTyped(json: any, ignoreDiscrimina
         'controllers': ((json['controllers'] as Array<any>).map(KnownMidiControllerDtoFromJSON)),
         'mappings': ((json['mappings'] as Array<any>).map(MidiControlMappingDtoFromJSON)),
         'deckBindings': ((json['deckBindings'] as Array<any>).map(DeckDeviceBindingDtoFromJSON)),
-        'deckSettings': json['deckSettings'] == null ? undefined : ((json['deckSettings'] as Array<any>).map(DeckSettingsDtoFromJSON)),
-        'sendSettings': json['sendSettings'] == null ? undefined : SendSettingsDtoFromJSON(json['sendSettings']),
+        'deckSettings': json['deckSettings'] === undefined ? undefined : json['deckSettings'] === null ? null : ((json['deckSettings'] as Array<any>).map(DeckSettingsDtoFromJSON)),
+        'sendSettings': json['sendSettings'] === undefined ? undefined : json['sendSettings'] === null ? null : SendSettingsDtoFromJSON(json['sendSettings']),
     };
 }
 

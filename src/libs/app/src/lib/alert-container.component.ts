@@ -1,5 +1,5 @@
-import { Component, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { ALERT_SERVICE, AlertPosition, AlertMessage } from '@teensyrom-nx/domain';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AlertDisplayComponent } from './alert-display.component';
@@ -11,8 +11,9 @@ interface PositionGroup {
 @Component({
   selector: 'lib-alert-container',
   standalone: true,
-  imports: [CommonModule, AlertDisplayComponent],
+  imports: [AlertDisplayComponent],
   templateUrl: './alert-container.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alert-container.component.scss',
 })
 export class AlertContainerComponent {

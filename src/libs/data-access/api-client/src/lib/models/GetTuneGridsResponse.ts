@@ -29,8 +29,6 @@ import {
 export interface GetTuneGridsResponse {
     /**
      * 
-     * @type {DjTuneGridsDto}
-     * @memberof GetTuneGridsResponse
      */
     grids?: DjTuneGridsDto | null;
 }
@@ -52,7 +50,7 @@ export function GetTuneGridsResponseFromJSONTyped(json: any, ignoreDiscriminator
     }
     return {
         
-        'grids': json['grids'] == null ? undefined : DjTuneGridsDtoFromJSON(json['grids']),
+        'grids': json['grids'] === undefined ? undefined : json['grids'] === null ? null : DjTuneGridsDtoFromJSON(json['grids']),
     };
 }
 

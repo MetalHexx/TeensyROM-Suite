@@ -19,7 +19,7 @@
  */
 export const TransferOriginKind = {
     Upload: 'Upload',
-    WatchFolder: 'WatchFolder'
+    WatchFolder: 'WatchFolder',
 } as const;
 export type TransferOriginKind = typeof TransferOriginKind[keyof typeof TransferOriginKind];
 

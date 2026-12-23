@@ -12,112 +12,225 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  ActiveIndexRunsResponse,
-  BanFileResponse,
-  BanKind,
-  DeleteFileResponse,
-  GetDirectoryResponse,
-  IndexAllResponse,
-  IndexResponse,
-  LiftBanResponse,
-  ProblemDetails,
-  RemoveFavoriteResponse,
-  SaveFavoriteResponse,
-  SearchResponse,
-  TeensyFilterType,
-  TeensyStorageType,
-} from '../models/index';
 import {
+    type ActiveIndexRunsResponse,
     ActiveIndexRunsResponseFromJSON,
     ActiveIndexRunsResponseToJSON,
+} from '../models/ActiveIndexRunsResponse';
+import {
+    type BanFileResponse,
     BanFileResponseFromJSON,
     BanFileResponseToJSON,
+} from '../models/BanFileResponse';
+import {
+    type BanKind,
     BanKindFromJSON,
     BanKindToJSON,
+} from '../models/BanKind';
+import {
+    type DeleteFileResponse,
     DeleteFileResponseFromJSON,
     DeleteFileResponseToJSON,
+} from '../models/DeleteFileResponse';
+import {
+    type GetDirectoryResponse,
     GetDirectoryResponseFromJSON,
     GetDirectoryResponseToJSON,
+} from '../models/GetDirectoryResponse';
+import {
+    type IndexAllResponse,
     IndexAllResponseFromJSON,
     IndexAllResponseToJSON,
+} from '../models/IndexAllResponse';
+import {
+    type IndexResponse,
     IndexResponseFromJSON,
     IndexResponseToJSON,
+} from '../models/IndexResponse';
+import {
+    type LiftBanResponse,
     LiftBanResponseFromJSON,
     LiftBanResponseToJSON,
+} from '../models/LiftBanResponse';
+import {
+    type ProblemDetails,
     ProblemDetailsFromJSON,
     ProblemDetailsToJSON,
+} from '../models/ProblemDetails';
+import {
+    type RemoveFavoriteResponse,
     RemoveFavoriteResponseFromJSON,
     RemoveFavoriteResponseToJSON,
+} from '../models/RemoveFavoriteResponse';
+import {
+    type SaveFavoriteResponse,
     SaveFavoriteResponseFromJSON,
     SaveFavoriteResponseToJSON,
+} from '../models/SaveFavoriteResponse';
+import {
+    type SearchResponse,
     SearchResponseFromJSON,
     SearchResponseToJSON,
+} from '../models/SearchResponse';
+import {
+    type TeensyFilterType,
     TeensyFilterTypeFromJSON,
     TeensyFilterTypeToJSON,
+} from '../models/TeensyFilterType';
+import {
+    type TeensyStorageType,
     TeensyStorageTypeFromJSON,
     TeensyStorageTypeToJSON,
-} from '../models/index';
+} from '../models/TeensyStorageType';
 
 export interface BanFileRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the file to ban. Must be a valid Unix-style file path.
+     */
     filePath: string;
 }
 
 export interface DeleteFileRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the file to delete. Folders and favorite copies are refused.
+     */
     filePath: string;
 }
 
 export interface GetDirectoryRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the directory to retrieve. Must be a valid Unix-style file path.
+     */
     path?: string;
 }
 
 export interface GetFileContentRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the file to retrieve. Must be a valid Unix-style file path.
+     */
     path?: string;
 }
 
 export interface IndexRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the directory to start indexing from. If null, the whole storage device will be indexed.
+     */
     startingPath?: string;
+    /**
+     * An id the caller chooses for the run, at most 64 characters. A whole-storage run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.
+     */
     clientRunId?: string;
 }
 
 export interface IndexAllRequest {
+    /**
+     * An id the caller chooses for the run, at most 64 characters. The run echoes it in its hub messages and in the active-runs list so the caller can tell its own run from another client's.
+     */
     clientRunId?: string;
 }
 
 export interface LiftBanRequest {
+    /**
+     * A file name, a file path, or a folder entry. For files only the last path segment is used.
+     */
     entry: string;
+    /**
+     * Whether to lift the entry from the banned files list or the banned folders list.
+     */
     kind: BanKind;
 }
 
 export interface RemoveFavoriteRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the file to remove from favorites. Can be either the original or favorite file path.
+     */
     filePath: string;
 }
 
 export interface SaveFavoriteRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * 
+     */
     storageType: TeensyStorageType;
+    /**
+     * The path to the file to save as favorite. Must be a valid Unix-style file path.
+     */
     filePath: string;
 }
 
 export interface SearchRequest {
+    /**
+     * 
+     */
     deviceId: string;
+    /**
+     * The search text to look for in file names, titles, creators, and descriptions.
+     */
     searchText: string;
+    /**
+     * The number of results to skip for pagination (default: 0).
+     */
     skip: number;
+    /**
+     * The maximum number of results to return (default: 50, max: 200).
+     */
     take: number;
+    /**
+     * The filter type to apply when searching files (e.g., All, Games, Music).
+     */
     filterType?: TeensyFilterType;
 }
 
@@ -127,10 +240,9 @@ export interface SearchRequest {
 export class FilesApiService extends runtime.BaseAPI {
 
     /**
-     * Adds a file\'s name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Ban File
+     * Creates request options for banFile without sending the request
      */
-    async banFileRaw(requestParameters: BanFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BanFileResponse>> {
+    async banFileRequestOpts(requestParameters: BanFileRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -160,12 +272,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/ban`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/ban`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Adds a file\'s name to the banned files list so it is hidden from listings and search. Banning an already banned file changes nothing.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Ban File
+     */
+    async banFileRaw(requestParameters: BanFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BanFileResponse>> {
+        const requestOptions = await this.banFileRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => BanFileResponseFromJSON(jsonValue));
     }
@@ -180,10 +306,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Deletes one file from the device\'s storage and drops it from the storage cache.  - Folders can\'t be deleted, because the firmware removes files only. A folder is refused (400) when the engine\'s cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn\'t known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device\'s message. - Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Delete File
+     * Creates request options for deleteFile without sending the request
      */
-    async deleteFileRaw(requestParameters: DeleteFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteFileResponse>> {
+    async deleteFileRequestOpts(requestParameters: DeleteFileRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -213,12 +338,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/files`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/files`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Deletes one file from the device\'s storage and drops it from the storage cache.  - Folders can\'t be deleted, because the firmware removes files only. A folder is refused (400) when the engine\'s cached listing of its parent knows it. A folder made on the cart outside the engine since that listing was cached isn\'t known, so the delete reaches the device, the firmware refuses it, and this answers 502 with the device\'s message. - Favorite copies, playlists and bans that name the file are left as they are. A path under /favorites/ is refused (400); untag a favorite with unfavorite instead. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Delete File
+     */
+    async deleteFileRaw(requestParameters: DeleteFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteFileResponse>> {
+        const requestOptions = await this.deleteFileRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => DeleteFileResponseFromJSON(jsonValue));
     }
@@ -233,20 +372,31 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Gets the whole-storage and Index All runs that are in flight, in start order.  - Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer. - A run leaves the list before its IndexFinished is pushed. - The same list is available from the index hub\'s GetActiveRuns method.
-     * Get Active Index Runs
+     * Creates request options for getActiveIndexRuns without sending the request
      */
-    async getActiveIndexRunsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ActiveIndexRunsResponse>> {
+    async getActiveIndexRunsRequestOpts(): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/files/index/active`,
+
+        let urlPath = `/api/files/index/active`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Gets the whole-storage and Index All runs that are in flight, in start order.  - Answers 200 with an empty list when nothing is indexing - an idle engine is a normal answer. - A run leaves the list before its IndexFinished is pushed. - The same list is available from the index hub\'s GetActiveRuns method.
+     * Get Active Index Runs
+     */
+    async getActiveIndexRunsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ActiveIndexRunsResponse>> {
+        const requestOptions = await this.getActiveIndexRunsRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ActiveIndexRunsResponseFromJSON(jsonValue));
     }
@@ -261,10 +411,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Gets a directory for given storage device.  - Returns metadata for all files in the directory. - This is not recursive and will only include the files for the requested directory. - Make another request to get subdirectory content. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Get Directory
+     * Creates request options for getDirectory without sending the request
      */
-    async getDirectoryRaw(requestParameters: GetDirectoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDirectoryResponse>> {
+    async getDirectoryRequestOpts(requestParameters: GetDirectoryRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -287,12 +436,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/directories`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/directories`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Gets a directory for given storage device.  - Returns metadata for all files in the directory. - This is not recursive and will only include the files for the requested directory. - Make another request to get subdirectory content. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Get Directory
+     */
+    async getDirectoryRaw(requestParameters: GetDirectoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetDirectoryResponse>> {
+        const requestOptions = await this.getDirectoryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => GetDirectoryResponseFromJSON(jsonValue));
     }
@@ -307,10 +470,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a file\'s raw bytes (application/octet-stream) from a device\'s storage.  - Byte-identical to the file on the cartridge. - Refused with 413 above 10 MB. - The path must be a Unix-style file path with no \'..\' segment. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Get File Content
+     * Creates request options for getFileContent without sending the request
      */
-    async getFileContentRaw(requestParameters: GetFileContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Blob>> {
+    async getFileContentRequestOpts(requestParameters: GetFileContentRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -333,12 +495,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/files/content`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/files/content`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Returns a file\'s raw bytes (application/octet-stream) from a device\'s storage.  - Byte-identical to the file on the cartridge. - Refused with 413 above 10 MB. - The path must be a Unix-style file path with no \'..\' segment. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Get File Content
+     */
+    async getFileContentRaw(requestParameters: GetFileContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<runtime.HttpFile>> {
+        const requestOptions = await this.getFileContentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.BlobApiResponse(response);
     }
@@ -347,16 +523,15 @@ export class FilesApiService extends runtime.BaseAPI {
      * Returns a file\'s raw bytes (application/octet-stream) from a device\'s storage.  - Byte-identical to the file on the cartridge. - Refused with 413 above 10 MB. - The path must be a Unix-style file path with no \'..\' segment. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
      * Get File Content
      */
-    async getFileContent(requestParameters: GetFileContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
+    async getFileContent(requestParameters: GetFileContentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.HttpFile> {
         const response = await this.getFileContentRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * Indexes the directory structure of a given TeensyROM device and storage type.  - Providing a path will index starting at that directory and all subdirectories below it. - Providing no path will index the whole storage device. - Don\'t touch your commodore while indexing is in progress. - The index runs to its end even if the caller goes away. - Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed. - Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage\'s index record. - The body carries the absolute path of the engine log file. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Index
+     * Creates request options for index without sending the request
      */
-    async indexRaw(requestParameters: IndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<IndexResponse>> {
+    async indexRequestOpts(requestParameters: IndexRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -383,12 +558,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/index`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/index`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Indexes the directory structure of a given TeensyROM device and storage type.  - Providing a path will index starting at that directory and all subdirectories below it. - Providing no path will index the whole storage device. - Don\'t touch your commodore while indexing is in progress. - The index runs to its end even if the caller goes away. - Answers 200 with outcome Indexed or IndexedWithSkips when an index was saved. Items the TeensyROM could not read are skipped and listed. - Answers 502 with the same body, outcome Stopped, Failed or Interrupted and a plain cause, when no index was saved. Stopped means too many items were skipped. Interrupted means the run was stopped while it read, by a device reset or the engine shutting down. A whole-storage run that does not index clears the storage\'s index record. - The body carries the absolute path of the engine log file. - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Index
+     */
+    async indexRaw(requestParameters: IndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<IndexResponse>> {
+        const requestOptions = await this.indexRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => IndexResponseFromJSON(jsonValue));
     }
@@ -403,10 +592,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Indexes all storage for all connected TeensyROM devices.  - This will recursively index all storage devices. - Multiple devices will be indexed in parallel, one device type at a time. - This could take a few minutes if you have a lot of data. - Don\'t touch your commodores while indexing is in progress. - The index runs to its end even if the caller goes away. - Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause. - A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed. - A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached. - The body carries the absolute path of the engine log file. - Answers 400 when clientRunId is longer than 64 characters. - Answers 404 when no devices are available.
-     * Index All
+     * Creates request options for indexAll without sending the request
      */
-    async indexAllRaw(requestParameters: IndexAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<IndexAllResponse>> {
+    async indexAllRequestOpts(requestParameters: IndexAllRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         if (requestParameters['clientRunId'] != null) {
@@ -415,12 +603,24 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/files/index/all`,
+
+        let urlPath = `/api/files/index/all`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Indexes all storage for all connected TeensyROM devices.  - This will recursively index all storage devices. - Multiple devices will be indexed in parallel, one device type at a time. - This could take a few minutes if you have a lot of data. - Don\'t touch your commodores while indexing is in progress. - The index runs to its end even if the caller goes away. - Answers 200 whenever devices were available, with one entry for each available storage, in device order, SD before USB. Each entry has its own outcome, the items it skipped and, when it did not index, a plain cause. - A device busy with a transfer or another index is not indexed and its storages answer outcome Busy; the other devices are still indexed. - A device reset during the run stops that device only: the storage it was reading answers Interrupted and the storages it had not reached answer NotStarted, with the cache and index record of those untouched. A device that is lost during the run answers NotStarted for the storages it had not reached. - The body carries the absolute path of the engine log file. - Answers 400 when clientRunId is longer than 64 characters. - Answers 404 when no devices are available.
+     * Index All
+     */
+    async indexAllRaw(requestParameters: IndexAllRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<IndexAllResponse>> {
+        const requestOptions = await this.indexAllRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => IndexAllResponseFromJSON(jsonValue));
     }
@@ -435,10 +635,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Removes one entry from the banned files or banned folders list. Bans are engine-wide, so no device is needed. Lifting an entry that is not banned changes nothing.
-     * Lift Ban
+     * Creates request options for liftBan without sending the request
      */
-    async liftBanRaw(requestParameters: LiftBanRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiftBanResponse>> {
+    async liftBanRequestOpts(requestParameters: LiftBanRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['entry'] == null) {
             throw new runtime.RequiredError(
                 'entry',
@@ -465,12 +664,24 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/bans/lift`,
+
+        let urlPath = `/api/bans/lift`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Removes one entry from the banned files or banned folders list. Bans are engine-wide, so no device is needed. Lifting an entry that is not banned changes nothing.
+     * Lift Ban
+     */
+    async liftBanRaw(requestParameters: LiftBanRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LiftBanResponse>> {
+        const requestOptions = await this.liftBanRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => LiftBanResponseFromJSON(jsonValue));
     }
@@ -485,10 +696,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Removes a file from favorites, deleting the favorite copy and updating the original file\'s favorite status.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Remove Favorite
+     * Creates request options for removeFavorite without sending the request
      */
-    async removeFavoriteRaw(requestParameters: RemoveFavoriteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveFavoriteResponse>> {
+    async removeFavoriteRequestOpts(requestParameters: RemoveFavoriteRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -518,12 +728,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/favorite`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/favorite`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Removes a file from favorites, deleting the favorite copy and updating the original file\'s favorite status.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Remove Favorite
+     */
+    async removeFavoriteRaw(requestParameters: RemoveFavoriteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RemoveFavoriteResponse>> {
+        const requestOptions = await this.removeFavoriteRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => RemoveFavoriteResponseFromJSON(jsonValue));
     }
@@ -538,10 +762,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Saves a file as a favorite, creating a copy in the appropriate favorites directory.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
-     * Save Favorite
+     * Creates request options for saveFavorite without sending the request
      */
-    async saveFavoriteRaw(requestParameters: SaveFavoriteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveFavoriteResponse>> {
+    async saveFavoriteRequestOpts(requestParameters: SaveFavoriteRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -571,12 +794,26 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/storage/{storageType}/favorite`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))).replace(`{${"storageType"}}`, encodeURIComponent(String(requestParameters['storageType']))),
+
+        let urlPath = `/api/devices/{deviceId}/storage/{storageType}/favorite`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+        urlPath = urlPath.replace('{storageType}', encodeURIComponent(String(requestParameters['storageType'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Saves a file as a favorite, creating a copy in the appropriate favorites directory.  - Answers 409 when the device is busy with a transfer (deviceBusyWithTransfer) or busy indexing (deviceBusyWithIndex).
+     * Save Favorite
+     */
+    async saveFavoriteRaw(requestParameters: SaveFavoriteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SaveFavoriteResponse>> {
+        const requestOptions = await this.saveFavoriteRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SaveFavoriteResponseFromJSON(jsonValue));
     }
@@ -591,10 +828,9 @@ export class FilesApiService extends runtime.BaseAPI {
     }
 
     /**
-     * Searches for files across all available storage devices (SD and USB) based on search text and filter criteria.  - Searches through file names, titles, creators, and descriptions. - Returns metadata for all matching files from all available storages. - Supports file type filtering (All, Games, Music, Images, Hex). - Supports pagination with Skip and Take parameters. - Excludes favorites and playlist directories from search results. - Uses weighted search algorithm to rank results by relevance. - Default page size is 50, maximum is 200.
-     * Search Files
+     * Creates request options for search without sending the request
      */
-    async searchRaw(requestParameters: SearchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SearchResponse>> {
+    async searchRequestOpts(requestParameters: SearchRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['deviceId'] == null) {
             throw new runtime.RequiredError(
                 'deviceId',
@@ -643,12 +879,25 @@ export class FilesApiService extends runtime.BaseAPI {
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/api/devices/{deviceId}/search`.replace(`{${"deviceId"}}`, encodeURIComponent(String(requestParameters['deviceId']))),
+
+        let urlPath = `/api/devices/{deviceId}/search`;
+        urlPath = urlPath.replace('{deviceId}', encodeURIComponent(String(requestParameters['deviceId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Searches for files across all available storage devices (SD and USB) based on search text and filter criteria.  - Searches through file names, titles, creators, and descriptions. - Returns metadata for all matching files from all available storages. - Supports file type filtering (All, Games, Music, Images, Hex). - Supports pagination with Skip and Take parameters. - Excludes favorites and playlist directories from search results. - Uses weighted search algorithm to rank results by relevance. - Default page size is 50, maximum is 200.
+     * Search Files
+     */
+    async searchRaw(requestParameters: SearchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SearchResponse>> {
+        const requestOptions = await this.searchRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => SearchResponseFromJSON(jsonValue));
     }

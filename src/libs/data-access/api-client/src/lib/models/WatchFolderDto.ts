@@ -36,44 +36,30 @@ import {
 export interface WatchFolderDto {
     /**
      * The watch folder's id.
-     * @type {string}
-     * @memberof WatchFolderDto
      */
     id: string;
     /**
      * The absolute path of the folder on the engine's machine.
-     * @type {string}
-     * @memberof WatchFolderDto
      */
     path: string;
     /**
      * Whether the folder is turned on.
-     * @type {boolean}
-     * @memberof WatchFolderDto
      */
     enabled: boolean;
     /**
      * Whether every file that lands in the folder is sent, not only known types.
-     * @type {boolean}
-     * @memberof WatchFolderDto
      */
     allFileTypes: boolean;
     /**
      * Whether everything inside archives that land in the folder is sent, not only known types.
-     * @type {boolean}
-     * @memberof WatchFolderDto
      */
     allFileTypesInArchives: boolean;
     /**
      * 
-     * @type {WatchFolderState}
-     * @memberof WatchFolderDto
      */
     state: WatchFolderState;
     /**
      * The device storages the folder's files are sent to.
-     * @type {Array<WatchFolderDestinationDto>}
-     * @memberof WatchFolderDto
      */
     destinations: Array<WatchFolderDestinationDto>;
 }

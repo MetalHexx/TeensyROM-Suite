@@ -34,6 +34,8 @@ import { interceptSuccess, interceptError, interceptSequence } from './primitive
 import type { EndpointDefinition } from './primitives/interceptor-primitives';
 ```
 
+Endpoint patterns are host-agnostic and start with `/api/`. The app calls a different origin in development than in a static build, so a pattern that names a host or port stops matching.
+
 #### 1. `interceptSuccess()` - Successful Responses
 
 Returns a 200 status with response data:
@@ -41,7 +43,7 @@ Returns a 200 status with response data:
 ```typescript
 const FIND_DEVICES_ENDPOINT: EndpointDefinition = {
   method: 'GET',
-  pattern: 'http://localhost:5168/api/devices*',
+  pattern: '/api/devices*',
   alias: 'findDevices',
 };
 
@@ -56,7 +58,7 @@ Returns an HTTP error with RFC 9110 ProblemDetails format:
 ```typescript
 const CONNECT_DEVICE_ENDPOINT: EndpointDefinition = {
   method: 'POST',
-  pattern: 'http://localhost:5168/api/devices/*/connect',
+  pattern: '/api/devices/*/connect',
   alias: 'connectDevice',
 };
 
@@ -72,7 +74,7 @@ Returns multiple responses in sequence for operations like indexing or state cha
 ```typescript
 const INDEX_FILES_ENDPOINT: EndpointDefinition = {
   method: 'POST',
-  pattern: 'http://localhost:5168/api/storage/index*',
+  pattern: '/api/devices/*/storage/*/index*',
   alias: 'indexStorage',
 };
 

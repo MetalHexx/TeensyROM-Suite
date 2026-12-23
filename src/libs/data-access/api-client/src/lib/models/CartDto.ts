@@ -64,128 +64,86 @@ import {
 export interface CartDto {
     /**
      * The unique ID of the TeensyROM device.
-     * @type {string}
-     * @memberof CartDto
      */
     deviceId: string;
     /**
      * Indicates whether the TeensyROM device is connected.
-     * @type {boolean}
-     * @memberof CartDto
      */
     isConnected: boolean;
     /**
      * 
-     * @type {DeviceState}
-     * @memberof CartDto
      */
     deviceState: DeviceState;
     /**
      * The COM port the device is connected to.
-     * @type {string}
-     * @memberof CartDto
      */
     comPort: string;
     /**
      * 
-     * @type {ConnectionType}
-     * @memberof CartDto
      */
     connectionType: ConnectionType;
     /**
      * The IP address of the device (for TCP connections).
-     * @type {string}
-     * @memberof CartDto
      */
     ipAddress: string;
     /**
      * The TCP port of the device (for TCP connections).
-     * @type {number}
-     * @memberof CartDto
      */
     tcpPort: number;
     /**
      * The user-friendly name of the device.
-     * @type {string}
-     * @memberof CartDto
      */
     name: string;
     /**
      * The firmware version of the device.
-     * @type {string}
-     * @memberof CartDto
      */
     fwVersion: string;
     /**
      * Indicates whether the device is compatible with the current application version.
-     * @type {boolean}
-     * @memberof CartDto
      */
     isCompatible: boolean;
     /**
      * 
-     * @type {HardwareVariant}
-     * @memberof CartDto
      */
     hardwareVariant: HardwareVariant;
     /**
      * Indicates whether the device is running minimal firmware rather than full firmware.
-     * @type {boolean}
-     * @memberof CartDto
      */
     isMinimalFirmware: boolean;
     /**
      * The firmware build timestamp reported by the device.
-     * @type {string}
-     * @memberof CartDto
      */
     buildTimestamp: string;
     /**
      * The reported Teensy CPU clock speed in MHz. Null when the device did not report it.
-     * @type {number}
-     * @memberof CartDto
      */
     cpuMhz?: number | null;
     /**
      * The reported Teensy temperature in degrees Celsius. Null when the device did not report it.
-     * @type {number}
-     * @memberof CartDto
      */
     temperatureC?: number | null;
     /**
      * 
-     * @type {MachineType}
-     * @memberof CartDto
      */
     machine: MachineType;
     /**
      * 
-     * @type {VideoStandard}
-     * @memberof CartDto
      */
     videoStandard: VideoStandard;
     /**
      * The reported time-of-day clock frequency in Hz. Null when the device did not report it.
-     * @type {number}
-     * @memberof CartDto
      */
     todClockHz?: number | null;
     /**
      * 
-     * @type {CartStorageDto}
-     * @memberof CartDto
      */
     sdStorage: CartStorageDto;
     /**
      * 
-     * @type {CartStorageDto}
-     * @memberof CartDto
      */
     usbStorage: CartStorageDto;
     /**
      * The id of the transfer job holding the device. Null when the device is not busy with a transfer.
-     * @type {string}
-     * @memberof CartDto
      */
     activeTransferJobId?: string | null;
 }
@@ -239,14 +197,14 @@ export function CartDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean): C
         'hardwareVariant': HardwareVariantFromJSON(json['hardwareVariant']),
         'isMinimalFirmware': json['isMinimalFirmware'],
         'buildTimestamp': json['buildTimestamp'],
-        'cpuMhz': json['cpuMhz'] == null ? undefined : json['cpuMhz'],
-        'temperatureC': json['temperatureC'] == null ? undefined : json['temperatureC'],
+        'cpuMhz': json['cpuMhz'] === undefined ? undefined : json['cpuMhz'] === null ? null : json['cpuMhz'],
+        'temperatureC': json['temperatureC'] === undefined ? undefined : json['temperatureC'] === null ? null : json['temperatureC'],
         'machine': MachineTypeFromJSON(json['machine']),
         'videoStandard': VideoStandardFromJSON(json['videoStandard']),
-        'todClockHz': json['todClockHz'] == null ? undefined : json['todClockHz'],
+        'todClockHz': json['todClockHz'] === undefined ? undefined : json['todClockHz'] === null ? null : json['todClockHz'],
         'sdStorage': CartStorageDtoFromJSON(json['sdStorage']),
         'usbStorage': CartStorageDtoFromJSON(json['usbStorage']),
-        'activeTransferJobId': json['activeTransferJobId'] == null ? undefined : json['activeTransferJobId'],
+        'activeTransferJobId': json['activeTransferJobId'] === undefined ? undefined : json['activeTransferJobId'] === null ? null : json['activeTransferJobId'],
     };
 }
 

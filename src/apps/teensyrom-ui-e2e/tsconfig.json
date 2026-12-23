@@ -1,6 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // Cypress's spec bundler resolves the workspace's path aliases only with a baseUrl, which
+    // TypeScript 6 deprecates and 7 removes.
+    "baseUrl": "../..",
+    "ignoreDeprecations": "6.0",
     "allowJs": true,
     "outDir": "../../dist/out-tsc",
     "module": "esnext",

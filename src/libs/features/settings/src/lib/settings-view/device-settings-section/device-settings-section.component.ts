@@ -1,5 +1,5 @@
-import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormArray, FormGroup, AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ScalingCardComponent, IconLabelComponent } from '@teensyrom-nx/ui/components';
@@ -38,7 +38,6 @@ export interface DeviceSettingsCard {
   selector: 'lib-device-settings-section',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatIconModule,
     ScalingCardComponent,
@@ -48,6 +47,7 @@ export interface DeviceSettingsCard {
     AudioInputDeviceListComponent,
   ],
   templateUrl: './device-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './device-settings-section.component.scss',
 })
 export class DeviceSettingsSectionComponent {
@@ -95,7 +95,9 @@ export class DeviceSettingsSectionComponent {
       const entry = controls.find((c) => c.get('deviceId')?.value === device.deviceId);
       return {
         device,
-        group: entry ? (entry as FormGroup) : this.getDefaultGroup(device.deviceId, createDefaultGroup),
+        group: entry
+          ? (entry as FormGroup)
+          : this.getDefaultGroup(device.deviceId, createDefaultGroup),
         hasEntry: !!entry,
         isOnline: device.deviceState !== DeviceState.ConnectionLost,
       };

@@ -29,20 +29,14 @@ import {
 export interface TransferOriginDto {
     /**
      * 
-     * @type {TransferOriginKind}
-     * @memberof TransferOriginDto
      */
     kind: TransferOriginKind;
     /**
      * 
-     * @type {string}
-     * @memberof TransferOriginDto
      */
     watchFolderId?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof TransferOriginDto
      */
     watchFolderPath?: string | null;
 }
@@ -68,8 +62,8 @@ export function TransferOriginDtoFromJSONTyped(json: any, ignoreDiscriminator: b
     return {
         
         'kind': TransferOriginKindFromJSON(json['kind']),
-        'watchFolderId': json['watchFolderId'] == null ? undefined : json['watchFolderId'],
-        'watchFolderPath': json['watchFolderPath'] == null ? undefined : json['watchFolderPath'],
+        'watchFolderId': json['watchFolderId'] === undefined ? undefined : json['watchFolderId'] === null ? null : json['watchFolderId'],
+        'watchFolderPath': json['watchFolderPath'] === undefined ? undefined : json['watchFolderPath'] === null ? null : json['watchFolderPath'],
     };
 }
 

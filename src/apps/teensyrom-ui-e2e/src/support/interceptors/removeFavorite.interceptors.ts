@@ -22,7 +22,7 @@ import {
 
 export const REMOVE_FAVORITE_ENDPOINT: EndpointDefinition = {
   method: 'DELETE' as Method,
-  pattern: 'http://localhost:5168/devices/*/storage/*/favorite*',
+  pattern: '/api/devices/*/storage/*/favorite*',
   alias: 'removeFavorite',
 } as const;
 
@@ -53,7 +53,7 @@ export interface InterceptRemoveFavoriteOptions {
 
 /**
  * Intercepts DELETE /devices/{deviceId}/storage/{storageType}/favorite - Remove favorite endpoint
- * Route matches any deviceId and storageType via wildcard: DELETE http://localhost:5168/devices/<wildcard>/storage/<wildcard>/favorite
+ * Route matches any deviceId and storageType via wildcard: DELETE /api/devices/<wildcard>/storage/<wildcard>/favorite
  * Supports filesystem favorite state management and cleanup scenarios
  * Uses primitive functions for simplified implementation and RFC 9110 compliance
  *

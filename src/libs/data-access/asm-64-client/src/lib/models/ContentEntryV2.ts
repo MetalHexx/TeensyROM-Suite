@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface ContentEntryV2 {
     /**
      * 
-     * @type {string}
-     * @memberof ContentEntryV2
      */
     path?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ContentEntryV2
      */
     id?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ContentEntryV2
      */
     size?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ContentEntryV2
      */
     date?: number;
 }

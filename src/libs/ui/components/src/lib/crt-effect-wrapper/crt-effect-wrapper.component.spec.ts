@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { vi, Mock } from 'vitest';
 import { CrtEffectWrapperComponent } from './crt-effect-wrapper.component';
 import { CrtSettings } from './crt-settings.interface';
@@ -37,7 +37,9 @@ const mockRendererInstance: {
 
 vi.mock('./webgl/crt-renderer', () => ({
   CrtRenderer: Object.assign(
-    vi.fn(() => mockRendererInstance),
+    vi.fn(function () {
+      return mockRendererInstance;
+    }),
     { isSupported: vi.fn(() => false) }
   ),
 }));
@@ -46,6 +48,7 @@ vi.mock('./webgl/crt-renderer', () => ({
 @Component({
   standalone: true,
   imports: [CrtEffectWrapperComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-crt-effect-wrapper [settings]="settings" [enabled]="enabled">
       <div class="projected-content">Test Content</div>
@@ -61,6 +64,7 @@ class TestHostComponent {
 @Component({
   standalone: true,
   imports: [CrtEffectWrapperComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-crt-effect-wrapper [settings]="settings" [enabled]="enabled">
       <video #testVideo></video>
@@ -392,6 +396,7 @@ describe('CrtEffectWrapperComponent WebGL Video Support (mocked as supported)', 
 @Component({
   standalone: true,
   imports: [CrtEffectWrapperComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-crt-effect-wrapper #crtWrapper [settings]="settings">
       <div class="image-container">

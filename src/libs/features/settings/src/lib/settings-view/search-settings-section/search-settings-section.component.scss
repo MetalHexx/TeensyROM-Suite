@@ -55,7 +55,7 @@ form {
 
   .group-error {
     margin-top: var(--spacing-sm);
-    color: var(--mdc-theme-error, #f44336);
+    color: var(--mat-theme-error, #f44336);
     font-size: 0.875rem;
   }
 }
@@ -86,7 +86,7 @@ form {
       text-align: center;
       font-weight: 600;
       font-size: 1.1rem;
-      color: var(--mdc-theme-primary, #3f51b5);
+      color: var(--mat-theme-primary, #3f51b5);
     }
   }
 }

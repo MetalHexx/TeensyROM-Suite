@@ -1,4 +1,4 @@
-import { Component, input, output, inject } from '@angular/core';
+import { Component, input, output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PreferencesService } from '@teensyrom-nx/ui/styles';
 import { ConfirmationDialogComponent } from '../../confirmation-dialog/confirmation-dialog.component';
@@ -37,6 +37,7 @@ import { TooltipConfig, TooltipPosition } from '../../tooltip/tooltip.directive'
   standalone: true,
   imports: [IconButtonComponent],
   templateUrl: './directory-navigate.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './directory-navigate.component.scss',
 })
 export class DirectoryNavigateComponent {

@@ -29,8 +29,6 @@ import {
 export interface ActiveIndexRunsResponse {
     /**
      * 
-     * @type {Array<IndexRunDto>}
-     * @memberof ActiveIndexRunsResponse
      */
     runs: Array<IndexRunDto>;
 }

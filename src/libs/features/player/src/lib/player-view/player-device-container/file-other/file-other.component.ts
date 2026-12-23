@@ -1,4 +1,4 @@
-import { Component, input, inject, computed } from '@angular/core';
+import { Component, input, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -25,6 +25,7 @@ import { YouTubeDialogComponent } from './youtube-dialog/youtube-dialog.componen
     ActionLinkComponent,
   ],
   templateUrl: './file-other.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-other.component.scss',
 })
 export class FileOtherComponent {

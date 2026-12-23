@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface DeleteThemeResponse {
     /**
      * A message indicating the result of the delete operation.
-     * @type {string}
-     * @memberof DeleteThemeResponse
      */
     message: string;
 }

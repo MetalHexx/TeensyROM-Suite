@@ -36,26 +36,18 @@ import {
 export interface ThemeDto {
     /**
      * The theme id: lowercase letters, digits and single hyphens.
-     * @type {string}
-     * @memberof ThemeDto
      */
     id: string;
     /**
      * Display name, 1-24 characters after trimming, with no control characters.
-     * @type {string}
-     * @memberof ThemeDto
      */
     name: string;
     /**
      * 
-     * @type {ThemeKind}
-     * @memberof ThemeDto
      */
     kind: ThemeKind;
     /**
      * 
-     * @type {ThemePartsDto}
-     * @memberof ThemeDto
      */
     parts: ThemePartsDto;
 }

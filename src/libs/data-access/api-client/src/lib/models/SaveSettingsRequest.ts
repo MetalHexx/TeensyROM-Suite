@@ -58,32 +58,22 @@ export interface SaveSettingsRequest {
     /**
      * Per-device settings, applied by device ID to devices that already have an entry.
      * Devices omitted here keep their saved settings, and IDs without an existing entry are ignored.
-     * @type {Array<DeviceSettingsDto>}
-     * @memberof SaveSettingsRequest
      */
     knownDevices: Array<DeviceSettingsDto>;
     /**
      * 
-     * @type {PlayerSettingsDto}
-     * @memberof SaveSettingsRequest
      */
     playerSettings: PlayerSettingsDto;
     /**
      * 
-     * @type {FileTransferSettingsDto}
-     * @memberof SaveSettingsRequest
      */
     fileTransferSettings: FileTransferSettingsDto;
     /**
      * 
-     * @type {SearchSettingsDto}
-     * @memberof SaveSettingsRequest
      */
     searchSettings: SearchSettingsDto;
     /**
      * 
-     * @type {AppSettingsDto}
-     * @memberof SaveSettingsRequest
      */
     appSettings: AppSettingsDto;
 }

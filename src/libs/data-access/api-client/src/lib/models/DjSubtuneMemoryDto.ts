@@ -29,20 +29,14 @@ import {
 export interface DjSubtuneMemoryDto {
     /**
      * The subtune number, from 1 up to the tune's subtune count.
-     * @type {number}
-     * @memberof DjSubtuneMemoryDto
      */
     subtune: number;
     /**
      * Loop markers. At most 128, with unique ids.
-     * @type {Array<DjLoopMarkerDto>}
-     * @memberof DjSubtuneMemoryDto
      */
     markers: Array<DjLoopMarkerDto>;
     /**
      * 
-     * @type {any}
-     * @memberof DjSubtuneMemoryDto
      */
     settings?: any | null;
 }
@@ -68,7 +62,7 @@ export function DjSubtuneMemoryDtoFromJSONTyped(json: any, ignoreDiscriminator: 
         
         'subtune': json['subtune'],
         'markers': ((json['markers'] as Array<any>).map(DjLoopMarkerDtoFromJSON)),
-        'settings': json['settings'] == null ? undefined : json['settings'],
+        'settings': json['settings'] === undefined ? undefined : json['settings'] === null ? null : json['settings'],
     };
 }
 

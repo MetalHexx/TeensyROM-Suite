@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface AudioDeviceDto {
     /**
      * The device index used to identify this device for audio capture.
-     * @type {number}
-     * @memberof AudioDeviceDto
      */
     index: number;
     /**
      * The human-readable name of the audio device.
-     * @type {string}
-     * @memberof AudioDeviceDto
      */
     name: string;
     /**
      * The maximum number of input channels supported by this device.
-     * @type {number}
-     * @memberof AudioDeviceDto
      */
     maxInputChannels: number;
     /**
      * The default sample rate for this device in Hz.
-     * @type {number}
-     * @memberof AudioDeviceDto
      */
     defaultSampleRate: number;
 }

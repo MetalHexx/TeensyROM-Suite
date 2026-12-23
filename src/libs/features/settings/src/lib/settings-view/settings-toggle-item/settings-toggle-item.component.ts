@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
@@ -11,6 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
   standalone: true,
   imports: [MatSlideToggleModule, ReactiveFormsModule],
   templateUrl: './settings-toggle-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './settings-toggle-item.component.scss',
 })
 export class SettingsToggleItemComponent {

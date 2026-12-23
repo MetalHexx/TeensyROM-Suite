@@ -29,8 +29,6 @@ import {
 export interface ApplyDeviceThemeResponse {
     /**
      * 
-     * @type {DeviceThemeRecordDto}
-     * @memberof ApplyDeviceThemeResponse
      */
     record: DeviceThemeRecordDto;
 }

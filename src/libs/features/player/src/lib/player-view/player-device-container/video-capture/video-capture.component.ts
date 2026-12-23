@@ -1,5 +1,13 @@
-import { Component, computed, signal, inject, input, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  input,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { MatDialog } from '@angular/material/dialog';
 import {
   VideoStreamComponent,
@@ -16,14 +24,18 @@ import {
   isBuiltInPreset,
   VideoCaptureSession,
 } from '@teensyrom-nx/ui/components';
-import { CrtSettings, CRT_STORAGE, validatePresetName, crtVideoStandardFor } from '@teensyrom-nx/domain';
+import {
+  CrtSettings,
+  CRT_STORAGE,
+  validatePresetName,
+  crtVideoStandardFor,
+} from '@teensyrom-nx/domain';
 import { VideoDialogComponent } from './video-dialog/video-dialog.component';
 import { DeviceStore, SettingsStore } from '@teensyrom-nx/application';
 
 @Component({
   selector: 'lib-video-capture',
   imports: [
-    CommonModule,
     VideoStreamComponent,
     ContentOverlayContainerComponent,
     CrtEffectWrapperComponent,
@@ -34,6 +46,7 @@ import { DeviceStore, SettingsStore } from '@teensyrom-nx/application';
   ],
   templateUrl: './video-capture.component.html',
   styleUrl: './video-capture.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [VideoCaptureSession],
 })
 export class VideoCaptureComponent {
@@ -57,7 +70,10 @@ export class VideoCaptureComponent {
    * Shows "Default" to users instead of context-based labels like "Small Video (WebGL)".
    */
   protected readonly currentPresetLabel = computed(() => 'Default');
-  protected readonly excludePresets = computed(() => [CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL, CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]);
+  protected readonly excludePresets = computed(() => [
+    CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL,
+    CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL,
+  ]);
 
   /**
    * Validation function for custom preset names.
@@ -69,7 +85,9 @@ export class VideoCaptureComponent {
   };
 
   protected readonly isCrtEnabled = signal<boolean>(true);
-  protected readonly crtSettings = signal<CrtSettings>(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL]);
+  protected readonly crtSettings = signal<CrtSettings>(
+    CRT_PRESETS[CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL]
+  );
   protected readonly showCrtControls = signal<boolean>(false);
   protected readonly isDeviceSelectorOpen = signal<boolean>(false);
   protected readonly showDeviceSelector = signal<boolean>(false);
@@ -90,20 +108,23 @@ export class VideoCaptureComponent {
   constructor() {
     void this.session.start(() => this.settingsStore.videoDeviceIdForDevice(this.deviceId())());
 
-    effect(() => {
-      const deviceId = this.deviceId();
-      if (deviceId) {
-        const savedSettings = this.crtStorage.load(deviceId, 'video-compact');
-        if (savedSettings) {
-          this.crtSettings.set(savedSettings);
-        } else {
-          this.crtSettings.set({
-            ...CRT_PRESETS[CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL],
-            videoStandard: this.deviceStandard(),
-          });
+    effect(
+      () => {
+        const deviceId = this.deviceId();
+        if (deviceId) {
+          const savedSettings = this.crtStorage.load(deviceId, 'video-compact');
+          if (savedSettings) {
+            this.crtSettings.set(savedSettings);
+          } else {
+            this.crtSettings.set({
+              ...CRT_PRESETS[CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL],
+              videoStandard: this.deviceStandard(),
+            });
+          }
         }
-      }
-    }, { allowSignalWrites: true });
+      },
+      { allowSignalWrites: true }
+    );
   }
 
   protected onDeviceSelectorOpenedChange(isOpen: boolean): void {
@@ -130,7 +151,9 @@ export class VideoCaptureComponent {
     const stream = this.session.stream();
     if (!stream) return;
 
-    const deviceLabel = this.devices().find(d => d.deviceId === this.session.selectedDeviceId())?.label || 'Video Capture';
+    const deviceLabel =
+      this.devices().find((d) => d.deviceId === this.session.selectedDeviceId())?.label ||
+      'Video Capture';
     const selectedDeviceId = this.session.selectedDeviceId() || '';
 
     const dialogRef = this.dialog.open(VideoDialogComponent, {
@@ -159,21 +182,21 @@ export class VideoCaptureComponent {
    * Toggle CRT effect on/off
    */
   toggleCrtEffect(): void {
-    this.isCrtEnabled.update(enabled => !enabled);
+    this.isCrtEnabled.update((enabled) => !enabled);
   }
 
   /**
    * Toggle CRT controls panel visibility
    */
   toggleCrtControls(): void {
-    this.showCrtControls.update(show => !show);
+    this.showCrtControls.update((show) => !show);
   }
 
   /**
    * Toggle device selector visibility
    */
   toggleDeviceSelector(): void {
-    this.showDeviceSelector.update(show => !show);
+    this.showDeviceSelector.update((show) => !show);
   }
 
   /**
@@ -202,7 +225,7 @@ export class VideoCaptureComponent {
       settings = { ...CRT_PRESETS[presetName], videoStandard: this.deviceStandard() };
     } else {
       const customPresets = this.crtStorage.loadCustomPresets();
-      const preset = customPresets.find(p => p.name === presetName);
+      const preset = customPresets.find((p) => p.name === presetName);
 
       if (!preset) {
         console.warn(`[VideoCaptureComponent] Custom preset not found: ${presetName}`);

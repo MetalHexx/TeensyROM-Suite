@@ -222,15 +222,13 @@ export function retryOperation<T>(
 ): Cypress.Chainable<T> {
   const { maxRetries = 3, operationName = 'Operation' } = options;
 
-  let attempts = 0;
+  const attempts = 0;
 
   // For now, just attempt the operation once without retry logic
   // TODO: Implement proper retry mechanism that works with Cypress and TypeScript
   if (attempts > 1) {
     cy.log(`🔄 ${operationName} retry attempt ${attempts - 1}/${maxRetries}`);
   }
-
-  attempts++;
 
   return operation();
 }

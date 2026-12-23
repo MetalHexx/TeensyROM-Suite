@@ -20,7 +20,7 @@
 export const VideoStandard = {
     Unknown: 'Unknown',
     Ntsc: 'NTSC',
-    Pal: 'PAL'
+    Pal: 'PAL',
 } as const;
 export type VideoStandard = typeof VideoStandard[keyof typeof VideoStandard];
 

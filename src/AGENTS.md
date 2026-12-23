@@ -2,7 +2,7 @@
 
 TeensyROM Suite is a set of apps for the [TeensyROM](https://github.com/SensoriumEmbedded/TeensyROM) cartridge, which holds a Commodore 64's games, demos, SID tunes and images. The suite puts that whole library a click, a command or a sentence away, and plays it on a real C64: browse, search and launch, stream and auto-play, copy files to the cart, script it from a terminal, ask an AI for a set, or DJ with real C64s as decks. Every app is a client of one local service, Trom API, so they all work with the same carts at once, on Windows, macOS, Linux and Raspberry Pi.
 
-Stack: **.NET 11 Web API + Angular 19 (Nx monorepo)**. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here.
+Stack: **.NET 11 Web API + Angular 22 (Nx monorepo)**. This directory (`src/`) is the Nx workspace root: run `pnpm` and `nx` from here.
 
 Deeper knowledge: the product docs in [`docs/`](../docs/README.md) (what each app does; [contributing](../docs/contributing.md) builds from source), and the developer skills in `.claude/skills/` for layers and coding standards: `architecture-overview`, `backend-architecture`, `state-standards`, `service-standards`, `testing-standards`, `ui-component-coding-standards`, `style-guide`, `nx-library-standards`. Load the one that matches your task.
 
@@ -117,9 +117,10 @@ Style:
 - Install: `pnpm install` (bootstrap SIDablist first).
 - Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
 - Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
+- Infrastructure integration specs: `pnpm nx run infrastructure:test:integration`. The `device/` specs need Trom API up on 10213; the target is not in CI.
 - Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the hardware suites.
 - API: build with `dotnet build` on `apps/api/TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`).
-- API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine` and `IndexHub.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).
+- API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine`, `IndexHub.` and `Indexing.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).
 - Desktop app (from `src/`): `pnpm desktop:start` builds the UI and a host-platform self-contained API publish, then opens it; `pnpm desktop:package` makes an installer and `pnpm desktop:package:dir` an unpacked build. It publishes the API in Release, so stop a running engine first (Windows locks the files).
 - CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
 - Toolchain: the .NET 11 SDK (root `global.json` pins 11.0.100; no previews), which includes the .NET 11 runtime the `net11.0` projects run and test on. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).

@@ -29,50 +29,34 @@ import {
 export interface SearchResponse {
     /**
      * The list of files that match the search criteria.
-     * @type {Array<FileItemDto>}
-     * @memberof SearchResponse
      */
     files: Array<FileItemDto>;
     /**
      * The search text that was used.
-     * @type {string}
-     * @memberof SearchResponse
      */
     searchText: string;
     /**
      * The total number of files found (before pagination).
-     * @type {number}
-     * @memberof SearchResponse
      */
     totalCount: number;
     /**
      * The number of results returned in this page.
-     * @type {number}
-     * @memberof SearchResponse
      */
     count: number;
     /**
      * The number of results that were skipped for pagination.
-     * @type {number}
-     * @memberof SearchResponse
      */
     skip: number;
     /**
      * The maximum number of results that were requested.
-     * @type {number}
-     * @memberof SearchResponse
      */
     take: number;
     /**
      * Indicates whether there are more results available.
-     * @type {boolean}
-     * @memberof SearchResponse
      */
     hasMore: boolean;
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof SearchResponse
      */
     message: string;
 }

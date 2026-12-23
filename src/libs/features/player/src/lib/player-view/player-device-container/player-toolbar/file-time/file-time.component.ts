@@ -1,10 +1,10 @@
-import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'lib-file-time',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './file-time.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-time.component.scss',
 })
 export class FileTimeComponent {
@@ -16,9 +16,7 @@ export class FileTimeComponent {
   formattedCurrentTime = computed(() => this.formatTime(this.currentTime()));
   formattedTotalTime = computed(() => this.formatTime(this.totalTime()));
 
-  formattedTime = computed(
-    () => `${this.formattedCurrentTime()} / ${this.formattedTotalTime()}`
-  );
+  formattedTime = computed(() => `${this.formattedCurrentTime()} / ${this.formattedTotalTime()}`);
 
   private formatTime(milliseconds: number): string {
     if (milliseconds < 0) return '0:00';

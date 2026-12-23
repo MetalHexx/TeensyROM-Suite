@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface SetWatchFolderFileTypesBody {
     /**
      * Send every file that lands in the folder, not only known types.
-     * @type {boolean}
-     * @memberof SetWatchFolderFileTypesBody
      */
     allFileTypes?: boolean | null;
     /**
      * Send everything inside archives that land in the folder, not only known types.
-     * @type {boolean}
-     * @memberof SetWatchFolderFileTypesBody
      */
     allFileTypesInArchives?: boolean | null;
 }
@@ -50,8 +46,8 @@ export function SetWatchFolderFileTypesBodyFromJSONTyped(json: any, ignoreDiscri
     }
     return {
         
-        'allFileTypes': json['allFileTypes'] == null ? undefined : json['allFileTypes'],
-        'allFileTypesInArchives': json['allFileTypesInArchives'] == null ? undefined : json['allFileTypesInArchives'],
+        'allFileTypes': json['allFileTypes'] === undefined ? undefined : json['allFileTypes'] === null ? null : json['allFileTypes'],
+        'allFileTypesInArchives': json['allFileTypesInArchives'] === undefined ? undefined : json['allFileTypesInArchives'] === null ? null : json['allFileTypesInArchives'],
     };
 }
 

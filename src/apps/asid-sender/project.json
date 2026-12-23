@@ -6,11 +6,13 @@
   "tags": ["scope:asid-sender", "type:application"],
   "targets": {
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/apps/asid-sender"
+      ],
       "options": {
         "passWithNoTests": true,
-        "reportsDirectory": "coverage/apps/asid-sender"
+        "coverage.reportsDirectory": "../../coverage/apps/asid-sender"
       }
     }
   }

@@ -1,4 +1,4 @@
-import { Component, effect } from '@angular/core';
+import { Component, effect, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { storeSignal } from './external-store';
@@ -38,7 +38,12 @@ class FakeStore {
   }
 }
 
-@Component({ selector: 'lib-test-host', standalone: true, template: '' })
+@Component({
+  selector: 'lib-test-host',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '',
+})
 class TestHostComponent {
   readonly store = new FakeStore();
   readonly value = storeSignal(this.store);

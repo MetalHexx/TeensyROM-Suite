@@ -21,32 +21,22 @@ import { mapValues } from '../runtime';
 export interface SearchWeightsDto {
     /**
      * Weight for title field (default: 1.0).
-     * @type {number}
-     * @memberof SearchWeightsDto
      */
     title: number;
     /**
      * Weight for file name field (default: 0.1).
-     * @type {number}
-     * @memberof SearchWeightsDto
      */
     fileName: number;
     /**
      * Weight for file path field (default: 0.1).
-     * @type {number}
-     * @memberof SearchWeightsDto
      */
     filePath: number;
     /**
      * Weight for creator field (default: 0.1).
-     * @type {number}
-     * @memberof SearchWeightsDto
      */
     creator: number;
     /**
      * Weight for description field (default: 1.0).
-     * @type {number}
-     * @memberof SearchWeightsDto
      */
     description: number;
 }

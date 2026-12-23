@@ -10,6 +10,7 @@
     "build": {
       "executor": "@angular-devkit/build-angular:application",
       "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/teensyrom-ui",
         "index": "apps/teensyrom-ui/src/index.html",
@@ -55,13 +56,21 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      },
-      "defaultConfiguration": "production"
+      }
     },
     "serve": {
       "continuous": true,
       "executor": "@angular-devkit/build-angular:dev-server",
-      "dependsOn": [{ "projects": ["asid-sender"], "target": "build" }],
+      "dependsOn": [
+        {
+          "projects": ["asid-sender"],
+          "target": "build"
+        }
+      ],
+      "defaultConfiguration": "development",
+      "readyWhen": {
+        "signal": true
+      },
       "options": {
         "host": "0.0.0.0",
         "prebundle": {
@@ -81,8 +90,7 @@
         "development": {
           "buildTarget": "teensyrom-ui:build:development"
         }
-      },
-      "defaultConfiguration": "development"
+      }
     },
     "extract-i18n": {
       "executor": "@angular-devkit/build-angular:extract-i18n",
@@ -90,14 +98,35 @@
         "buildTarget": "teensyrom-ui:build"
       }
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "options": {
+        "cwd": "apps/teensyrom-ui",
+        "command": "tsc --noEmit -p tsconfig.app.json"
+      }
+    },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     },
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "outputs": [
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/apps/teensyrom-ui"
+      ],
       "options": {
-        "reportsDirectory": "../../coverage/apps/teensyrom-ui"
+        "coverage.reportsDirectory": "../../coverage/apps/teensyrom-ui"
       }
     },
     "test-ui-watch": {
@@ -117,7 +146,11 @@
         "port": 4200,
         "staticFilePath": "dist/apps/teensyrom-ui/browser",
         "spa": true
-      }
+      },
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"]
     }
   }
 }

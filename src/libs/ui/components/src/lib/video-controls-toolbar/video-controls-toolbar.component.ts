@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-layout.component';
 import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
@@ -47,10 +47,9 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
   selector: 'lib-video-controls-toolbar',
   standalone: true,
   imports: [
-    CommonModule,
     CompactCardLayoutComponent,
-    IconButtonComponent,
-  ],
+    IconButtonComponent
+],
   templateUrl: './video-controls-toolbar.component.html',
   styleUrl: './video-controls-toolbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

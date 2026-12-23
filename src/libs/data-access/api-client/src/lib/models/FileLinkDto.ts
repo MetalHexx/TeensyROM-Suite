@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface FileLinkDto {
     /**
      * The display name of the link.
-     * @type {string}
-     * @memberof FileLinkDto
      */
     name: string;
     /**
      * The URL of the link.
-     * @type {string}
-     * @memberof FileLinkDto
      */
     url: string;
 }

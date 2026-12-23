@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface RenameDeviceBody {
     /**
      * The new device name: 1 to 24 characters after trimming, with no control characters.
-     * @type {string}
-     * @memberof RenameDeviceBody
      */
     name: string;
 }

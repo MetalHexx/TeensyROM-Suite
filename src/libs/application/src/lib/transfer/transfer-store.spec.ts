@@ -77,6 +77,7 @@ describe('TransferStore', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.resetAllMocks();
   });
 
   describe('target device', () => {

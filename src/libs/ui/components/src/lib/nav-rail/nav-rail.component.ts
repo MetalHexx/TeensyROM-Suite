@@ -1,5 +1,13 @@
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { ScalingCompactCardComponent } from '../scaling-compact-card/scaling-compact-card.component';
 import { NavRailItem } from './nav-rail.model';
 import { NavRailItemComponent } from './nav-rail-item.component';
@@ -32,9 +40,10 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
 @Component({
   selector: 'lib-nav-rail',
   standalone: true,
-  imports: [CommonModule, ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
+  imports: [ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
   templateUrl: './nav-rail.component.html',
   styleUrl: './nav-rail.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '(mouseenter)': 'onMouseEnter()',
     '(mouseleave)': 'onMouseLeave()',
@@ -187,7 +196,7 @@ export class NavRailComponent {
   onPinClick(): void {
     const newPinnedState = !this.isPinned();
     this.isPinned.set(newPinnedState);
-    
+
     if (newPinnedState) {
       // When pinning, expand immediately
       this.clearCollapseTimer();
@@ -206,7 +215,7 @@ export class NavRailComponent {
         position: TooltipPosition.Right,
       };
     }
-    
+
     this.pinClick.emit(newPinnedState);
   }
 

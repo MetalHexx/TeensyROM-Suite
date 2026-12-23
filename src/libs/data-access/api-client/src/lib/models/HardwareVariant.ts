@@ -20,7 +20,7 @@
 export const HardwareVariant = {
     Unknown: 'Unknown',
     TeensyRom: 'TeensyRom',
-    TeensyRomPlus: 'TeensyRomPlus'
+    TeensyRomPlus: 'TeensyRomPlus',
 } as const;
 export type HardwareVariant = typeof HardwareVariant[keyof typeof HardwareVariant];
 

@@ -32,7 +32,7 @@ Examples:
 ❌ **Bad**: `cy.get('[data-testid="device-power-button"]')`
 
 ✅ **Good**: `cy.intercept(DEVICE_ENDPOINTS.FIND_DEVICES.method, DEVICE_ENDPOINTS.FIND_DEVICES.pattern, ...)`  
-❌ **Bad**: `cy.intercept('GET', 'http://localhost:5168/devices*', ...)`
+❌ **Bad**: `cy.intercept('GET', '/api/devices*', ...)`
 
 ---
 
@@ -68,12 +68,12 @@ import { APP_ROUTES } from '../support/constants/app-routes.constants';
 
 **Contains**:
 
-- `API_CONFIG` - Base URL (`http://localhost:5168`—no /api prefix), timeout settings
+- `API_CONFIG` - The `/api` route prefix (no base URL)
 - `DEVICE_ENDPOINTS` - Endpoint objects with `method` (GET/POST/DELETE) and `pattern` (URL with wildcards)
 - `INTERCEPT_ALIASES` - Readable names for `cy.intercept().as()` aliases
 - `createProblemDetailsResponse()` - Helper to build error responses matching ProblemDetails spec
 
-**Key insight**: The API has no `/api` prefix—routes go directly to `localhost:5168/devices`, not `localhost:5168/api/devices`.
+**Key insight**: Every route starts with `/api/`, and patterns are host-agnostic (`/api/devices*`). The app calls a different origin in development than in a static build, so a pattern that names a host or port stops matching.
 
 **Usage**:
 

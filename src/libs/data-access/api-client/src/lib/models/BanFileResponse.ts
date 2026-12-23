@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface BanFileResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof BanFileResponse
      */
     message: string;
     /**
      * The whole file name recorded in the banned files list.
-     * @type {string}
-     * @memberof BanFileResponse
      */
     bannedFileName: string;
     /**
      * True when the file name was already banned and nothing was changed.
-     * @type {boolean}
-     * @memberof BanFileResponse
      */
     alreadyBanned: boolean;
 }

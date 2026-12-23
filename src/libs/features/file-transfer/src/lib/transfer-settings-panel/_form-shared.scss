@@ -9,8 +9,8 @@
   --mat-form-field-container-height: 52px;
   --mat-form-field-filled-with-label-container-padding-top: 20px;
   --mat-form-field-filled-with-label-container-padding-bottom: 6px;
-  --mdc-filled-text-field-container-color: rgba(255, 255, 255, 0.08);
-  --mdc-filled-text-field-disabled-container-color: rgba(255, 255, 255, 0.05);
+  --mat-form-field-filled-container-color: rgba(255, 255, 255, 0.08);
+  --mat-form-field-filled-disabled-container-color: rgba(255, 255, 255, 0.05);
 }
 
 * {
@@ -58,18 +58,18 @@
 
 .storage-toggle {
   flex: 0 0 auto;
-  --mat-standard-button-toggle-height: 28px;
-  --mat-standard-button-toggle-shape: var(--border-radius-sm);
-  --mat-standard-button-toggle-label-text-size: 0.75rem;
-  --mat-standard-button-toggle-background-color: transparent;
-  --mat-standard-button-toggle-text-color: var(--color-dimmed-light);
-  --mat-standard-button-toggle-selected-state-background-color: var(--color-primary);
-  --mat-standard-button-toggle-selected-state-text-color: #fff;
-  --mat-standard-button-toggle-disabled-state-background-color: transparent;
-  --mat-standard-button-toggle-disabled-state-text-color: var(--color-dimmed);
-  --mat-standard-button-toggle-disabled-selected-state-background-color: var(--color-primary);
-  --mat-standard-button-toggle-disabled-selected-state-text-color: #fff;
-  --mat-standard-button-toggle-divider-color: rgba(255, 255, 255, 0.3);
+  --mat-button-toggle-height: 28px;
+  --mat-button-toggle-shape: var(--border-radius-sm);
+  --mat-button-toggle-label-text-size: 0.75rem;
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-text-color: var(--color-dimmed-light);
+  --mat-button-toggle-selected-state-background-color: var(--color-primary);
+  --mat-button-toggle-selected-state-text-color: #fff;
+  --mat-button-toggle-disabled-state-background-color: transparent;
+  --mat-button-toggle-disabled-state-text-color: var(--color-dimmed);
+  --mat-button-toggle-disabled-selected-state-background-color: var(--color-primary);
+  --mat-button-toggle-disabled-selected-state-text-color: #fff;
+  --mat-button-toggle-divider-color: rgba(255, 255, 255, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
@@ -91,7 +91,7 @@
   justify-content: flex-end;
   gap: var(--spacing-sm);
   // Compact buttons, matching the wireframes.
-  --mdc-outlined-button-container-height: 32px;
-  --mdc-filled-button-container-height: 32px;
-  --mdc-text-button-container-height: 32px;
+  --mat-button-outlined-container-height: 32px;
+  --mat-button-filled-container-height: 32px;
+  --mat-button-text-container-height: 32px;
 }

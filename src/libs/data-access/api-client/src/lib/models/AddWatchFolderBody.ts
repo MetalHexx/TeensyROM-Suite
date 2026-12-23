@@ -29,44 +29,30 @@ import {
 export interface AddWatchFolderBody {
     /**
      * The absolute path of the folder to watch, on the engine's machine.
-     * @type {string}
-     * @memberof AddWatchFolderBody
      */
     path?: string;
     /**
      * The chip id of the device that receives the folder's files.
-     * @type {string}
-     * @memberof AddWatchFolderBody
      */
     deviceId?: string;
     /**
      * 
-     * @type {TeensyStorageType}
-     * @memberof AddWatchFolderBody
      */
     storageType?: TeensyStorageType;
     /**
      * The directory on the device storage that receives the files. Defaults to `/auto-transfer`.
-     * @type {string}
-     * @memberof AddWatchFolderBody
      */
     devicePath?: string | null;
     /**
      * Launch one file after each completed transfer, even when the auto-launch setting is off.
-     * @type {boolean}
-     * @memberof AddWatchFolderBody
      */
     launch?: boolean;
     /**
      * Send every file that lands in the folder, not only known types. Applies only when this add creates the folder.
-     * @type {boolean}
-     * @memberof AddWatchFolderBody
      */
     allFileTypes?: boolean;
     /**
      * Send everything inside archives that land in the folder, not only known types. Applies only when this add creates the folder.
-     * @type {boolean}
-     * @memberof AddWatchFolderBody
      */
     allFileTypesInArchives?: boolean;
 }
@@ -93,7 +79,7 @@ export function AddWatchFolderBodyFromJSONTyped(json: any, ignoreDiscriminator: 
         'path': json['path'] == null ? undefined : json['path'],
         'deviceId': json['deviceId'] == null ? undefined : json['deviceId'],
         'storageType': json['storageType'] == null ? undefined : TeensyStorageTypeFromJSON(json['storageType']),
-        'devicePath': json['devicePath'] == null ? undefined : json['devicePath'],
+        'devicePath': json['devicePath'] === undefined ? undefined : json['devicePath'] === null ? null : json['devicePath'],
         'launch': json['launch'] == null ? undefined : json['launch'],
         'allFileTypes': json['allFileTypes'] == null ? undefined : json['allFileTypes'],
         'allFileTypesInArchives': json['allFileTypesInArchives'] == null ? undefined : json['allFileTypesInArchives'],

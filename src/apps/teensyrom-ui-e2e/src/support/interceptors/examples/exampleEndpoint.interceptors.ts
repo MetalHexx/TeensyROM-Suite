@@ -15,7 +15,7 @@ import type { EndpointDefinition } from '../primitives/interceptor-primitives';
  */
 export const SAMPLE_ENDPOINT: EndpointDefinition = {
   method: 'GET',
-  pattern: 'http://localhost:5168/api/sample*',
+  pattern: '/api/sample*',
   alias: 'sampleEndpoint',
 };
 

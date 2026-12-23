@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -11,6 +11,7 @@ import { MenuItem } from '@teensyrom-nx/ui/components';
   standalone: true,
   imports: [MatIconModule, MatListModule, MatSidenavModule, MenuItemComponent],
   templateUrl: './nav-menu.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './nav-menu.component.scss',
 })
 export class NavMenuComponent {

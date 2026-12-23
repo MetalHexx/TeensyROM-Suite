@@ -1410,18 +1410,18 @@ const phoneBreakpoint = getComputedStyle(document.documentElement)
 
 - **`.action-button-success`**: Maps `--color-success` to Material button text color (green success color)
 
-  - Only changes text color via `--mdc-outlined-button-label-text-color`
+  - Only changes text color via `--mat-button-outlined-label-text-color`
   - Preserves Material Design borders and styling
   - Includes hover and focus state overrides
 
 - **`.action-button-error`**: Maps `--color-error` to Material button text color (red error color)
 
-  - Only changes text color via `--mdc-outlined-button-label-text-color`
+  - Only changes text color via `--mat-button-outlined-label-text-color`
   - Preserves Material Design borders and styling
   - Includes hover and focus state overrides
 
 - **`.action-button-highlight`**: Maps `--color-highlight` to Material button text color (cyan accent color)
-  - Only changes text color via `--mdc-outlined-button-label-text-color`
+  - Only changes text color via `--mat-button-outlined-label-text-color`
   - Preserves Material Design borders and styling
   - Includes hover and focus state overrides
 

@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface DjSetSummaryDto {
     /**
      * The set id.
-     * @type {string}
-     * @memberof DjSetSummaryDto
      */
     id: string;
     /**
      * The set's display name.
-     * @type {string}
-     * @memberof DjSetSummaryDto
      */
     name: string;
     /**
      * How many rows the set holds.
-     * @type {number}
-     * @memberof DjSetSummaryDto
      */
     rowCount: number;
     /**
      * When the set was last changed, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjSetSummaryDto
      */
     updated: string;
 }

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
@@ -19,6 +19,7 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
   selector: 'lib-app-settings-section',
   imports: [CommonModule, ReactiveFormsModule, ScalingCardComponent, SettingsToggleItemComponent],
   templateUrl: './app-settings-section.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app-settings-section.component.scss',
 })
 export class AppSettingsSectionComponent {

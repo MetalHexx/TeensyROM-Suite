@@ -20,7 +20,7 @@
 export const IndexSkipKind = {
     Folder: 'Folder',
     File: 'File',
-    Entry: 'Entry'
+    Entry: 'Entry',
 } as const;
 export type IndexSkipKind = typeof IndexSkipKind[keyof typeof IndexSkipKind];
 

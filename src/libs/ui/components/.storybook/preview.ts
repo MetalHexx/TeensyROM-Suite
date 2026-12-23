@@ -1,4 +1,6 @@
 import { applicationConfig, type Preview } from '@storybook/angular';
+import { provideZoneChangeDetection } from '@angular/core';
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { withThemeByClassName } from '@storybook/addon-themes';
 import { setCompodocJson } from '@storybook/addon-docs/angular';
@@ -26,7 +28,11 @@ const preview: Preview = {
 
 export const decorators = [
   applicationConfig({
-    providers: [provideAnimations()],
+    providers: [
+      provideZoneChangeDetection({ eventCoalescing: true }),
+      provideAnimations(),
+      { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
+    ],
   }),
   withThemeByClassName({
     themes: { light: '', dark: 'dark-mode' },

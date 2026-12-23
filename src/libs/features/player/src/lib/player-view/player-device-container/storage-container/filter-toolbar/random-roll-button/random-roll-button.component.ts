@@ -1,4 +1,4 @@
-import { Component, output, input } from '@angular/core';
+import { Component, output, input, ChangeDetectionStrategy } from '@angular/core';
 import { IconButtonComponent, IconButtonColor, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
 
 const COMPONENT_CONSTANTS = {
@@ -21,6 +21,7 @@ const COMPONENT_CONSTANTS = {
   standalone: true,
   imports: [IconButtonComponent],
   templateUrl: './random-roll-button.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './random-roll-button.component.scss',
 })
 export class RandomRollButtonComponent {

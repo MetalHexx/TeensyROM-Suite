@@ -1,5 +1,16 @@
-import { Component, input, output, signal, TemplateRef, viewChild, ElementRef, ViewContainerRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  TemplateRef,
+  viewChild,
+  ElementRef,
+  ViewContainerRef,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+
 import { FocusTrap, FocusTrapFactory } from '@angular/cdk/a11y';
 import { Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -40,20 +51,21 @@ import { trigger, transition, style, animate } from '@angular/animations';
 @Component({
   selector: 'lib-dropdown-dialog',
   standalone: true,
-  imports: [CommonModule, OverlayModule],
+  imports: [OverlayModule],
   templateUrl: './dropdown-dialog.component.html',
   styleUrl: './dropdown-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('fadeInOut', [
       transition(':enter', [
         style({ opacity: 0, transform: 'scale(0.95)' }),
-        animate('150ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
+        animate('150ms ease-out', style({ opacity: 1, transform: 'scale(1)' })),
       ]),
       transition(':leave', [
-        animate('100ms ease-in', style({ opacity: 0, transform: 'scale(0.95)' }))
-      ])
-    ])
-  ]
+        animate('100ms ease-in', style({ opacity: 0, transform: 'scale(0.95)' })),
+      ]),
+    ]),
+  ],
 })
 export class DropdownDialogComponent {
   /** The injected CDK `Overlay` service, captured as a signal for use in `open()`. */
@@ -89,7 +101,10 @@ export class DropdownDialogComponent {
   closed = output<void>();
 
   /** Captures the injected `Overlay` service for use by `open()`. */
-  constructor(overlay: Overlay, private viewContainerRef: ViewContainerRef) {
+  constructor(
+    overlay: Overlay,
+    private viewContainerRef: ViewContainerRef
+  ) {
     this.overlay.set(overlay);
   }
 
@@ -103,17 +118,54 @@ export class DropdownDialogComponent {
 
     if (!triggerEl || !template || !overlay) return;
 
-    this.previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const centeredPositions = [
-      { originX: 'center' as const, originY: 'top' as const, overlayX: 'center' as const, overlayY: 'bottom' as const, offsetY: -8 },
-      { originX: 'center' as const, originY: 'bottom' as const, overlayX: 'center' as const, overlayY: 'top' as const, offsetY: 8 },
+      {
+        originX: 'center' as const,
+        originY: 'top' as const,
+        overlayX: 'center' as const,
+        overlayY: 'bottom' as const,
+        offsetY: -8,
+      },
+      {
+        originX: 'center' as const,
+        originY: 'bottom' as const,
+        overlayX: 'center' as const,
+        overlayY: 'top' as const,
+        offsetY: 8,
+      },
     ];
     const startEndPositions = [
-      { originX: 'start' as const, originY: 'bottom' as const, overlayX: 'start' as const, overlayY: 'top' as const, offsetY: 8 },
-      { originX: 'end' as const, originY: 'bottom' as const, overlayX: 'end' as const, overlayY: 'top' as const, offsetY: 8 },
-      { originX: 'start' as const, originY: 'top' as const, overlayX: 'start' as const, overlayY: 'bottom' as const, offsetY: -8 },
-      { originX: 'end' as const, originY: 'top' as const, overlayX: 'end' as const, overlayY: 'bottom' as const, offsetY: -8 },
+      {
+        originX: 'start' as const,
+        originY: 'bottom' as const,
+        overlayX: 'start' as const,
+        overlayY: 'top' as const,
+        offsetY: 8,
+      },
+      {
+        originX: 'end' as const,
+        originY: 'bottom' as const,
+        overlayX: 'end' as const,
+        overlayY: 'top' as const,
+        offsetY: 8,
+      },
+      {
+        originX: 'start' as const,
+        originY: 'top' as const,
+        overlayX: 'start' as const,
+        overlayY: 'bottom' as const,
+        offsetY: -8,
+      },
+      {
+        originX: 'end' as const,
+        originY: 'top' as const,
+        overlayX: 'end' as const,
+        overlayY: 'bottom' as const,
+        offsetY: -8,
+      },
     ];
     const positions = this.centered() ? centeredPositions : startEndPositions;
 
@@ -123,39 +175,39 @@ export class DropdownDialogComponent {
       .withPositions(positions);
 
     const fullscreenElement = document.fullscreenElement as HTMLElement | null;
-    
+
     const overlayRef = overlay.create({
       positionStrategy,
       scrollStrategy: overlay.scrollStrategies.reposition(),
       hasBackdrop: true,
       backdropClass: 'cdk-overlay-transparent-backdrop',
       // If in fullscreen, attach overlay to the fullscreen element instead of body
-      ...(fullscreenElement && { 
+      ...(fullscreenElement && {
         positionStrategy: overlay
           .position()
           .flexibleConnectedTo(triggerEl)
           .withPositions(positions)
           .withViewportMargin(0)
-          .withPush(false)
-      })
+          .withPush(false),
+      }),
     });
 
     const portal = new TemplatePortal(template, this.viewContainerRef);
     overlayRef.attach(portal);
-    
+
     // Move individual overlay elements to fullscreen element if needed
     if (fullscreenElement) {
       setTimeout(() => {
         const overlayPane = overlayRef.overlayElement;
         const backdrop = overlayRef.backdropElement;
-        
+
         if (overlayPane && !fullscreenElement.contains(overlayPane)) {
           // Capture the position CDK calculated before moving
           const rect = overlayPane.getBoundingClientRect();
           const fullscreenRect = fullscreenElement.getBoundingClientRect();
-          
+
           fullscreenElement.appendChild(overlayPane);
-          
+
           // Reapply position relative to fullscreen container
           overlayPane.style.position = 'absolute';
           overlayPane.style.left = `${rect.left - fullscreenRect.left}px`;
@@ -197,13 +249,13 @@ export class DropdownDialogComponent {
     this.focusTrap = null;
 
     const overlayRef = this.overlayRef();
-    
+
     // Move overlay elements back to body before closing
     if (overlayRef) {
       const overlayPane = overlayRef.overlayElement;
       const backdrop = overlayRef.backdropElement;
       const overlayContainer = document.querySelector('.cdk-overlay-container') as HTMLElement;
-      
+
       if (overlayContainer) {
         if (overlayPane && overlayPane.parentElement !== overlayContainer) {
           // Reset inline styles when moving back
@@ -218,7 +270,7 @@ export class DropdownDialogComponent {
           overlayContainer.appendChild(backdrop);
         }
       }
-      
+
       overlayRef.dispose();
       this.overlayRef.set(null);
     }

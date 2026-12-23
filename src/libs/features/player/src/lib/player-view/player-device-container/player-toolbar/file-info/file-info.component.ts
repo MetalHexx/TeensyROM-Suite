@@ -1,12 +1,13 @@
-import { Component, input, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
+
 import type { FileItem } from '@teensyrom-nx/domain';
 import { CycleImageComponent } from '@teensyrom-nx/ui/components';
 
 @Component({
   selector: 'lib-file-info',
-  imports: [CommonModule, CycleImageComponent],
+  imports: [CycleImageComponent],
   templateUrl: './file-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-info.component.scss',
 })
 export class FileInfoComponent {

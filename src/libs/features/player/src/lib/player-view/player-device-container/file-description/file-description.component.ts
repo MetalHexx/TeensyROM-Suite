@@ -1,4 +1,4 @@
-import { Component, input, inject, computed } from '@angular/core';
+import { Component, input, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,6 +23,7 @@ import { YouTubeDialogComponent } from './youtube-dialog/youtube-dialog.componen
     ActionLinkComponent,
   ],
   templateUrl: './file-description.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './file-description.component.scss',
 })
 export class FileDescriptionComponent {

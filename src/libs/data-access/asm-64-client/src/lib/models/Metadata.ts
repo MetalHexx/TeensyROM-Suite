@@ -29,68 +29,46 @@ import {
 export interface Metadata {
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     name?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     group?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     handle?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     releaseDate?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     event?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     eventType?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     rating?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     place?: string;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     url?: string;
     /**
      * 
-     * @type {Set<TargetAndPath>}
-     * @memberof Metadata
      */
     images?: Set<TargetAndPath>;
     /**
      * 
-     * @type {string}
-     * @memberof Metadata
      */
     siteImage?: string;
 }

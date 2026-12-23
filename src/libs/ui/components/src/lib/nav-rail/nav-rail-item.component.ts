@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { NavRailItem } from './nav-rail.model';
 
@@ -24,6 +24,7 @@ import { NavRailItem } from './nav-rail.model';
   standalone: true,
   imports: [MatIconModule],
   templateUrl: './nav-rail-item.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './nav-rail-item.component.scss',
 })
 export class NavRailItemComponent {

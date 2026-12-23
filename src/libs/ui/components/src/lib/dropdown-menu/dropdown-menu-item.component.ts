@@ -1,5 +1,5 @@
-import { Component, input, output, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatIconModule } from '@angular/material/icon';
 import { DropdownMenuComponent } from './dropdown-menu.component';
 
@@ -34,7 +34,7 @@ import { DropdownMenuComponent } from './dropdown-menu.component';
 @Component({
   selector: 'lib-dropdown-menu-item',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [MatIconModule],
   template: `
     <button 
       class="dropdown-menu-item" 
@@ -61,6 +61,7 @@ import { DropdownMenuComponent } from './dropdown-menu.component';
       </div>
     </button>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dropdown-menu-item.component.scss'
 })
 export class DropdownMenuItemComponent {

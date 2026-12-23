@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -12,6 +11,7 @@ import {
   signal,
   untracked,
   viewChild,
+  DOCUMENT,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -364,7 +364,7 @@ export class DjMixerViewComponent {
   foldListing(folded: boolean): void {
     if (this.listingFolded() === folded) return;
     this.heldListingWidth.set(
-      folded ? this.listingBody()?.nativeElement.offsetWidth ?? null : null
+      folded ? (this.listingBody()?.nativeElement.offsetWidth ?? null) : null
     );
     this.listingFolded.set(folded);
     if (this.panelAnimationDuration() === 0) {

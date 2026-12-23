@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface SaveMidiSettingsResponse {
     /**
      * A message indicating the result of the save operation.
-     * @type {string}
-     * @memberof SaveMidiSettingsResponse
      */
     message: string;
 }

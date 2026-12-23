@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface RemoveFavoriteResponse {
     /**
      * A message indicating the result of the operation.
-     * @type {string}
-     * @memberof RemoveFavoriteResponse
      */
     message: string;
 }

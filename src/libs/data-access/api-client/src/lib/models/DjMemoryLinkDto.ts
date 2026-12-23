@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface DjMemoryLinkDto {
     /**
      * The SID hash of the tune memory copied from: 32 lowercase hexadecimal characters.
-     * @type {string}
-     * @memberof DjMemoryLinkDto
      */
     sidHash: string;
     /**
      * When that memory was last changed, as an ISO-8601 timestamp.
-     * @type {string}
-     * @memberof DjMemoryLinkDto
      */
     updated: string;
 }

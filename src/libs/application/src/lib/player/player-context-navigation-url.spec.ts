@@ -23,6 +23,7 @@ describe('PlayerContextService - URL and popstate', () => {
 
   afterEach(() => {
     harness.service.stopListeningToPopState();
+    vi.restoreAllMocks();
   });
 
   describe('updateUrlForLaunchedFile', () => {

@@ -260,7 +260,7 @@ export class DjSets {
     this.store.setPendingRows({ rows: [...this.store.sets.pending(), pending] });
 
     let placed: { readonly row: SetRow; readonly position: number } | null = null;
-    let reference: TuneReference | null = null;
+    let reference: TuneReference | null;
     try {
       reference = await this.fetchForAdd(source);
       if (reference !== null) {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { BottomBarComponent } from './bottom-bar.component';
 import { BottomBarItem } from './bottom-bar.model';
@@ -14,6 +14,7 @@ const TEST_ITEMS: BottomBarItem[] = [
 @Component({
   standalone: true,
   imports: [BottomBarComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-bottom-bar
       [items]="items()"

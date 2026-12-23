@@ -22,22 +22,16 @@ export interface MidiMappingStyleDto {
     /**
      * Style kind: press, release, latch, on, off, hold, absolute, relative-offset, relative-signed, step,
      * latch-release, on-release, off-release, step-release or hand.
-     * @type {string}
-     * @memberof MidiMappingStyleDto
      */
     kind: string;
     /**
      * Step size. Required for relative-offset and relative-signed (greater than 0, up to 1) and for step and
      * step-release (-1 to 1, not 0). Optional for hold (greater than 0, up to 1; null holds the voice). For hand, the
      * reach in seconds (0.02 to 2). Must be null for every other kind.
-     * @type {number}
-     * @memberof MidiMappingStyleDto
      */
     amount?: number | null;
     /**
      * The hand's grip in seconds from a standstill to normal speed (0.05 to 3). Required for hand; must be null for every other kind.
-     * @type {number}
-     * @memberof MidiMappingStyleDto
      */
     grip?: number | null;
 }
@@ -61,8 +55,8 @@ export function MidiMappingStyleDtoFromJSONTyped(json: any, ignoreDiscriminator:
     return {
         
         'kind': json['kind'],
-        'amount': json['amount'] == null ? undefined : json['amount'],
-        'grip': json['grip'] == null ? undefined : json['grip'],
+        'amount': json['amount'] === undefined ? undefined : json['amount'] === null ? null : json['amount'],
+        'grip': json['grip'] === undefined ? undefined : json['grip'] === null ? null : json['grip'],
     };
 }
 

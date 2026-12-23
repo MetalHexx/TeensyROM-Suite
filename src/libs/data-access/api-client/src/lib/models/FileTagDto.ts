@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface FileTagDto {
     /**
      * The name of the tag.
-     * @type {string}
-     * @memberof FileTagDto
      */
     name: string;
     /**
      * The type of the tag (e.g., genre, style, etc.).
-     * @type {string}
-     * @memberof FileTagDto
      */
     type: string;
 }

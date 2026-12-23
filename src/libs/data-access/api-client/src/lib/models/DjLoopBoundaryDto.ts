@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface DjLoopBoundaryDto {
     /**
      * The frame, a finite number 0 or more. May be fractional: a loop that ends at 3.5 frames plays laps of 4, 3, 4, 3.
-     * @type {number}
-     * @memberof DjLoopBoundaryDto
      */
     frame: number;
     /**
      * A fine offset in frames, within plus or minus 1000000.
-     * @type {number}
-     * @memberof DjLoopBoundaryDto
      */
     offsetFrames: number;
 }

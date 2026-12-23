@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { IndexRunTargetDto } from './IndexRunTargetDto';
 import {
     IndexRunTargetDtoFromJSON,
@@ -37,32 +37,22 @@ import {
 export interface IndexRunDto {
     /**
      * The engine's id for the run.
-     * @type {string}
-     * @memberof IndexRunDto
      */
     runId: string;
     /**
      * The id the client that asked for the run gave it; null when it gave none.
-     * @type {string}
-     * @memberof IndexRunDto
      */
     clientRunId?: string | null;
     /**
      * 
-     * @type {IndexRunScope}
-     * @memberof IndexRunDto
      */
     scope: IndexRunScope;
     /**
      * When the engine started the run.
-     * @type {Date}
-     * @memberof IndexRunDto
      */
     startedUtc: Date;
     /**
      * The devices the run is reading.
-     * @type {Array<IndexRunTargetDto>}
-     * @memberof IndexRunDto
      */
     targets: Array<IndexRunTargetDto>;
 }
@@ -91,9 +81,9 @@ export function IndexRunDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
     return {
         
         'runId': json['runId'],
-        'clientRunId': json['clientRunId'] == null ? undefined : json['clientRunId'],
+        'clientRunId': json['clientRunId'] === undefined ? undefined : json['clientRunId'] === null ? null : json['clientRunId'],
         'scope': IndexRunScopeFromJSON(json['scope']),
-        'startedUtc': (new Date(json['startedUtc'])),
+        'startedUtc': (json['startedUtc'] == null ? json['startedUtc'] : parseDateTime(json['startedUtc'])),
         'targets': ((json['targets'] as Array<any>).map(IndexRunTargetDtoFromJSON)),
     };
 }
@@ -112,7 +102,7 @@ export function IndexRunDtoToJSONTyped(value?: IndexRunDto | null, ignoreDiscrim
         'runId': value['runId'],
         'clientRunId': value['clientRunId'],
         'scope': IndexRunScopeToJSON(value['scope']),
-        'startedUtc': ((value['startedUtc']).toISOString()),
+        'startedUtc': value['startedUtc'] == null ? value['startedUtc'] : serializeDateTime(value['startedUtc']),
         'targets': ((value['targets'] as Array<any>).map(IndexRunTargetDtoToJSON)),
     };
 }

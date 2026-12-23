@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
@@ -16,6 +16,7 @@ import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation
   selector: 'lib-preset-dialog-test-component',
   standalone: true,
   imports: [DropdownDialogComponent, PresetNameDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dropdownDialog>
       <button class="open-button" (click)="dropdownDialog.open()">Open Preset Dialog</button>
@@ -61,6 +62,7 @@ class PresetDialogTestComponent {
   selector: 'lib-confirmation-dialog-test-component',
   standalone: true,
   imports: [DropdownDialogComponent, ConfirmationDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dropdownDialog>
       <button class="open-button" (click)="dropdownDialog.open()">Open Confirmation</button>
@@ -101,6 +103,7 @@ class ConfirmationDialogTestComponent {
   selector: 'lib-multiple-dialogs-test-component',
   standalone: true,
   imports: [DropdownDialogComponent, PresetNameDialogComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dialog1>
       <button class="open-button-1" (click)="dialog1.open()">Open Dialog 1</button>

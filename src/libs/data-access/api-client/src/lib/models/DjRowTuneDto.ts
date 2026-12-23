@@ -21,38 +21,26 @@ import { mapValues } from '../runtime';
 export interface DjRowTuneDto {
     /**
      * The tune's SID hash: 32 lowercase hexadecimal characters.
-     * @type {string}
-     * @memberof DjRowTuneDto
      */
     sidHash: string;
     /**
      * The tune's title, at most 64 characters.
-     * @type {string}
-     * @memberof DjRowTuneDto
      */
     title: string;
     /**
      * The tune's author, at most 64 characters.
-     * @type {string}
-     * @memberof DjRowTuneDto
      */
     author: string;
     /**
      * The tune's release information, at most 64 characters.
-     * @type {string}
-     * @memberof DjRowTuneDto
      */
     released: string;
     /**
      * How many subtunes the tune has, 1-256.
-     * @type {number}
-     * @memberof DjRowTuneDto
      */
     subtuneCount: number;
     /**
      * The size of the tune in bytes, 1-1048576.
-     * @type {number}
-     * @memberof DjRowTuneDto
      */
     byteLength: number;
 }
