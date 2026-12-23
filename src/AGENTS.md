@@ -118,11 +118,11 @@ Style:
 - Serve UI: `pnpm start` (`nx run teensyrom-ui:serve`, port 4200). Build: `pnpm nx build teensyrom-ui`. Static preview: `pnpm nx run teensyrom-ui:serve-static`.
 - Frontend tests (Vitest; `libs/domain` runs Jest): `pnpm nx test <project>`. Lint/format: `pnpm nx lint`, `pnpm run format`.
 - Infrastructure integration specs: `pnpm nx run infrastructure:test:integration`. The `device/` specs need Trom API up on 10213; the target is not in CI.
-- Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the hardware suites.
+- Frontend check, as CI runs it: `pnpm nx affected -t lint test --exclude='TeensyRom.*,teensyrom-ui-e2e'`. The `TeensyRom.*` projects are .NET; `nx run-many` without that exclude also runs their tests, including the .NET integration suites.
 - API: build with `dotnet build` on `apps/api/TeensyRom.Ui.sln`. From `apps/api/src/TeensyRom.Api`, `dotnet test` runs nothing: tests are sibling projects. Nx wraps them too (`@nx/dotnet`).
-- API tests without a device, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `TeensyRom.Api.Tests.Integration` filtered to the `Transfers`, `Home`, `Logs`, `Engine`, `IndexHub.` and `Indexing.` namespaces (`.github/workflows/pr-backend-checks.yml`); skip that one during bench work (see Testing). Other `*.Tests.Integration` suites need a device (`LaunchFileTests` takes the first one discovered).
+- API tests, as CI runs them: `pnpm nx run-many -t test --projects=TeensyRom.Core.Tests,TeensyRom.Core.Storage.Tests,TeensyRom.Core.Serial.Tests.Unit,TeensyRom.Api.Tests.Unit`, plus `dotnet test apps/api/src/TeensyRom.Api.Tests.Integration` with no filter (`.github/workflows/pr-backend-checks.yml`). It starts the API with fake devices or none, so it is safe to run while a TeensyROM is attached or in use. `TeensyRom.Core.Storage.Tests.Integration` needs local data files, not a device.
 - Desktop app (from `src/`): `pnpm desktop:start` builds the UI and a host-platform self-contained API publish, then opens it; `pnpm desktop:package` makes an installer and `pnpm desktop:package:dir` an unpacked build. It publishes the API in Release, so stop a running engine first (Windows locks the files).
-- CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"` (the `Hardware` category needs a bench).
+- CLI (from `src/`): build `dotnet build apps/cli/TeensyRom.Cli.sln`; unit `dotnet test apps/cli/src/TeensyRom.Cli.Tests`; real-engine `dotnet test apps/cli/src/TeensyRom.Cli.Tests.Integration` (it starts a real engine that scans for attached devices, so not during bench work).
 - Toolchain: the .NET 11 SDK (root `global.json` pins 11.0.100; no previews), which includes the .NET 11 runtime the `net11.0` projects run and test on. `pwsh` is needed by `build:frontend` and `generate:cli-api-client`. Full prerequisites: [`docs/contributing.md`](../docs/contributing.md).
 - OpenAPI spec: `dotnet build apps/api/src/TeensyRom.Api/TeensyRom.Api.csproj` writes `apps/api/src/TeensyRom.Api/api-spec/TeensyRom.Api.json`. Then regenerate both clients: `pnpm run generate:api-client` (web), `pnpm run generate:cli-api-client` (CLI).
 - Dev fixture pages (no backend or device; not in the nav): `/dev/transfer-states` renders every file-transfer modal and dropzone state, including `device-busy`, `draining` and `aborted` (source `libs/features/file-transfer/src/lib/dev-transfer-fixtures/`); `/dev/index-states` opens the real indexing dialog in every state (source `libs/app/shell/src/lib/dev-index-fixtures/`); `/dev/dj-poc`.
@@ -144,7 +144,7 @@ Style:
 | UI             | Unit test presentational logic                   | Minimal                 |
 
 - Colocate `*.spec.ts`. MSW only in `*.integration.spec.ts`. E2E: Cypress under `apps/teensyrom-ui-e2e/src`.
-- The backend hardware suite (`TeensyRom.Core.Device.Tests.Integration`, `ConnectionTransitionsTests` / `DiscoveryOccasionsTests`) runs only on a bench with a TeensyROM on the boot-flag firmware, driven with the `device-transport-probe` skill and `TEENSYROM_BENCH_TRANSPORT`. **Never run `TeensyRom.Api.Tests.Integration` while bench work is in progress**: it boots the real API, whose startup discovery opens the COM ports.
+- No test needs a TeensyROM. Connection changes are proven on a bench by hand, with the probe scripts in the `device-transport-probe` skill.
 
 ## Documentation
 

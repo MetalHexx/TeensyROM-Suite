@@ -98,7 +98,7 @@ for (const port of ports) {
 if (tcpTarget) {
   const got = await version(tcpTarget);
   if (got.error) {
-    report('FAIL', 'TCP', `${tcpTarget}: ${got.error} - another client holds the one TCP session (API, UI, hardware suite), the TR's TCP listener is off, or the IP is wrong`);
+    report('FAIL', 'TCP', `${tcpTarget}: ${got.error} - another client holds the one TCP session (API, UI, another probe), the TR's TCP listener is off, or the IP is wrong`);
   } else if (!got.reply && got.tokens.includes('FwMinimal')) {
     report('WARN', 'TCP', `${tcpTarget} answers in minimal. Run: node reset.mjs ${tcpTarget}`);
   } else if (!got.reply) {

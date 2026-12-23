@@ -100,16 +100,11 @@ change touching reset, recovery, discovery, or launch:
    first line names the transport you meant to test.
 3. `node api-swap.mjs --device <chipId> --rounds 10 --out api-swap-<transport>.txt`
 4. `node reset-launch.mjs --device <chipId> --rounds 10 --out reset-launch-<transport>.txt`
-5. Stop the API - it holds every port during discovery/recovery, and the hardware suite opens its own.
-6. Hardware suite, same transport, the class-name filter from P07-T01:
-   ```
-   cd apps/api/src/TeensyRom.Core.Device.Tests.Integration
-   TEENSYROM_BENCH_TRANSPORT=<Serial|Tcp> TEENSYROM_BENCH_CHIP_IDS=<chipId> dotnet test --filter "FullyQualifiedName~ConnectionTransitionsTests|FullyQualifiedName~DiscoveryOccasionsTests"
-   ```
-7. Repeat steps 2-6 on the other transport.
+5. Stop the API - it holds every port during discovery/recovery, and the raw probes open their own.
+6. Repeat steps 2-5 on the other transport.
 
 Reviewers re-run at least steps 3 and 4 on both transports rather than trusting the coder's numbers. A
-bench FAIL - a device that never answers, a preflight FAIL, a suite skip - is reported as the bench, not
+bench FAIL - a device that never answers, a preflight FAIL - is reported as the bench, not
 the code; compare against "Expected results" below before concluding either way.
 
 ## Step 3 - Other probes
@@ -135,14 +130,11 @@ the code; compare against "Expected results" below before concluding either way.
 ## Pitfalls - everything that is not the code under test
 
 **Exclusive access**
-- TCP takes **one** client. The API, the UI's API, the hardware integration suite, and these probes all
+- TCP takes **one** client. The API, the UI's API, and these probes all
   compete for it. A refused/timed-out connect usually means someone else holds it.
 - A COM port opens once. The API opens **every** COM port during discovery (startup, `FullScan`, UI
   refresh). Never run raw probes while the API is starting or scanning.
 - The API runs discovery by itself at startup (~20 s). Wait for "Application started" before calling it.
-- **Never run `TeensyRom.Api.Tests.Integration` during bench work.** It boots the real API in-process,
-  whose startup discovery opens every COM port and holds the one TCP session, exactly like a second API
-  instance would - it will contend with whatever probe or hardware-suite run is already in progress.
 - Once the API legitimately holds Serial as its live connection, `preflight.mjs --api-expected` reports
   a **FAIL** on that port (`Access denied` opening it) - expected, not a defect. It cannot open a port
   the API already owns; that FAIL is proof the API is on Serial, not a bench problem.
@@ -191,9 +183,6 @@ the code; compare against "Expected results" below before concluding either way.
   needed. A row missing that endpoint still needs a fresh discovery (Discover Devices, or the search a
   Start/Reconnect miss triggers) before the setting can take effect for that unit. Always read
   `api-swap.mjs`'s first line rather than assuming either way.
-- The hardware suite's `TEENSYROM_BENCH_TRANSPORT` sets `HardwareFixture`'s own `PreferredTransport`
-  directly, not through `appsettings.json` - so `Serial` reliably drives Serial even with Ethernet up,
-  no listener toggle needed for this suite.
 
 **Test data on the SD card**
 - The swap uses `/games/Large/706k The Secret of Monkey Island (D42) [EasyFlash].crt` and
@@ -240,7 +229,6 @@ Firmware source: `C:\dev\src\TeensyROM-Fork` (`Source/Teensy/SerUSBIO.ino` comma
 | `no full-firmware Teensy port found` | Device in minimal (`reset.mjs serial`) or not on USB |
 | Preflight FAIL "no Boot: line" | Firmware without the boot-complete flag - flash the fork's `boot-complete-flag` branch (see "Firmware prerequisite") |
 | Preflight FAIL "Access denied" on a COM port while `--api-expected` | The API legitimately holds Serial as its live connection - expected, not a defect (see "Exclusive access") |
-| All hardware tests skipped on a transport | No device confirmed there at all - check the unit is actually reachable on that transport; `TEENSYROM_BENCH_TRANSPORT` alone no longer needs the listener off |
 
 ## Dead-link scenarios
 
@@ -249,7 +237,6 @@ Bench checks for the dead-link recovery behavior (CONNECTION-8 P01). Run them on
 - The operator performs and approves every unit action (reboot, unplug, network or internet change). Each scenario needs one, so the agent asks before each one and runs one action per turn.
 - Starting state: each scenario begins with the unit online over Tcp, which `trom device list` shows as Online `yes` with Connection `Ethernet <ip>`. A scenario can leave the unit offline or on USB (Connection `USB <COM>`), and a failed recovery leaves it offline, after which `trom` refuses every `--device` command against it. Before the next scenario, the operator restores the unit with the network cable in: `trom device reconnect --device <name>`, then `trom device list`. Continue only once it shows Online `yes` on `Ethernet <ip>`. If it does not come back, stop and report; do not loop.
 - Run the log tap for the whole session, because the engine's file log has no timestamps: `node .claude/skills/api-live-debug/scripts/logtap.mjs <out.log>` from `src/` (the Log tap section of `api-live-debug` has the details). The tap needs `@microsoft/signalr`, which a fresh worktree does not have: run `pnpm install` in `src/` first. The tap stamps arrival time and batches lines, so read the order of lines, not the gaps between them.
-- Never run `TeensyRom.Api.Tests.Integration` during the bench. It boots its own API in-process and takes the TCP session and every COM port.
 - Pass `--device <name>` to every `trom` command. Without it an interactive picker waits for arrow keys.
 
 Log lines below are quoted from the code. `<...>` is filled in by the run, and `Tcp` and `Serial` are the transport names.

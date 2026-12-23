@@ -20,9 +20,7 @@ For raw device probes (version/reset/boot/swap, no API), the protocol token tabl
 rules (one TCP client, one open COM port), see the `device-transport-probe` skill — this skill only
 covers the API side. For the discovery-occasion and recovery *design* behind what you're tracing (the
 gate, `DeviceRecovery`, the connection-record cache), see the `backend-architecture` skill; this skill
-only tells you where to put the breakpoint, not why the code is shaped that way. **Never run
-`TeensyRom.Api.Tests.Integration` while debugging against hardware**: it boots a second in-process API
-that contends with this one for every port and the TCP session.
+only tells you where to put the breakpoint, not why the code is shaped that way.
 
 ## Pieces
 

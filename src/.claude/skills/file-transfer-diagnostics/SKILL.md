@@ -70,7 +70,6 @@ keeps the stored transfer settings, so it can't restore them). Delete the scratc
   answer on USB at start and the engine took the network instead. Restart the engine and check again.
 - **Run this checkout's `trom`.** A `trom` on PATH from another worktree runs another branch's engine:
   check `(Get-Command trom).Source`. From source, `trom` rebuilds the engine when the API's sources changed.
-- **Never run `TeensyRom.Api.Tests.Integration`** with boards attached: it starts a second engine.
 
 ## Regression set after a firmware update
 
