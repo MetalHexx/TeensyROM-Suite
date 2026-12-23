@@ -64,11 +64,12 @@ export function expectUrlContainsParams(
   cy.location('search', { timeout }).should((search) => {
     if (params.device) expect(search).to.include(`device=${params.device}`);
     if (params.storage) expect(search).to.include(`storage=${params.storage}`);
-    // Path can be either encoded (%2F) or not encoded (/)
+    // The app writes the path encoded but keeps "/"; a visited link it has not rewritten has "%2F"
     if (params.path) {
-      const encoded = `path=${encodeURIComponent(params.path)}`;
-      const notEncoded = `path=${params.path}`;
-      expect(search).to.satisfy((s: string) => s.includes(encoded) || s.includes(notEncoded));
+      const encoded = encodeURIComponent(params.path);
+      const visited = `path=${encoded}`;
+      const written = `path=${encoded.replace(/%2F/g, '/')}`;
+      expect(search).to.satisfy((s: string) => s.includes(visited) || s.includes(written));
     }
     if (params.file) expect(search).to.include(`file=${encodeURIComponent(params.file)}`);
   });
