@@ -88,7 +88,8 @@ export class FilterToolbarComponent {
   private readonly hasActiveSearch = computed(() => this.searchState()?.hasSearched ?? false);
 
   constructor() {
-    // Effect: Re-search when filter changes during active search
+    // Effect: Re-search when an active search's results were fetched with a different filter.
+    // Depending on hasActiveSearch catches a filter changed while the first search was running.
     effect(() => {
       const currentFilter = this.activeFilter();
       const searchActive = this.hasActiveSearch();
@@ -98,8 +99,13 @@ export class FilterToolbarComponent {
         if (searchActive) {
           const state = this.searchState();
 
-          // Only re-search if we have valid state and search text
-          if (state && state.searchText) {
+          // The text is missing when a search was cleared before its reply arrived. A search that
+          // passed no filter (DJ, file transfer) covered all files.
+          if (
+            state &&
+            state.searchText &&
+            (state.filterType ?? PlayerFilterType.All) !== currentFilter
+          ) {
             void this.storageStore.searchFiles({
               deviceId: this.deviceId(),
               searchText: state.searchText,

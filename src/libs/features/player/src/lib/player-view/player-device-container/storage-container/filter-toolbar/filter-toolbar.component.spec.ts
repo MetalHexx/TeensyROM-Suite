@@ -1,9 +1,16 @@
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import type { IPlayerContext } from '@teensyrom-nx/application';
+import { of, Subject } from 'rxjs';
+import { StorageStore, type IPlayerContext } from '@teensyrom-nx/application';
 import { createMockStorageService } from '@teensyrom-nx/testing/fixtures';
-import { STORAGE_SERVICE, PlayerFilterType } from '@teensyrom-nx/domain';
+import {
+  STORAGE_SERVICE,
+  PlayerFilterType,
+  type FileItem,
+  type IStorageService,
+} from '@teensyrom-nx/domain';
 import { IconButtonComponent, ScalingCompactCardComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { FilterToolbarComponent } from './filter-toolbar.component';
@@ -341,6 +348,63 @@ describe('FilterToolbarComponent', () => {
         const button = fixture.debugElement.query(By.css(selector));
         expect(button.componentInstance.disabled()).toBe(false);
       }
+    });
+  });
+
+  describe('re-search on filter change', () => {
+    function renderWithSearch(reply = of<FileItem[]>([])) {
+      const shuffleSettings = signal({ filter: PlayerFilterType.All });
+      const search = vi.fn<IStorageService['search']>(() => reply);
+      const { fixture } = renderPlayerComponent(FilterToolbarComponent, {
+        inputs: { deviceId },
+        playerContext: { getShuffleSettings: vi.fn().mockReturnValue(shuffleSettings) },
+        providers: [{ provide: STORAGE_SERVICE, useValue: createMockStorageService({ search }) }],
+      });
+
+      return {
+        fixture,
+        search,
+        storageStore: TestBed.inject(StorageStore),
+        async setFilter(filter: PlayerFilterType) {
+          shuffleSettings.set({ filter });
+          fixture.detectChanges();
+          await fixture.whenStable();
+        },
+      };
+    }
+
+    it('treats a search that passed no filter as covering all files', async () => {
+      const { fixture, search, storageStore, setFilter } = renderWithSearch();
+
+      await storageStore.searchFiles({ deviceId, searchText: 'abc' });
+      fixture.detectChanges();
+
+      expect(search).toHaveBeenCalledTimes(1);
+
+      await setFilter(PlayerFilterType.Music);
+
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(search).toHaveBeenLastCalledWith(deviceId, 'abc', PlayerFilterType.Music);
+    });
+
+    it('searches once with the new filter after the first search finishes', async () => {
+      const reply = new Subject<FileItem[]>();
+      const { fixture, search, storageStore, setFilter } = renderWithSearch(reply);
+      const firstSearch = storageStore.searchFiles({
+        deviceId,
+        searchText: 'abc',
+        filterType: PlayerFilterType.All,
+      });
+
+      await setFilter(PlayerFilterType.Games);
+      expect(search).toHaveBeenCalledTimes(1);
+
+      reply.next([]);
+      await firstSearch;
+      fixture.detectChanges();
+
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(search).toHaveBeenLastCalledWith(deviceId, 'abc', PlayerFilterType.Games);
     });
   });
 });

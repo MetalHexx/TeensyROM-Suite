@@ -46,31 +46,26 @@ export function navigateBackwardInHistory(
       }
 
       const currentPosition = history.currentPosition;
+      const lastIndex = history.entries.length - 1;
+      const at = currentPosition === -1 ? lastIndex : currentPosition;
 
-      // Calculate target position with wraparound logic
-      let targetPosition: number;
-      if (currentPosition === -1) {
-        // At end, move to most recent entry
-        targetPosition = history.entries.length - 1;
-        logInfo(
-          LogType.Info,
-          `NavigateBackwardInHistory: At end (-1), moving to most recent entry at position ${targetPosition}`
-        );
-      } else if (currentPosition === 0) {
-        // At start, wrap to end
-        targetPosition = history.entries.length - 1;
-        logInfo(
-          LogType.Info,
-          `NavigateBackwardInHistory: At start (0), wrapping to end at position ${targetPosition}`
-        );
-      } else {
-        // Normal backward movement
-        targetPosition = currentPosition - 1;
-        logInfo(
-          LogType.Info,
-          `NavigateBackwardInHistory: Moving from position ${currentPosition} to ${targetPosition}`
-        );
+      // The entry at `at` is skipped only when it is what's playing. It isn't when the current file
+      // was never recorded (an incompatible tune), and then that entry is itself the previous one.
+      const entryAt = history.entries[at];
+      const currentFile = playerState.currentFile;
+      const isPlayingEntryAt =
+        currentFile?.storageKey === entryAt?.storageKey &&
+        currentFile?.file.path === entryAt?.file.path;
+
+      let targetPosition = isPlayingEntryAt ? at - 1 : at;
+      if (targetPosition < 0) {
+        targetPosition = lastIndex;
       }
+
+      logInfo(
+        LogType.Info,
+        `NavigateBackwardInHistory: Moving from position ${currentPosition} to ${targetPosition}`
+      );
 
       const historyEntry = history.entries[targetPosition];
 

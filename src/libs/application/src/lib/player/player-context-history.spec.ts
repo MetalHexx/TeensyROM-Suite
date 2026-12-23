@@ -317,24 +317,42 @@ describe('PlayerContextService - play history', () => {
 
   describe('back/forward navigation', () => {
 
-    it('launches the most recent entry via launchFile (not random), without growing history', async () => {
+    it('launches the tune before the current one via launchFile (not random), and next() returns to the tune just left', async () => {
       const files = await seedHistory(['file1', 'file2', 'file3']);
-      harness.playerService.launchFile = vi.fn(() => of(files[2]));
+      harness.playerService.launchFile = vi.fn((_id, file) => of(file));
       harness.playerService.launchRandom = vi.fn();
 
       await harness.service.previous(deviceId);
 
+      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(1);
+      expect(harness.playerService.launchFile).toHaveBeenLastCalledWith(deviceId, files[1]);
+
+      await harness.service.next(deviceId);
+
       expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(2);
-      expect(harness.playerService.launchFile).toHaveBeenCalledWith(deviceId, files[2]);
+      expect(harness.playerService.launchFile).toHaveBeenLastCalledWith(deviceId, files[2]);
       expect(harness.playerService.launchRandom).not.toHaveBeenCalled();
       expect(harness.service.getPlayHistory(deviceId)()?.entries).toHaveLength(3);
+    });
+
+    it('launches the latest entry when the current tune was never recorded as incompatible', async () => {
+      const files = await seedHistory(['file1', 'file2']);
+      const incompatible = createTestFileItem({ path: '/music/bad.sid', isCompatible: false });
+      harness.playerService.launchFile = vi.fn(() => of(incompatible));
+      await launch(incompatible);
+      harness.service.toggleShuffleMode(deviceId);
+      harness.playerService.launchFile = vi.fn((_id, file) => of(file));
+
+      await harness.service.previous(deviceId);
+
+      expect(harness.playerService.launchFile).toHaveBeenCalledWith(deviceId, files[1]);
+      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(1);
     });
 
     it('wraps from the oldest entry to the newest without adding a new entry', async () => {
       const files = await seedHistory(['file1', 'file2', 'file3']);
       harness.playerService.launchFile = vi.fn((_id, file) => of(file));
 
-      await harness.service.previous(deviceId);
       await harness.service.previous(deviceId);
       await harness.service.previous(deviceId);
       expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(0);
@@ -409,7 +427,6 @@ describe('PlayerContextService - play history', () => {
       const files = await seedHistory(['file1', 'file2', 'file3']);
       harness.playerService.launchFile = vi.fn((_id, file) => of(file));
       await harness.service.previous(deviceId);
-      await harness.service.previous(deviceId);
       expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(1);
       harness.playerService.launchRandom = vi.fn();
 
@@ -437,13 +454,14 @@ describe('PlayerContextService - play history', () => {
   });
 
   describe('back/forward navigation edge cases', () => {
-    it('with one entry, previous() lands on it and next() launches a new random file', async () => {
+    it('with one entry, previous() replays it and next() launches a new random file', async () => {
       const only = createTestFileItem({ path: '/music/only.sid' });
       await launch(only);
       harness.service.toggleShuffleMode(deviceId);
       harness.playerService.launchFile = vi.fn(() => of(only));
 
       await harness.service.previous(deviceId);
+      expect(harness.playerService.launchFile).toHaveBeenCalledWith(deviceId, only);
       expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(0);
 
       const randomFile = createTestFileItem({ path: '/music/random.sid' });
@@ -472,8 +490,8 @@ describe('PlayerContextService - play history', () => {
         await seedHistory(['a', 'b', 'c']);
         harness.playerService.launchFile = vi.fn((_id, file) => of(file));
         await harness.service.previous(deviceId);
-        await harness.service.previous(deviceId);
         const positionBefore = harness.service.getCurrentHistoryPosition(deviceId)();
+        expect(positionBefore).toBe(1);
 
         harness.playerService.launchFile = vi.fn(() => throwError(() => new Error('failed')));
         await harness.service[direction](deviceId);
@@ -513,23 +531,23 @@ describe('PlayerContextService - play history', () => {
 
       await harness.service.previous(deviceId);
 
-      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[1]);
-      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(1);
+      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[0]);
+      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(0);
     });
 
     it('walks backward and forward through history, ending at the expected position and file', async () => {
       const files = await seedHistory(['file1', 'file2', 'file3', 'file4', 'file5']);
       harness.playerService.launchFile = vi.fn((_id, file) => of(file));
 
-      await harness.service.previous(deviceId); // -> 4
       await harness.service.previous(deviceId); // -> 3
       await harness.service.previous(deviceId); // -> 2
+      await harness.service.previous(deviceId); // -> 1
+      await harness.service.next(deviceId); // -> 2
       await harness.service.next(deviceId); // -> 3
-      await harness.service.next(deviceId); // -> 4
-      await harness.service.previous(deviceId); // -> 3
+      await harness.service.previous(deviceId); // -> 2
 
-      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(3);
-      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[3]);
+      expect(harness.service.getCurrentHistoryPosition(deviceId)()).toBe(2);
+      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[2]);
     });
 
     it('keeps history intact and navigable across shuffle/directory mode toggles', async () => {
@@ -543,7 +561,7 @@ describe('PlayerContextService - play history', () => {
       harness.playerService.launchFile = vi.fn((_id, file) => of(file));
       await harness.service.previous(deviceId);
 
-      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[1]);
+      expect(harness.service.getCurrentFile(deviceId)()?.file).toEqual(files[0]);
       expect(harness.service.canNavigateBackwardInHistory(deviceId)()).toBe(true);
     });
 
@@ -554,6 +572,7 @@ describe('PlayerContextService - play history', () => {
       await harness.service.previous(deviceId); // -> 2
       await harness.service.previous(deviceId); // -> 1
       await harness.service.next(deviceId); // -> 2
+      await harness.service.next(deviceId); // -> 3
 
       const newRandomFile = createTestFileItem({ path: '/music/new.sid' });
       harness.playerService.launchRandom = vi.fn(() => of(newRandomFile));

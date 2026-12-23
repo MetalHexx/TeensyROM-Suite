@@ -85,7 +85,7 @@ libs/application/src/lib/player/
 │       - speed / showProgress          # UI control (speed reserved)
 │
 ├── timer-utils.ts                      # Metadata parsing
-│   └── parsePlayLength()               # "MM:SS" or "H:MM:SS" → milliseconds
+│   └── parsePlayLength()               # "MM:SS[.f]" or "H:MM:SS[.f]" → milliseconds
 │
 ├── player.constants.ts                 # Shared constants
 │   └── DEFAULT_TIMER_MS = 180000       # 3-minute fallback
@@ -276,14 +276,19 @@ Play/Pause/Stop
 
 ### Metadata Parsing
 
-Song files use [`parsePlayLength()`](./timer-utils.ts#L19) to convert metadata:
+Song files use [`parsePlayLength()`](./timer-utils.ts#L27) to convert metadata:
 
 ```typescript
 // Supported formats:
-"3:45"      → 225000ms  (MM:SS)
-"1:02:30"   → 3750000ms (H:MM:SS)
-"invalid"   → 0ms       (triggers DEFAULT_TIMER_MS fallback)
+"3:45"             → 225000ms  (MM:SS)
+"1:02:30"          → 3750000ms (H:MM:SS)
+"00:00:13.8690000" → 13869ms   (.NET time string, as the API sends it)
+"invalid"          → 0ms       (triggers DEFAULT_TIMER_MS fallback)
 ```
+
+Only the seconds may carry a decimal fraction, in either format, and the total is rounded to the
+nearest millisecond. A fraction on the minutes or hours, a trailing dot, a sign or a letter is
+invalid.
 
 **Fallback Strategy**:
 ```typescript
