@@ -1,198 +1,68 @@
-# Device API Interceptors
+# API Interceptors
 
-## Purpose
+Wrappers around `cy.intercept()`, one file per endpoint, so specs mock the API the same way and
+type their replies with the generated client. Import from the endpoint's own file; there is no
+barrel.
 
-Device API Interceptors provide a consistent, reusable pattern for mocking TeensyROM device endpoints in E2E tests using Cypress's `cy.intercept()` API. They enable realistic device workflow testing without requiring a live backend server.
+## Default replies
 
-**Key Benefits:**
-- Mock realistic API responses from static test data (fixtures)
-- Support error scenarios for testing failure handling
-- Consistent naming and structure across all interceptors
-- Simple, readable test code
+`defaults.interceptors.ts` gives every test a quiet engine with no devices; `support/e2e.ts`
+registers it. See [E2E_TESTS.md](../../../E2E_TESTS.md#default-replies) for what it answers. Its
+catch-all 404 must stay first, so that it only catches what nothing else mocks.
 
----
+To override a default, define your intercept in the spec: the most recently defined match wins.
 
-## Philosophy
+## Files
 
-Interceptors follow these core principles:
+| File                              | Mocks                                                  |
+| --------------------------------- | ------------------------------------------------------ |
+| `findDevices`                     | Device discovery, with error variants                  |
+| `reconnectDevice`                 | Reconnect                                              |
+| `getSettings`, `midiSettings`     | Settings                                               |
+| `getDirectory`                    | Folder listing, from a `MockFilesystem` or given files |
+| `getFileContent`                  | A file's bytes                                         |
+| `search`                          | Search                                                 |
+| `launchFile`, `launchRandom`      | Launch                                                 |
+| `saveFavorite`, `removeFavorite`  | Favorites                                              |
+| `indexStorage`, `indexAllStorage` | Indexing                                               |
+| `djLibrary`                       | Sets, tune memory and the current set, held in memory  |
 
-1. **Consistency**: All interceptors use the same structure, naming conventions, and patterns
-2. **Simplicity**: Configuration through optional parameters with sensible defaults
-3. **Discoverability**: Named functions like `interceptFindDevices()` and `waitForFindDevices()` make intent clear
-4. **Fixtures-First**: Leverage test fixtures for scenario variation rather than complex logic
+Each file is named `<name>.interceptors.ts`.
 
----
-
-## Interceptor Primitives
-
-Interceptor Primitives are three low-level building blocks that form the foundation of all interceptors. They handle the core Cypress interception logic, allowing higher-level interceptors to focus on endpoint-specific behavior.  The help keep the interceptor patterns consistently in the test suite.
-
-### The Three Primitives
-
-```typescript
-import { interceptSuccess, interceptError, interceptSequence } from './primitives/interceptor-primitives';
-import type { EndpointDefinition } from './primitives/interceptor-primitives';
-```
-
-Endpoint patterns are host-agnostic and start with `/api/`. The app calls a different origin in development than in a static build, so a pattern that names a host or port stops matching.
-
-#### 1. `interceptSuccess()` - Successful Responses
-
-Returns a 200 status with response data:
-
-```typescript
-const FIND_DEVICES_ENDPOINT: EndpointDefinition = {
-  method: 'GET',
-  pattern: '/api/devices*',
-  alias: 'findDevices',
-};
-
-interceptSuccess(FIND_DEVICES_ENDPOINT, mockDevices);
-interceptSuccess(FIND_DEVICES_ENDPOINT, mockDevices, 1500); // with delay
-```
-
-#### 2. `interceptError()` - Error Responses
-
-Returns an HTTP error with RFC 9110 ProblemDetails format:
-
-```typescript
-const CONNECT_DEVICE_ENDPOINT: EndpointDefinition = {
-  method: 'POST',
-  pattern: '/api/devices/*/connect',
-  alias: 'connectDevice',
-};
-
-interceptError(CONNECT_DEVICE_ENDPOINT);                           // 500 default
-interceptError(CONNECT_DEVICE_ENDPOINT, 503, 'Device busy');       // custom status & message
-interceptError(CONNECT_DEVICE_ENDPOINT, 500, 'Service error', 2000); // with delay
-```
-
-#### 3. `interceptSequence()` - Progressive Operations
-
-Returns multiple responses in sequence for operations like indexing or state changes:
-
-```typescript
-const INDEX_FILES_ENDPOINT: EndpointDefinition = {
-  method: 'POST',
-  pattern: '/api/devices/*/storage/*/index*',
-  alias: 'indexStorage',
-};
-
-// Indexing progress
-interceptSequence(INDEX_FILES_ENDPOINT, [
-  { status: 202, message: 'Indexing started' },
-  { status: 202, message: 'Indexing in progress', progress: 50 },
-  { status: 200, message: 'Indexing complete', totalFiles: 1250 },
-]);
-
-// Error recovery
-interceptSequence(REFRESH_ENDPOINT, [
-  { statusCode: 500, message: 'Service temporarily unavailable' },
-  { devices: mockDevices, status: 'healthy' },
-]);
-```
-
-### When to Use Primitives
-
-Use primitives directly when:
-- Building custom interceptors (like in `exampleEndpoint.interceptors.ts`)
-- Testing scenarios not covered by pre-built interceptors
-- Prototyping quickly before creating formal interceptor files
-- Pretty much as often as you can.
-
----
-
-## Core Concepts
-
-### Options Pattern
-
-All interceptors should accept an optional `options` parameter with sensible defaults:
-
-```typescript
-interceptFindDevices({
-  fixture: multipleDevices,    // Override default response
-  errorMode: true,              // Simulate API failure (500 status)
-  responseDelayMs: 2000,         // Add network delay
-});
-```
-
-### Error Mode
-
-Simulate backend failures:
-
-```typescript
-interceptFindDevices({ errorMode: true });
-```
-
-Returns HTTP 500 with ProblemDetails structure:
-```json
-{
-  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
-  "title": "Internal Server Error",
-  "status": 500,
-  "detail": "An error occurred processing this request"
-}
-```
-
-### Aliases
-
-Each interceptor registers a named alias for Cypress assertions:
-
-```typescript
-interceptFindDevices();
-cy.wait('@findDevices');
-```
-
----
-
-## Wait Functions
-
-Each interceptor provides a standard `waitFor<EndpointName>()` function:
+## Using one
 
 ```typescript
 import {
-  interceptFindDevices,
-  waitForFindDevices,
-} from '../support/interceptors/findDevices.interceptors';
+  interceptGetDirectory,
+  waitForGetDirectory,
+} from '../../support/interceptors/getDirectory.interceptors';
 
-interceptFindDevices();
-waitForFindDevices(); // Waits for API call to complete
+interceptGetDirectory({ filesystem });
+cy.visit(url);
+waitForGetDirectory();
 ```
 
-Wait functions are co-located with their interceptors for easy discovery. Import them directly from the interceptor files.
+Most accept an options object; common keys are `errorMode`, `statusCode`, `errorMessage` and
+`responseDelayMs`. Each file's `...Options` type lists its own.
 
----
+## Writing one
 
-## Creating New Interceptors
+Define an `EndpointDefinition` and reply through the primitives in
+`primitives/interceptor-primitives.ts`:
 
-Use `exampleEndpoint.interceptors.ts` as a template. The standard structure includes:
+```typescript
+export const RECONNECT_DEVICE_ENDPOINT: EndpointDefinition = {
+  method: 'POST',
+  pattern: '/api/devices/*/reconnect',
+  alias: 'reconnectDevice',
+};
 
-1. **Endpoint Definition** - `ENDPOINT` constant using `EndpointDefinition` type
-2. **Interface Definitions** - Request/response types and options interface
-3. **Interceptor Function** - Delegates to primitives (`interceptSuccess()`, `interceptError()`, or `interceptSequence()`)
-4. **Wait Function** - `waitFor<Name>()` for test synchronization
-5. **Helper Functions** - Optional verification and utility functions (keep minimal)
+interceptSuccess(RECONNECT_DEVICE_ENDPOINT, response);
+interceptSuccess(RECONNECT_DEVICE_ENDPOINT, response, 1500); // delayed
+interceptError(RECONNECT_DEVICE_ENDPOINT, 502, 'Bad Gateway'); // ProblemDetails body
+```
 
-See `exampleEndpoint.interceptors.ts` in the `examples/` directory for a complete reference implementation.
-
----
-
-## Best Practices
-
-1. **Register Before Navigation**: Always set up interceptors before triggering API calls
-
-2. **Use Specific Fixtures**: Avoid relying on defaults for non-trivial tests
-
-3. **Chain Related Interceptors**: Group mocks for complete workflows together
-
-4. **Always Wait for Aliases**: Ensure API calls complete before continuing test execution
-
-5. **Test Both Success and Error**: Create test cases for both success and failure scenarios
-
----
-
-## Further Reading
-
-- [Cypress Intercept Documentation](https://docs.cypress.io/api/commands/intercept) - Official Cypress reference
-- [Sample Interceptor](./examples/sampleEndpoint.interceptors.ts) - Template for creating new interceptors
-- [Primitives Implementation](./primitives/interceptor-primitives.ts) - Core primitive functions
+- Patterns start with `/api/` and name no host or port.
+- `*` does not cross a `/`. End a pattern with `*` when the request carries a query string.
+- Use a custom `cy.intercept` handler only when the reply depends on the request.
+- Add a helper only when a spec uses it.

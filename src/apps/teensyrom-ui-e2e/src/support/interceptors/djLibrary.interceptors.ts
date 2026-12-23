@@ -161,13 +161,6 @@ function toSummary(set: DjSetDto): DjSetSummaryDto {
 // WAIT FUNCTIONS
 // ============================================================================
 
-/** Waits for a PUT of a set and yields its body. */
-export function waitForSaveDjSet(timeout = 10000): Cypress.Chainable<DjSetDto> {
-  return cy
-    .wait(`@${SAVE_DJ_SET_ENDPOINT.alias}`, { timeout })
-    .then((xhr) => xhr.request.body as DjSetDto);
-}
-
 /** Waits for a GET of the given set; reads of other sets before it (hydrating) are skipped. */
 export function waitForGetDjSet(setId: string, timeout = 10000): Cypress.Chainable<Interception> {
   return cy

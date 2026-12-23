@@ -21,17 +21,6 @@ export interface EndpointDefinition {
   alias: string;
 }
 
-export type StatusCode = 200 | 201 | 400 | 401 | 403 | 404 | 500 | 502 | 503;
-
-/**
- * Standard HTTP headers for responses
- */
-export interface ResponseHeaders {
-  'content-type'?: string;
-  'cache-control'?: string;
-  'x-custom-header'?: string;
-}
-
 export interface ProblemDetails {
   type: string;
   title: string;
@@ -190,93 +179,4 @@ export function interceptError(
       delay: delay || 0,
     });
   }).as(endpoint.alias);
-}
-
-/**
- * Intercepts API requests with sequential responses for progressive operations
- *
- * Perfect for indexing, device state changes, or scenarios requiring multiple responses over time.
- *
- * @param endpoint - Endpoint definition with method, pattern, and alias
- * @param responses - Array of responses that cycle through successive calls
- * @param delay - Optional delay between responses in milliseconds
- * @param headers - Optional custom headers
- */
-export function interceptSequence(
-  endpoint: EndpointDefinition,
-  responses: unknown[] = [],
-  delay?: number,
-  headers?: Record<string, string>
-): void {
-  if (!responses || responses.length === 0) {
-    console.warn(
-      `interceptSequence: No responses provided for ${endpoint.alias}. Using empty array.`
-    );
-    responses = [{}];
-  }
-
-  let currentIndex = 0;
-  const responseHeaders = createHeaders('application/json', headers);
-
-  cy.intercept(endpoint.method as CypressMethod, endpoint.pattern, (req: CypressRequest) => {
-    const currentResponse = responses[currentIndex % responses.length];
-
-    const isError =
-      currentResponse &&
-      typeof currentResponse === 'object' &&
-      'statusCode' in currentResponse &&
-      (currentResponse as { statusCode?: number }).statusCode !== undefined &&
-      (currentResponse as { statusCode: number }).statusCode >= 400;
-
-    if (isError) {
-      const errorResponse = currentResponse as {
-        statusCode: number;
-        message?: string;
-        detail?: string;
-      };
-      const problemDetails = createProblemDetails(
-        errorResponse.statusCode,
-        errorResponse.message || errorResponse.detail || 'Error occurred'
-      );
-
-      req.reply({
-        statusCode: errorResponse.statusCode,
-        headers: createHeaders('application/problem+json', headers),
-        body: problemDetails,
-        delay: delay || 0,
-      });
-    } else {
-      req.reply({
-        statusCode: 200,
-        headers: responseHeaders,
-        body: currentResponse,
-        delay: delay || 0,
-      });
-    }
-
-    currentIndex++;
-  }).as(endpoint.alias);
-}
-
-// =========================================================================
-// CONVENIENCE FUNCTIONS
-// =========================================================================
-
-/**
- * Convenience function for empty responses
- * @param endpoint - Endpoint definition
- * @param delay - Optional delay in milliseconds
- */
-export function interceptEmpty(endpoint: EndpointDefinition, delay?: number): void {
-  interceptSuccess(endpoint, {}, delay);
-}
-
-/**
- * Convenience function for network errors
- * @param endpoint - Endpoint definition
- */
-export function interceptNetworkError(endpoint: EndpointDefinition): void {
-  cy.intercept(endpoint.method as CypressMethod, endpoint.pattern, { forceNetworkError: true }).as(
-    endpoint.alias
-  );
 }

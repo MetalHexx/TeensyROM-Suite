@@ -74,60 +74,6 @@ export function waitForFindDevices(): void {
 }
 
 /**
- * Wait for findDevices API call to start
- * Used to create timing windows for race condition testing
- * @param timeout - Optional timeout in milliseconds (default: 2000ms for race testing)
- */
-export function waitForFindDevicesToStart(timeout = 2000): void {
-  cy.wait(`@${FIND_DEVICES_ENDPOINT.alias}`, { timeout });
-}
-
-/**
- * Verifies findDevices endpoint was called
- */
-export function verifyFindDevicesCompleted(): void {
-  cy.get('@findDevices').should('exist');
-}
-
-/**
- * Sets up findDevices with default successful response
- * Convenience function for common setup scenarios
- */
-export function setupFindDevices(): void {
-  interceptFindDevices();
-}
-
-/**
- * Sets up findDevices with error response
- *
- * @param statusCode HTTP status code for error (default: 500)
- * @param errorMessage Custom error message
- */
-export function setupFindDevicesError(
-  statusCode = 500,
-  errorMessage = 'Internal Server Error'
-): void {
-  interceptFindDevices({
-    errorMode: true,
-    statusCode,
-    errorMessage,
-  });
-}
-
-/**
- * Sets up findDevices with delayed response
- *
- * @param delayMs Delay in milliseconds
- * @param fixture Optional fixture data
- */
-export function setupFindDevicesWithDelay(delayMs: number, fixture?: MockDeviceFixture): void {
-  interceptFindDevices({
-    responseDelayMs: delayMs,
-    fixture: fixture || undefined,
-  });
-}
-
-/**
  * Intercepts findDevices with 404 NotFound response
  * Convenience function for common "no devices found" scenario
  *
@@ -158,22 +104,6 @@ export function interceptFindDevicesInternalServerError(title = 'Internal Server
 }
 
 /**
- * Intercepts findDevices with custom error response
- * Convenience function for custom error scenarios
- *
- * @param statusCode HTTP status code
- * @param title Error title/message
- * @param detail Optional detailed error message
- */
-export function interceptFindDevicesError(statusCode: number, title: string): void {
-  interceptFindDevices({
-    errorMode: true,
-    statusCode,
-    errorMessage: title,
-  });
-}
-
-/**
  * Intercepts findDevices with delayed response using custom fixture
  *
  * @param delayMs Delay in milliseconds
@@ -184,17 +114,6 @@ export function interceptFindDevicesWithDelay(delayMs: number, fixture?: MockDev
     responseDelayMs: delayMs,
     fixture,
   });
-}
-
-/**
- * Gets the last request made to the findDevices endpoint
- * Useful for verifying request parameters in tests
- *
- * @returns Cypress.Chainable containing the intercepted request object with
- * properties like url, method, headers, body, and response information
- */
-export function getLastFindDevicesRequest(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.get('@findDevices');
 }
 
 /**
@@ -266,11 +185,3 @@ export function interceptFindDevicesWithNetworkError(): void {
     }
   ).as(FIND_DEVICES_ENDPOINT.alias);
 }
-
-/**
- * Backward compatibility exports for existing import patterns
- */
-export const FIND_DEVICES_ALIAS = FIND_DEVICES_ENDPOINT.alias;
-export const INTERCEPT_FIND_DEVICES = 'findDevices';
-export const FIND_DEVICES_METHOD = FIND_DEVICES_ENDPOINT.method;
-export const FIND_DEVICES_PATH = FIND_DEVICES_ENDPOINT.pattern;

@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-import type { Interception, Method } from 'cypress/types/net-stubbing';
+import type { Method } from 'cypress/types/net-stubbing';
 import type { EndpointDefinition } from './primitives/interceptor-primitives';
 
 /**
@@ -53,13 +53,4 @@ export function interceptGetFileContent({
       delay: responseDelayMs,
     });
   }).as(GET_FILE_CONTENT_ENDPOINT.alias);
-}
-
-// ============================================================================
-// WAIT FUNCTIONS
-// ============================================================================
-
-/** Waits for a file-content request to complete. */
-export function waitForGetFileContent(timeout = 10000): Cypress.Chainable<Interception> {
-  return cy.wait(`@${GET_FILE_CONTENT_ENDPOINT.alias}`, { timeout });
 }

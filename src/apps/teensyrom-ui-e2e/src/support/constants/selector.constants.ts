@@ -17,15 +17,6 @@ export const ALERT_SELECTORS = {
   icon: '.alert-icon',
   message: '.alert-message',
   dismissButton: '.alert-display button[aria-label="Dismiss alert"]',
-  messageInContainer: '.alert-display .alert-message',
-  iconInContainer: '.alert-display .alert-icon',
-} as const;
-
-// Busy dialog (loading indicator)
-export const BUSY_DIALOG_SELECTORS = {
-  content: '.busy-dialog-content',
-  backdrop: '.busy-dialog-backdrop',
-  spinner: '.busy-dialog-spinner',
 } as const;
 
 // Device view page layout
@@ -34,7 +25,6 @@ export const DEVICE_VIEW_SELECTORS = {
   deviceList: '[data-testid="device-list"]',
   emptyStateMessage: '[data-testid="empty-state-message"]',
   loadingIndicator: '.busy-dialog-content',
-  refreshButton: 'button:contains("Discover Devices")',
 } as const;
 
 // Device card and internal elements
@@ -43,7 +33,6 @@ export const DEVICE_CARD_SELECTORS = {
   powerButton: '[data-testid="device-power-button"]',
   powerButtonIcon: '[data-testid="device-power-button"] mat-icon',
   deviceInfo: '[data-testid="device-info"]',
-  deviceStorage: '[data-testid="device-storage"]',
   idLabel: '[data-testid="device-id-label"]',
   firmwareLabel: '[data-testid="device-firmware-label"]',
   portLabel: '[data-testid="device-port-label"]',
@@ -69,10 +58,10 @@ export const DEVICE_TOOLBAR_SELECTORS = {
 // Player toolbar and controls (Deep Linking E2E tests)
 export const PLAYER_TOOLBAR_SELECTORS = {
   toolbar: '[data-testid="player-toolbar"]',
-  previousButton: 'button[aria-label="Previous File"]',
-  playPauseButton: 'button[aria-label*="Pause"], button[aria-label*="Play"]',
-  stopButton: 'button[aria-label="Stop Playback"]',
-  nextButton: 'button[aria-label="Next File"]',
+  previousButton: '[data-testid="previous-button"] button',
+  playPauseButton: '[data-testid="play-pause-button"] button',
+  stopButton: '[data-testid="stop-button"] button',
+  nextButton: '[data-testid="next-button"] button',
   randomButton: '[data-testid="random-launch-button"]',
   favoriteButton: '[data-testid="favorite-button"]',
   favoriteIcon: '[data-testid="favorite-button"] mat-icon',
@@ -100,49 +89,14 @@ export const STORAGE_INDEX_BUTTON_SELECTORS = {
 export const INDEXING_DIALOG_SELECTORS = {
   container: '[data-testid="indexing-dialog"]',
   title: '[data-testid="indexing-dialog-title"]',
-  subtitle: '[data-testid="indexing-dialog-subtitle"]',
-  tiles: '[data-testid="indexing-dialog-tiles"]',
   banner: '[data-testid="indexing-dialog-banner"]',
   skipped: '[data-testid="indexing-dialog-skipped"]',
-  groups: '[data-testid="indexing-dialog-groups"]',
   logs: '[data-testid="indexing-dialog-logs"]',
-  closeContainer: '[data-testid="indexing-dialog-close"]',
   close: '[data-testid="indexing-dialog-close"] button',
-} as const;
-
-// Busy dialog with generic selectors (reusable for multiple operations)
-export const BUSY_DIALOG_GENERIC_SELECTORS = {
-  container: '[data-testid="busy-dialog-container"]',
-  message: '[data-testid="busy-dialog-message"]',
-  backdrop: '.cdk-overlay-backdrop',
-} as const;
-
-// Common button patterns
-export const BUTTON_SELECTORS = {
-  byText: (text: string) => `button:contains("${text}")`,
-  closeButton: 'button[aria-label="Close"]',
-  dismissButton: 'button[aria-label="Dismiss"]',
-  confirmButton: 'button[aria-label="Confirm"]',
-  acceptButton: 'button[aria-label="Accept"]',
 } as const;
 
 // CSS classes
 export const CSS_CLASSES = {
   DIMMED: 'dimmed',
   OFFLINE: 'offline',
-  UNAVAILABLE: 'unavailable',
-  ERROR_MESSAGE: 'error-message',
-} as const;
-
-// DOM attributes
-export const DOM_ATTRIBUTES = {
-  ROLE_ALERT: 'alert',
-  BODY_TAG: 'body',
-  DATA_TESTID: 'data-testid',
-} as const;
-
-// String constants
-export const CONSTANTS = {
-  ERROR_TEXT: 'error',
-  DEFAULT_TIMEOUT: 5000,
 } as const;

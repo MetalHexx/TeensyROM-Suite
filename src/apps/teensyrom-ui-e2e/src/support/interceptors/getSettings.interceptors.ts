@@ -46,10 +46,3 @@ const DEFAULT_SETTINGS: GetSettingsResponse = {
 export function interceptGetSettings(overrides?: Partial<GetSettingsResponse>): void {
   interceptSuccess(GET_SETTINGS_ENDPOINT, { ...DEFAULT_SETTINGS, ...overrides });
 }
-
-/**
- * Waits for getSettings endpoint call to complete
- */
-export function waitForGetSettings(): void {
-  cy.wait(`@${GET_SETTINGS_ENDPOINT.alias}`);
-}

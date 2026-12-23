@@ -1,22 +1,14 @@
 /// <reference types="cypress" />
 
 export {
-  BUSY_DIALOG_SELECTORS,
   DEVICE_CARD_SELECTORS,
   DEVICE_TOOLBAR_SELECTORS,
   DEVICE_VIEW_SELECTORS,
-  BUTTON_SELECTORS,
-  ICON_CLASSES,
-  CSS_CLASSES,
-  DOM_ATTRIBUTES,
-  CONSTANTS,
 } from '../../support/constants/selector.constants';
 
 import {
   DEVICE_CARD_SELECTORS,
   DEVICE_VIEW_SELECTORS,
-  CONSTANTS,
-  DOM_ATTRIBUTES,
   CSS_CLASSES,
   ICON_CLASSES,
 } from '../../support/constants/selector.constants';
@@ -79,32 +71,6 @@ export function verifyLoadingState(timeout = 4000): void {
 }
 
 /**
- * Verify storage status for a device
- */
-export function verifyStorageStatus(options: {
-  deviceIndex: number;
-  storageType: 'usb' | 'sd';
-  available: boolean;
-}): void {
-  const { deviceIndex, storageType, available } = options;
-  const selector =
-    storageType === 'usb'
-      ? DEVICE_CARD_SELECTORS.usbStorageStatus
-      : DEVICE_CARD_SELECTORS.sdStorageStatus;
-
-  getDeviceCard(deviceIndex)
-    .find(selector)
-    .should('be.visible')
-    .within(() => {
-      if (available) {
-        cy.get(`[${DOM_ATTRIBUTES.DATA_TESTID}]`).should('not.have.class', CSS_CLASSES.UNAVAILABLE);
-      } else {
-        cy.get(`[${DOM_ATTRIBUTES.DATA_TESTID}]`).should('have.class', CSS_CLASSES.UNAVAILABLE);
-      }
-    });
-}
-
-/**
  * Verify the information a card keeps whether or not its device is online
  */
 export function verifyDeviceIdentity(deviceIndex: number): void {
@@ -123,22 +89,6 @@ export function verifyDeviceIdentity(deviceIndex: number): void {
 export function verifyFullDeviceInfo(deviceIndex: number): void {
   verifyDeviceIdentity(deviceIndex);
   getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.portLabel).should('be.visible');
-}
-
-/**
- * Verify error message is displayed in the page
- */
-export function verifyErrorMessage(): void {
-  cy.get(DOM_ATTRIBUTES.BODY_TAG).should(($body) => {
-    const hasErrorText = $body.text().toLowerCase().includes(CONSTANTS.ERROR_TEXT);
-    const hasErrorElement =
-      $body.find(`[role="${DOM_ATTRIBUTES.ROLE_ALERT}"]`).length > 0 ||
-      $body.find(`.${CSS_CLASSES.ERROR_MESSAGE}`).length > 0 ||
-      $body.find(`[${DOM_ATTRIBUTES.DATA_TESTID}*="${CONSTANTS.ERROR_TEXT}"]`).length > 0;
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    expect(hasErrorText || hasErrorElement).to.be.true;
-  });
 }
 
 /**

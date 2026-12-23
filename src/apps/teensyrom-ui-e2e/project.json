@@ -30,7 +30,8 @@
       "dependsOn": [
         {
           "projects": ["teensyrom-ui"],
-          "target": "serve-static"
+          "target": "serve-static",
+          "waitFor": "ready"
         }
       ],
       "metadata": {

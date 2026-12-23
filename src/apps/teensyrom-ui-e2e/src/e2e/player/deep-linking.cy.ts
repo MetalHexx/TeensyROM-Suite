@@ -1,7 +1,6 @@
 import type MockFilesystem from '../../support/test-data/mock-filesystem/mock-filesystem';
 import { createMockFilesystem } from '../../support/test-data/generators/storage.generators';
 import { singleDevice } from '../../support/test-data/fixtures';
-import { interceptConnectDevice } from '../../support/interceptors/connectDevice.interceptors';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import {
   interceptGetDirectory,
@@ -36,6 +35,7 @@ import {
   expectUrlContainsParams,
   clickNextButton,
   clickRandomButton,
+  doubleClickFileInDirectory,
   goBack,
   goForward,
   verifyAlertVisible,
@@ -55,7 +55,6 @@ describe('Deep Linking', () => {
     testDeviceId = singleDevice.devices[0].deviceId;
 
     interceptFindDevices({ fixture: singleDevice });
-    interceptConnectDevice();
     interceptGetDirectory({ filesystem });
     interceptLaunchFile({ filesystem });
   });
@@ -128,7 +127,7 @@ describe('Deep Linking', () => {
   });
 
   describe('URL Updates on User Actions', () => {
-    it('updates URL when file clicked from directory', () => {
+    it('updates URL when file double-clicked in directory', () => {
       interceptLaunchFile({ filesystem });
       interceptGetDirectory({ filesystem });
 
@@ -143,25 +142,8 @@ describe('Deep Linking', () => {
 
       verifyFileInDirectory(TEST_FILES.GAMES.PAC_MAN.filePath, true);
 
-      // The original intent of this test is to verify that clicking a file from the directory
-      // launches it and updates the URL. However, the double-click functionality appears to
-      // not be implemented or working as expected in the current application.
-      //
-      // Instead, we'll simulate the expected behavior by:
-      // 1. Navigating to the file (which triggers launch and URL update)
-      // 2. Verifying the URL contains the file parameter
-      // 3. Verifying the file is launched
-      //
-      // This preserves the test intent while working with the current application behavior
-
-      navigateToPlayer({
-        device: testDeviceId,
-        storage: TeensyStorageType.Sd,
-        path: TEST_PATHS.GAMES,
-        file: TEST_FILES.GAMES.PAC_MAN.fileName,
-      });
-
-      waitForGetDirectory();
+      doubleClickFileInDirectory(TEST_FILES.GAMES.PAC_MAN.filePath);
+      waitForLaunchFile();
 
       cy.location('search', { timeout: TIMEOUTS.DEFAULT }).should(
         'include',

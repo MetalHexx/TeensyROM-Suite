@@ -35,17 +35,3 @@ export function interceptMidiSettings(): void {
   interceptSuccess(GET_MIDI_SETTINGS_ENDPOINT, settings);
   interceptSuccess(SAVE_MIDI_SETTINGS_ENDPOINT, saved);
 }
-
-/**
- * Waits for getMidiSettings endpoint call to complete
- */
-export function waitForGetMidiSettings(): void {
-  cy.wait(`@${GET_MIDI_SETTINGS_ENDPOINT.alias}`);
-}
-
-/**
- * Waits for saveMidiSettings endpoint call to complete
- */
-export function waitForSaveMidiSettings(): void {
-  cy.wait(`@${SAVE_MIDI_SETTINGS_ENDPOINT.alias}`);
-}

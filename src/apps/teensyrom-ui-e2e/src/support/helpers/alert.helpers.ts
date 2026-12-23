@@ -23,16 +23,6 @@ export function verifyAlertVisible(): void {
 }
 
 /**
- * Assert that the alert container is not present in the DOM.
- *
- * @example
- * verifyAlertNotVisible();
- */
-export function verifyAlertNotVisible(): void {
-  cy.get(ALERT_SELECTORS.container).should('not.exist');
-}
-
-/**
  * Assert that the alert message contains the provided text (partial match).
  *
  * @param message Text expected within the alert message.
@@ -42,20 +32,6 @@ export function verifyAlertNotVisible(): void {
  */
 export function verifyAlertMessage(message: string): void {
   cy.get(ALERT_SELECTORS.message).should('contain.text', message);
-}
-
-/**
- * Assert that the alert message matches the provided text exactly once trimmed.
- *
- * @param message Exact text the alert message should display.
- *
- * @example
- * verifyAlertMessageExact('No devices found.');
- */
-export function verifyAlertMessageExact(message: string): void {
-  cy.get(ALERT_SELECTORS.message).should(($message) => {
-    expect($message.text().trim()).to.eq(message);
-  });
 }
 
 /**

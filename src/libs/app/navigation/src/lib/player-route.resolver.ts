@@ -9,8 +9,15 @@ import {
   StorageKeyUtil,
   IPlayerStorage,
   PlayerStore,
+  StorageDirectoryState,
 } from '@teensyrom-nx/application';
-import { StorageType, LaunchMode, Settings } from '@teensyrom-nx/domain';
+import {
+  StorageType,
+  LaunchMode,
+  Settings,
+  ALERT_SERVICE,
+  IAlertService,
+} from '@teensyrom-nx/domain';
 import { logInfo, logError, LogType } from '@teensyrom-nx/utils';
 import { effect, runInInjectionContext, Injector, untracked } from '@angular/core';
 
@@ -29,6 +36,10 @@ import { effect, runInInjectionContext, Injector, untracked } from '@angular/cor
  * - `path`: Directory path to open
  * - `file`: File name to launch
  *
+ * A link applies when `device` names a usable device and both `storage` and `path` are present.
+ * Its folder opens even if the device already holds a position, and a folder or file that cannot
+ * be opened raises a warning. Random launch at start-up takes precedence over a link.
+ *
  * @returns Promise<void> - resolves immediately
  */
 export const playerRouteResolver: ResolveFn<void> = async (
@@ -40,6 +51,7 @@ export const playerRouteResolver: ResolveFn<void> = async (
   const playerContextService = inject(PlayerContextService);
   const playerStorage = inject(PLAYER_STORAGE);
   const playerStore = inject(PlayerStore);
+  const alertService = inject(ALERT_SERVICE);
   const injector = inject(Injector);
 
   const deviceParam = route.queryParamMap.get('device');
@@ -59,6 +71,7 @@ export const playerRouteResolver: ResolveFn<void> = async (
       playerContextService,
       playerStorage,
       playerStore,
+      alertService,
       deviceParam,
       storageParam,
       pathParam,
@@ -83,6 +96,7 @@ async function initializePlayer(
   playerContextService: PlayerContextService,
   playerStorage: IPlayerStorage,
   playerStore: InstanceType<typeof PlayerStore>,
+  alertService: IAlertService,
   deviceParam: string | null,
   storageParam: string | null,
   pathParam: string | null,
@@ -180,8 +194,10 @@ async function initializePlayer(
       let storageToNavigate = StorageType.Sd;
       let shouldLaunch = settings.playerSettings.startupLaunchEnabled;
 
+      const isLink = deviceParam === currentDevice.deviceId && !!pathParam && !!storageParam;
+
       // Check for deep linking parameters
-      if (deviceParam === currentDevice.deviceId && pathParam && storageParam) {
+      if (isLink) {
         pathToNavigate = pathParam;
         storageToNavigate = storageParam.toUpperCase() === 'USB' ? StorageType.Usb : StorageType.Sd;
         filenameToLaunch = fileParam;
@@ -195,7 +211,8 @@ async function initializePlayer(
       }
 
       // Navigate to initial directory, unless the device already has a held position and
-      // nothing needs to be launched or browsed from a different path.
+      // nothing needs to be launched or browsed from a different path. A link is exempt: storage
+      // initialization has already given the device a position at the root.
       const hasPosition =
         storageStore.getSelectedDirectoryForDevice(currentDevice.deviceId)?.storageType != null;
       const navigationNeededForLaunch = shouldLaunch && filenameToLaunch !== null;
@@ -203,15 +220,28 @@ async function initializePlayer(
       // is disabled - only the launch itself is gated on shouldLaunch, not the browsing position.
       const navigationNeededForSavedFolder = filenameToLaunch !== null && !shouldLaunch;
 
-      if (
-        !settings.playerSettings.startupLaunchRandom &&
-        (navigationNeededForLaunch || navigationNeededForSavedFolder || !hasPosition)
-      ) {
+      const randomWins =
+        settings.playerSettings.startupLaunchEnabled && settings.playerSettings.startupLaunchRandom;
+      const navigate = isLink
+        ? !randomWins
+        : !settings.playerSettings.startupLaunchRandom &&
+          (navigationNeededForLaunch || navigationNeededForSavedFolder || !hasPosition);
+
+      if (navigate) {
         await storageStore.navigateToDirectory({
           deviceId: currentDevice.deviceId,
           storageType: storageToNavigate,
           path: pathToNavigate,
         });
+      }
+
+      if (isLink && navigate) {
+        warnIfLinkCannotOpen(
+          alertService,
+          storageStore.getSelectedDirectoryState(currentDevice.deviceId)(),
+          pathToNavigate,
+          filenameToLaunch
+        );
       }
 
       // Handle auto-launch or random launch
@@ -249,5 +279,24 @@ async function initializePlayer(
       'PlayerInit: Error during startup behaviors:',
       error instanceof Error ? error.message : error
     );
+  }
+}
+
+/**
+ * Warns when a link's folder failed to load, or when the file it names is not in that folder.
+ * A link to a folder alone accepts one without files, since it can hold subfolders.
+ */
+function warnIfLinkCannotOpen(
+  alertService: IAlertService,
+  directoryState: StorageDirectoryState | null,
+  path: string,
+  fileName: string | null
+): void {
+  const files = directoryState?.directory?.files;
+
+  if (!files || (fileName && files.length === 0)) {
+    alertService.warning(`Directory "${path}" could not be loaded or has no files`);
+  } else if (fileName && !files.some((file) => file.name === fileName)) {
+    alertService.warning(`File "${fileName}" not found in directory "${path}"`);
   }
 }

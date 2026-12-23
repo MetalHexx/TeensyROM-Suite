@@ -3,7 +3,6 @@ import {
   FileItemType,
   TeensyStorageType,
   type FileItemDto,
-  type FileItemType as FileItemTypeUnion,
 } from '@teensyrom-nx/data-access/api-client';
 import MockFilesystem from '../mock-filesystem/mock-filesystem';
 import type { MockFile } from '../mock-filesystem/filesystem.types';
@@ -204,21 +203,4 @@ export function createMockFilesystem(seed = 12345): MockFilesystem {
   });
 
   return filesystem;
-}
-
-/**
- * Helper for determining favorites path outside of filesystem context.
- */
-export function getFavoritesPathByType(type: FileItemTypeUnion): string {
-  switch (type) {
-    case FileItemType.Song:
-      return '/favorites/music';
-    case FileItemType.Image:
-      return '/favorites/images';
-    case FileItemType.Game:
-    case FileItemType.Hex:
-    case FileItemType.Unknown:
-    default:
-      return '/favorites/games';
-  }
 }
