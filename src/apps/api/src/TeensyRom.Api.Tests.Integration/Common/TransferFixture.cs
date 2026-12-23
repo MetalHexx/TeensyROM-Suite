@@ -15,10 +15,10 @@ using TeensyRom.Core.Serial.Recovery;
 namespace TeensyRom.Api.Tests.Integration.Common
 {
     /// <summary>
-    /// A sibling of <see cref="EndpointFixture"/> for transfer tests: additionally bypasses hardware
-    /// discovery via <see cref="FakeDeviceConnectionManager"/> and registers a <see cref="TransferOptions"/>
-    /// backed by fresh staging and scratch directories. Left as a separate fixture/collection so every
-    /// existing <see cref="EndpointFixture"/>-based test is untouched.
+    /// A sibling of <see cref="EndpointFixture"/> for transfer tests: its
+    /// <see cref="FakeDeviceConnectionManager"/> has devices where that one has none, and it registers a
+    /// <see cref="TransferOptions"/> backed by fresh staging and scratch directories. A separate
+    /// fixture and collection, so tests that expect no device never see one.
     /// </summary>
     public class TransferFixture : IDisposable
     {
@@ -138,8 +138,7 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 {
                     builder.ConfigureServices(services =>
                     {
-                        // Same idiom as EndpointFixture: disable auto-connect so the bootstrap hosted
-                        // service doesn't try to auto-connect a device on startup.
+                        // Same idiom as EndpointFixture: register the test settings service.
                         var settingsServiceDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(SettingsService));
                         if (settingsServiceDescriptor != null)
                         {

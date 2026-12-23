@@ -10,7 +10,7 @@ namespace TeensyRom.Api.Tests.Integration.Common
     /// Bypasses hardware discovery entirely: returns a fixed set of devices, each backed by its own
     /// <see cref="FakeCommunicationPort"/>, so <c>FindDevicesEndpoint</c> and anything built on
     /// <see cref="IDeviceConnectionManager"/> works without a cart attached. Two devices are provisioned
-    /// so cross-device concurrency behavior is testable.
+    /// by default so cross-device concurrency behavior is testable.
     /// </summary>
     public sealed class FakeDeviceConnectionManager : IDeviceConnectionManager
     {

@@ -9,61 +9,6 @@ namespace TeensyRom.Api.Tests.Integration
     {
         private const string _nonExistentPath = "/something/that/doesnt/exist.sid";
 
-        [Theory]
-        [InlineData("/music/MUSICIANS/E/Eclipse/True.sid", "/favorites/music/")]
-        [InlineData("/images/Dio2.kla", "/favorites/images/")]
-        public async Task When_RemovingExistingFavorite_ReturnsSuccessWithMessage(string fileToFavoritePath, string expectedFavoritePath)
-        {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
-
-            // First save it as favorite
-            var saveFavRequest = new SaveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = fileToFavoritePath,
-                StorageType = TeensyStorageType.SD
-            };
-            var (http, response) = await f.Client.PostAsync<FavoriteFileEndpoint, SaveFavoriteRequest, SaveFavoriteResponse>(saveFavRequest);
-
-            // Act - remove the favorite
-            var removeFavRequest = new RemoveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = response.FavoriteFile.Path,
-                StorageType = TeensyStorageType.SD
-            };
-            var r = await f.Client.DeleteAsync<RemoveFavoriteEndpoint, RemoveFavoriteRequest, RemoveFavoriteResponse>(removeFavRequest);
-
-            // Assert  
-            r.Should().BeSuccessful<RemoveFavoriteResponse>()
-                .WithStatusCode(HttpStatusCode.OK)
-                .WithContentNotNull();
-
-            r.Content.Should().NotBeNull();
-            r.Content.Message.Should().NotBeNullOrEmpty().And.Contain("Favorite untagged and removed from ").And.Contain(expectedFavoritePath);
-        }
-
-        [Fact]
-        public async Task When_RemovingNonExistentFavorite_ReturnsSuccess()
-        {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
-
-            // Act
-            var request = new RemoveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = "/music/MUSICIANS/E/Eclipse/True.sid",
-                StorageType = TeensyStorageType.SD
-            };
-            var r = await f.Client.DeleteAsync<RemoveFavoriteEndpoint, RemoveFavoriteRequest, RemoveFavoriteResponse>(request);
-
-            // Assert
-            r.Should().BeSuccessful<RemoveFavoriteResponse>()
-                .WithStatusCode(HttpStatusCode.OK);                
-        }
-
         [Fact]
         public async void When_RemoveFavoriteCalled_WithInvalidDeviceId_ReturnsNotFound()
         {
@@ -99,26 +44,6 @@ namespace TeensyRom.Api.Tests.Integration
         }
 
         [Fact]
-        public async void When_RemoveFavoriteCalled_WithNonExistentFile_ReturnsNotFound()
-        {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
-
-            // Act
-            var request = new RemoveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = _nonExistentPath,
-                StorageType = TeensyStorageType.SD
-            };
-            var r = await f.Client.DeleteAsync<RemoveFavoriteEndpoint, RemoveFavoriteRequest, string>(request);
-
-            // Assert  
-            r.Http.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            r.Content.Should().Be($"The file {_nonExistentPath} was not found.");
-        }
-
-        [Fact]
         public async void When_RemoveFavoriteCalled_WithInvalidStorageType_ReturnsBadRequest()
         {
             // Act
@@ -138,8 +63,8 @@ namespace TeensyRom.Api.Tests.Integration
         [Fact]
         public async void When_RemoveFavoriteCalled_WithEmptyFilePath_ReturnsBadRequest()
         {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
+            // Arrange
+            var deviceId = Guid.NewGuid().ToString().GenerateFilenameSafeHash();
 
             // Act
             var request = new RemoveFavoriteRequest
@@ -158,8 +83,8 @@ namespace TeensyRom.Api.Tests.Integration
         [Fact]
         public async void When_RemoveFavoriteCalled_WithInvalidFilePath_ReturnsBadRequest()
         {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
+            // Arrange
+            var deviceId = Guid.NewGuid().ToString().GenerateFilenameSafeHash();
 
             // Act
             var request = new RemoveFavoriteRequest

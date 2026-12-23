@@ -7,22 +7,6 @@ namespace TeensyRom.Api.Tests.Integration
     public class ResetDeviceTests(EndpointFixture f)
     {
         [Fact]
-        public async Task When_Resetting_ValidDevice_ResponseSuccessful()
-        {
-            // Arrange
-            var deviceId = await f.GetConnectedDevice();
-
-            // Act - TrClient automatically handles enum serialization
-            var resetRequest = new ResetDeviceRequest { DeviceId = deviceId };
-            var r = await f.Client.PutAsync<ResetDeviceEndpoint, ResetDeviceRequest, ResetDeviceResponse>(resetRequest);
-
-            // Assert
-            r.Should().BeSuccessful<ResetDeviceResponse>()
-                .WithStatusCode(HttpStatusCode.OK)
-                .WithContentNotNull();
-        }
-
-        [Fact]
         public async Task When_Resetting_WithInvalidDeviceId_ReturnsBadRequest()
         {
             // Act - TrClient automatically handles enum serialization

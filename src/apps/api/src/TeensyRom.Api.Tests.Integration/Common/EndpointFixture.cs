@@ -1,17 +1,13 @@
 using System.Net.Http.Headers;
-using TeensyRom.Api.Endpoints.Files.Index;
-using TeensyRom.Api.Endpoints.FindCarts;
-using TeensyRom.Api.Endpoints.ResetDevice;
-using TeensyRom.Api.Models;
-using TeensyRom.Core.Common;
-using TeensyRom.Core.Entities.Storage;
-using TeensyRom.Core.Settings;
 using Microsoft.Extensions.DependencyInjection;
+using TeensyRom.Core.Abstractions;
 using TeensyRom.Core.Logging;
+using TeensyRom.Core.Settings;
+using TeensyRom.Core.Storage;
 
 namespace TeensyRom.Api.Tests.Integration.Common
 {
-
+    /// <summary>Boots the engine with no devices at all, so every device lookup answers "unknown device".</summary>
     public class EndpointFixture : IDisposable
     {
         public TrClient Client
@@ -34,7 +30,6 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 return new TrClient(httpClient);
             }
         }
-        public Fixture DataGenerator { get; private set; } = new();
 
         public IServiceProvider Services => _factory.Services;
 
@@ -47,9 +42,6 @@ namespace TeensyRom.Api.Tests.Integration.Common
                 {
                     builder.ConfigureServices(services =>
                     {
-                        // Override settings to disable auto-connect for integration tests
-                        // This prevents the ApplicationBootstrapService from auto-connecting devices
-                        // on startup, allowing tests to control device connection state explicitly
                         var settingsServiceDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(SettingsService));
                         if (settingsServiceDescriptor != null)
                         {
@@ -61,117 +53,28 @@ namespace TeensyRom.Api.Tests.Integration.Common
                             services.Remove(iSettingsServiceDescriptor);
                         }
 
-                        // Register a test-specific SettingsService that returns settings with AutoConnectEnabled = false
                         services.AddSingleton<SettingsService, TestSettingsService>();
                         services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
+
+                        // No device discovery: the engine never opens a serial port or scans the network.
+                        var deviceManagerDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IDeviceConnectionManager));
+                        if (deviceManagerDescriptor != null)
+                        {
+                            services.Remove(deviceManagerDescriptor);
+                        }
+                        services.AddSingleton<IDeviceConnectionManager>(sp =>
+                            new FakeDeviceConnectionManager(sp.GetRequiredService<IStorageFactory>(), deviceCount: 0));
                     });
                 });
         }
-
-        public async Task<string> GetConnectedDevice() 
-        {
-			var findResponse = await Client.GetAsync<FindDevicesEndpoint, FindDevicesRequest, FindDevicesResponse>(new FindDevicesRequest
-			{
-				FullScan = false
-			});
-            var deviceId = findResponse.Content.Devices.First().DeviceId!;
-
-            return deviceId;
-        }
-
-        public async Task<List<CartDto>> ConnectToDevices()
-        {
-			var findResponse = await Client.GetAsync<FindDevicesEndpoint, FindDevicesRequest, FindDevicesResponse>(new FindDevicesRequest
-			{
-				FullScan = false
-			});
-			return findResponse.Content.Devices;
-        }
-
-        public async Task Preindex(string deviceId, TeensyStorageType storageType, string path) 
-        {
-            var request = new IndexRequest
-            {
-                DeviceId = deviceId,
-                StorageType = storageType,
-                StartingPath = path
-            };
-            var response = await Client.PostAsync<IndexEndpoint, IndexRequest, IndexResponse>(request);
-            await Task.Delay(3000);
-        }
-
-        public async Task ResetDevice(string deviceId)
-        {
-            await Client.PutAsync<ResetDeviceEndpoint, ResetDeviceRequest, ResetDeviceResponse>(new ResetDeviceRequest
-            {
-                DeviceId = deviceId
-            });
-            await Task.Delay(3000);
-        }
-
-        public string DeleteCache(string deviceId, TeensyStorageType storageType)
-        {
-            var path = GetCachePath(deviceId, storageType);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-            return path;
-        }
-
-        public void DeleteAllCache() 
-        {
-            var cacheDirectory = Path.Combine(
-                TeensyRomHome.ApiPath,
-                StorageHelper.Cache_File_Relative_Path);
-
-            if (Directory.Exists(cacheDirectory))
-            {
-                var cacheFiles = Directory.GetFiles(cacheDirectory, "*" + StorageHelper.Cache_File_Extension);
-                
-                foreach (var file in cacheFiles)
-                {
-                    try
-                    {
-                        File.Delete(file);
-                    }
-                    catch
-                    {
-                        // All files won't always exist, so we can ignore.
-                    }
-                }
-            }
-        }
-
-        public bool CacheExists(string deviceId, TeensyStorageType storageType)
-        {
-            var path = GetCachePath(deviceId, storageType);
-            return File.Exists(path);
-        }
-
-        public string GetCachePath(string deviceId, TeensyStorageType storageType) =>
-            StorageHelper.GetCacheFilePath(storageType, deviceId);
 
         public void Dispose() => _factory.Dispose();
     }
 
     /// <summary>
-    /// Test-specific SettingsService that forces AutoConnectEnabled to false.
-    /// Prevents ApplicationBootstrapService from auto-connecting devices during integration tests,
-    /// allowing tests to explicitly control device connection state.
-    /// 
-    /// Overrides InitDefaultSettings to ensure AutoConnectEnabled = false is baked into
-    /// the default settings loaded during construction.
+    /// The settings service the test fixtures register in place of the engine's own. It behaves the same.
     /// </summary>
-    public class TestSettingsService : SettingsService
+    public class TestSettingsService(ILoggingService log) : SettingsService(log)
     {
-        private readonly TeensySettings _testSettings;
-
-        public TestSettingsService(ILoggingService log) : base(log)
-        {
-            // After base constructor runs (which calls GetSettings and loads/creates settings),
-            // we can simply use the default settings
-            _testSettings = base.GetSettings();
-        }
-    }    
+    }
 }
