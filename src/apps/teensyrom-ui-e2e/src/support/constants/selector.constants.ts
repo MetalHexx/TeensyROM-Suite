@@ -47,7 +47,7 @@ export const DEVICE_CARD_SELECTORS = {
   idLabel: '[data-testid="device-id-label"]',
   firmwareLabel: '[data-testid="device-firmware-label"]',
   portLabel: '[data-testid="device-port-label"]',
-  stateLabel: '[data-testid="device-state-label"]',
+  offlineLabel: '[data-testid="device-offline-label"]',
   compatibleLabel: '[data-testid="device-compatible-label"]',
   usbStorageStatus: '[data-testid="usb-storage-status"]',
   sdStorageStatus: '[data-testid="sd-storage-status"]',
@@ -129,6 +129,7 @@ export const BUTTON_SELECTORS = {
 // CSS classes
 export const CSS_CLASSES = {
   DIMMED: 'dimmed',
+  OFFLINE: 'offline',
   UNAVAILABLE: 'unavailable',
   ERROR_MESSAGE: 'error-message',
 } as const;

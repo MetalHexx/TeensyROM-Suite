@@ -12,7 +12,7 @@ import {
   setupGetDirectory,
 } from '../../support/interceptors/getDirectory.interceptors';
 import { interceptSearch } from '../../support/interceptors/search.interceptors';
-import { clearDjBindingsDatabase, stubNoMidiGrant } from '../../support/dj-mixer.helpers';
+import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
 import {
   createMockFilesystem,
   generateFileItem,
@@ -584,7 +584,7 @@ describe('DJ Mixer — responsive layout', () => {
         interceptFindDevices({ fixture: twoDevices });
         interceptConnectDevice();
         setupGetDirectory(createMockFilesystem(MOCK_SEEDS.DEFAULT));
-        cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+        cy.visit(APP_ROUTES.djMixer);
         freezeScaling();
 
         DEEP_PATH.forEach((path) => {
@@ -640,7 +640,7 @@ describe('DJ Mixer — responsive layout', () => {
             }),
           ],
         });
-        cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+        cy.visit(APP_ROUTES.djMixer);
         freezeScaling();
       });
 

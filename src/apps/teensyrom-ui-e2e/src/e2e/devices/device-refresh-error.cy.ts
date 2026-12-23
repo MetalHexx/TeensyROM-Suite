@@ -21,7 +21,7 @@
 import {
   navigateToDeviceView,
   clickRefreshDevices,
-  verifyConnected as expectDeviceConnected,
+  verifyEnabled as expectDeviceEnabled,
   verifyDeviceCount,
   getDeviceCard,
   DEVICE_VIEW_SELECTORS,
@@ -60,13 +60,13 @@ describe('Device Refresh - Error Handling with ProblemDetails', () => {
       navigateToDeviceView();
       waitForFindDevices();
 
-      expectDeviceConnected(0);
+      expectDeviceEnabled(0);
       verifyDeviceCount(1);
     });
 
     it('should display ProblemDetails error message in alert when refresh returns 404', () => {
       expectDeviceCardVisible(0);
-      expectDeviceConnected(0);
+      expectDeviceEnabled(0);
 
       interceptFindDevicesNotFound(errorMessage);
       clickRefreshDevices();
@@ -176,7 +176,7 @@ describe('Device Refresh - Error Handling with ProblemDetails', () => {
       clickRefreshDevices();
       waitForFindDevices();
 
-      expectDeviceConnected(0);
+      expectDeviceEnabled(0);
       cy.get(DEVICE_VIEW_SELECTORS.emptyStateMessage).should('not.exist');
     });
   });
@@ -286,7 +286,7 @@ describe('Device Refresh - Error Handling with ProblemDetails', () => {
       clickRefreshDevices();
       waitForFindDevices();
 
-      expectDeviceConnected(0);
+      expectDeviceEnabled(0);
       cy.get(DEVICE_VIEW_SELECTORS.emptyStateMessage).should('not.exist');
     });
   });

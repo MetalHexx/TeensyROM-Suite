@@ -51,6 +51,12 @@ describe('Device Generators', () => {
 
         expect(storage.available).toBe(true);
       });
+
+      it('should default indexExists to true, so a device raises no indexing alert', () => {
+        const storage = generateCartStorage();
+
+        expect(storage.indexExists).toBe(true);
+      });
     });
 
     describe('Override Behavior', () => {

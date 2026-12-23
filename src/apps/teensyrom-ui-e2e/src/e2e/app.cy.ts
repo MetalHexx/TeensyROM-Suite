@@ -1,5 +1,11 @@
+import { interceptFindDevicesWithDelay } from '../support/interceptors/findDevices.interceptors';
+
 describe('teensyrom-ui-e2e', () => {
-  beforeEach(() => cy.visit('/'));
+  beforeEach(() => {
+    // An instant reply could close the dialog before it is looked for
+    interceptFindDevicesWithDelay(1000);
+    cy.visit('/');
+  });
 
   it('should display finding devices text in busy dialog', () => {
     cy.get('[mat-dialog-title]').should('contain', 'Finding Devices');

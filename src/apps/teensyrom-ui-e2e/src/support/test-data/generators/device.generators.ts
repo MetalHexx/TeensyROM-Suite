@@ -35,7 +35,7 @@ import { faker } from '../faker-config';
 /**
  * Generates a realistic CartStorageDto object representing TeensyROM storage.
  *
- * Defaults to available storage with randomly selected type (SD or USB).
+ * Defaults to available, indexed storage with randomly selected type (SD or USB).
  * Storage deviceId matches the parent device by default.
  *
  * @param overrides - Optional partial object to override generated values
@@ -59,7 +59,7 @@ export function generateCartStorage(overrides?: Partial<CartStorageDto>): CartSt
     deviceId: faker.string.uuid(),
     type: faker.helpers.arrayElement([TeensyStorageType.Sd, TeensyStorageType.Usb]),
     available: true,
-    indexExists: false,
+    indexExists: true,
   };
 
   return { ...generated, ...overrides };

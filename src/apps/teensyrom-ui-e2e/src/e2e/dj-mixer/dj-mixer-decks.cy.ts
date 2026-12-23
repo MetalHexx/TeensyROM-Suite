@@ -2,7 +2,7 @@ import { noDevices } from '../../support/test-data/fixtures';
 import { interceptDjLibrary } from '../../support/interceptors/djLibrary.interceptors';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import { APP_ROUTES } from '../../support/constants/app-routes.constants';
-import { clearDjBindingsDatabase, stubNoMidiGrant } from '../../support/dj-mixer.helpers';
+import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
 
 const DECK_LETTERS = ['A', 'B'] as const;
 
@@ -11,7 +11,7 @@ describe('DJ Mixer — fixed decks with no enabled devices', () => {
     interceptDjLibrary();
     clearDjBindingsDatabase();
     interceptFindDevices({ fixture: noDevices });
-    cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+    cy.visit(APP_ROUTES.djMixer);
   });
 
   it('renders both transports with every disable-able control disabled', () => {

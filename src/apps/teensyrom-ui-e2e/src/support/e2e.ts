@@ -18,3 +18,24 @@ import './commands';
 
 // Register mochawesome reporter for JSON test reports
 import 'cypress-mochawesome-reporter/register';
+
+import { interceptDefaults } from './interceptors/defaults.interceptors';
+
+beforeEach(() => {
+  interceptDefaults();
+});
+
+// The app connects to MIDI at start-up when the browser already allows it, as Cypress's does, and
+// alerts on a machine with no MIDI system. A plain override, so that specs remain free to stub.
+Cypress.on('window:before:load', (win) => {
+  const permissions = win.navigator.permissions;
+  if (!permissions) {
+    return;
+  }
+
+  const query = permissions.query.bind(permissions);
+  permissions.query = (descriptor) =>
+    (descriptor.name as string) === 'midi'
+      ? Promise.resolve({ state: 'prompt' } as PermissionStatus)
+      : query(descriptor);
+});

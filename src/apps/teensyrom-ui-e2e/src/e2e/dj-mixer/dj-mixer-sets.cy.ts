@@ -1,7 +1,7 @@
 import { FileItemType } from '@teensyrom-nx/data-access/api-client';
 import type { DjSetDto, DjSetRowDto } from '@teensyrom-nx/data-access/api-client';
 import { APP_ROUTES } from '../../support/constants/app-routes.constants';
-import { clearDjBindingsDatabase, stubNoMidiGrant } from '../../support/dj-mixer.helpers';
+import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
 import {
   interceptDjLibrary,
   waitForDeleteDjSet,
@@ -89,7 +89,7 @@ function visitDjMixer(library: Parameters<typeof interceptDjLibrary>[0] = {}): v
   interceptFindDevices();
   interceptConnectDevice();
   setupGetDirectoryWithFiles([]);
-  cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+  cy.visit(APP_ROUTES.djMixer);
 }
 
 describe('DJ Mixer — sets', () => {
@@ -393,7 +393,7 @@ describe('DJ Mixer — sets', () => {
         }),
       ]);
       interceptGetFileContent({ bytes: stillTimeSidBytes() });
-      cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+      cy.visit(APP_ROUTES.djMixer);
     });
 
     it('shows a pending row, then the tune with its title, and saves it', () => {
@@ -432,7 +432,7 @@ describe('DJ Mixer — sets', () => {
         }),
       ]);
       interceptGetFileContent({ bytes: stillTimeSidBytes() });
-      cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+      cy.visit(APP_ROUTES.djMixer);
     });
 
     it('loads that row onto the deck, setting the effects on a stand-in transfer, and clears the overlays at the end', () => {
@@ -504,7 +504,7 @@ describe('DJ Mixer — sets', () => {
         ],
       });
       interceptGetFileContent({ bytes: stillTimeSidBytes() });
-      cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+      cy.visit(APP_ROUTES.djMixer);
     });
 
     it('shows a pending row, then the tune with its title, and saves it', () => {
