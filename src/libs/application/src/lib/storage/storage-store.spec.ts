@@ -2117,6 +2117,89 @@ describe('StorageStore (NgRx Signal Store)', () => {
       expect(store.searchState()[key1].searchText).toBe('search1');
       expect(store.searchState()[key2].searchText).toBe('search2');
     });
+
+    describe('replies that are no longer wanted', () => {
+      const deviceId = 'device-1';
+      let replies: Subject<FileItem[]>[];
+
+      beforeEach(() => {
+        replies = [];
+        searchMock.mockImplementation(() => {
+          const reply = new Subject<FileItem[]>();
+          replies.push(reply);
+          return reply;
+        });
+      });
+
+      const succeed = (index: number, name: string) => {
+        replies[index].next([createMockFileItem({ name })]);
+        replies[index].complete();
+      };
+      const fail = (index: number) => replies[index].error(new Error('Search API failed'));
+      const resultNames = (id = deviceId) => store.searchState()[id].results.map((f) => f.name);
+
+      it.each([
+        ['reply', () => succeed(0, 'late.sid')],
+        ['failure', () => fail(0)],
+      ])('does not recreate a cleared search when its %s lands', async (_, settle) => {
+        const search = store.searchFiles({ deviceId, searchText: 'abc' });
+
+        store.clearSearch({ deviceId });
+        settle();
+        await search;
+
+        expect(store.searchState()[deviceId]).toBeUndefined();
+      });
+
+      it('does not recreate a search over the folder navigated to before its reply', async () => {
+        getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/games')));
+        const search = store.searchFiles({ deviceId, searchText: 'abc' });
+
+        await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/games' });
+        succeed(0, 'late.sid');
+        await search;
+
+        expect(store.searchState()[deviceId]).toBeUndefined();
+      });
+
+      it.each([
+        ['reply', () => succeed(0, 'older.sid')],
+        ['failure', () => fail(0)],
+      ])('keeps the newer results when an older %s lands after them', async (_, settleOlder) => {
+        const older = store.searchFiles({ deviceId, searchText: 'abc' });
+        const newer = store.searchFiles({ deviceId, searchText: 'abcd' });
+
+        succeed(1, 'newer.sid');
+        await newer;
+        settleOlder();
+        await older;
+
+        expect(store.searchState()[deviceId].searchText).toBe('abcd');
+        expect(resultNames()).toEqual(['newer.sid']);
+        expect(store.searchState()[deviceId].error).toBeNull();
+      });
+
+      it('keeps searching when an older reply lands before the newer one', async () => {
+        const older = store.searchFiles({ deviceId, searchText: 'abc' });
+        void store.searchFiles({ deviceId, searchText: 'abcd' });
+
+        succeed(0, 'older.sid');
+        await older;
+
+        expect(store.searchState()[deviceId].isSearching).toBe(true);
+        expect(resultNames()).toEqual([]);
+      });
+
+      it('still applies a reply after another device starts a search', async () => {
+        const first = store.searchFiles({ deviceId, searchText: 'abc' });
+        void store.searchFiles({ deviceId: 'device-2', searchText: 'xyz' });
+
+        succeed(0, 'first.sid');
+        await first;
+
+        expect(resultNames()).toEqual(['first.sid']);
+      });
+    });
   });
 
   describe('clearSearch() - Clear Search State', () => {

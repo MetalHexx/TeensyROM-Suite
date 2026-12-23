@@ -99,8 +99,7 @@ export class FilterToolbarComponent {
         if (searchActive) {
           const state = this.searchState();
 
-          // The text is missing when a search was cleared before its reply arrived. A search that
-          // passed no filter (DJ, file transfer) covered all files.
+          // A search that passed no filter (DJ, file transfer) covered all files.
           if (
             state &&
             state.searchText &&

@@ -101,7 +101,6 @@ export class SearchToolbarComponent implements OnDestroy {
         }
 
         // A pending search means the user has typed past what the store holds, so the box wins.
-        // The text is missing when a search was cleared before its reply arrived.
         if (!this.searchTimeout && storedText && storedText !== this.searchText().trim()) {
           this.setText(storedText);
         }
