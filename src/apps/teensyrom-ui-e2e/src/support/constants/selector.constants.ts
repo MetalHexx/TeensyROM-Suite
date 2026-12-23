@@ -58,9 +58,6 @@ export const DEVICE_TOOLBAR_SELECTORS = {
 // Player toolbar and controls (Deep Linking E2E tests)
 export const PLAYER_TOOLBAR_SELECTORS = {
   toolbar: '[data-testid="player-toolbar"]',
-  previousButton: '[data-testid="previous-button"] button',
-  playPauseButton: '[data-testid="play-pause-button"] button',
-  stopButton: '[data-testid="stop-button"] button',
   nextButton: '[data-testid="next-button"] button',
   randomButton: '[data-testid="random-launch-button"]',
   favoriteButton: '[data-testid="favorite-button"]',

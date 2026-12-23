@@ -102,7 +102,6 @@ export function dismissAlert(): void {
           `🔧 Debugging suggestions:`,
           `  • Verify an alert should be displayed at this point`,
           `  • Check if alerts auto-dismiss quickly`,
-          `  • Use dismissAlertWithDebug() to see DOM structure`,
           `  • Wait for alert to appear first: verifyAlertVisible()`,
         ].join('\n');
 
@@ -132,41 +131,6 @@ export function dismissAlert(): void {
       cy.then(() => {
         const elapsedTime = Date.now() - startTime;
         cy.log(`✅ Alert dismissed successfully in ${elapsedTime}ms`);
-      });
-    });
-}
-
-/**
- * Debug version of dismissAlert that logs DOM structure for troubleshooting.
- * Use this only when the regular dismissAlert() function fails.
- *
- * @example
- * dismissAlertWithDebug();
- */
-export function dismissAlertWithDebug(): void {
-  cy.get(ALERT_SELECTORS.container)
-    .should('be.visible')
-    .first()
-    .within(() => {
-      // Debug: log the alert DOM structure to understand what's happening
-      cy.get('.alert-display').then(($alert) => {
-        cy.log('Alert DOM HTML:', $alert.html());
-        cy.log('Alert DOM text:', $alert.text());
-
-        // Log all buttons found within the alert
-        cy.get('button').then(($buttons) => {
-          cy.log(`Found ${$buttons.length} button(s) in alert`);
-          $buttons.each((index, button) => {
-            cy.log(`Button ${index}:`, button.outerHTML);
-          });
-        });
-
-        // Now try to dismiss
-        cy.get('button[aria-label="Dismiss alert"]')
-          .should('be.visible')
-          .and('not.be.disabled')
-          .and('be.enabled')
-          .click();
       });
     });
 }

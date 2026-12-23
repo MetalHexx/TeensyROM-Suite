@@ -128,7 +128,7 @@ jobs:
 
       - name: Browser tests
         if: steps.scope.outputs.run == 'true'
-        run: pnpm exec nx e2e:report teensyrom-ui-e2e
+        run: pnpm exec nx e2e:report teensyrom-ui-e2e --skip-nx-cache
 
       - name: Upload report and screenshots
         if: failure() && steps.scope.outputs.run == 'true'

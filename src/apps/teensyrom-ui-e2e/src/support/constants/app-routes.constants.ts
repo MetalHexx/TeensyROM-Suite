@@ -6,7 +6,6 @@
  */
 
 export const APP_ROUTES = {
-  root: '/',
   devices: '/devices',
   player: '/player',
   djMixer: '/dj-mixer',
