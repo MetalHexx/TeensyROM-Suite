@@ -503,7 +503,7 @@ inventory's grep-based `it()` count) — note its span explicitly.
 | 220 | imageUrls extracts the URL from a single image | imageUrls() | one-element array | state | port | file-info.component.spec.ts |
 | 221 | imageUrls extracts URLs from multiple images, in order | imageUrls() | three-element array in order | state | merge (see row 220) — same extraction logic, no new code path | — |
 | 222 | imageUrls is forwarded to the CycleImageComponent child | `lib-cycle-image` componentInstance.images() | matches imageUrls() | state | port | file-info.component.spec.ts |
-| 223 | CycleImageComponent receives a fixed 4000ms interval | `lib-cycle-image` componentInstance.intervalMs() | 4000 | state | port | file-info.component.spec.ts |
+| 223 | CycleImageComponent receives a fixed 8000ms interval | `lib-cycle-image` componentInstance.intervalMs() | 8000 | state | port | file-info.component.spec.ts |
 | 224 | CycleImageComponent receives the 'thumbnail' size | `lib-cycle-image` componentInstance.size() | 'thumbnail' | state | port | file-info.component.spec.ts |
 | 225 | imageUrls updates reactively when fileItem changes | imageUrls() before/after | tracks the new file's images | state | port | file-info.component.spec.ts |
 | 226 | fileTypeName updates reactively when fileItem changes | fileTypeName() before/after | tracks the new file's meta1 | state | drop — duplicate reactivity claim of row 225 (same input-change-drives-computed-update pattern) | — |

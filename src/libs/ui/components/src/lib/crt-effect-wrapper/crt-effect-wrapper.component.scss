@@ -110,12 +110,18 @@
   }
 
   // === WEBGL CANVAS ===
-  .webgl-canvas {
+  .webgl-canvas,
+  .fade-canvas {
     position: absolute;
     pointer-events: none;
     z-index: 2;
     border-radius: max(var(--screen-curvature, 0px), 16px);
     display: none;
+  }
+
+  // Only visible while the cross-fade animates it
+  .fade-canvas {
+    opacity: 0;
   }
 
   // === WEBGL RENDERING (Post-Processing Pipeline) ===
@@ -135,7 +141,8 @@
         hue-rotate(var(--crt-hue, 0deg));
     }
 
-    .webgl-canvas {
+    .webgl-canvas,
+    .fade-canvas {
       display: block;
       visibility: visible;
       pointer-events: none;
@@ -152,7 +159,8 @@
       filter: none;
     }
 
-    .webgl-canvas {
+    .webgl-canvas,
+    .fade-canvas {
       display: none;
     }
   }

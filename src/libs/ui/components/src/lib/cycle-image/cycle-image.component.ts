@@ -15,6 +15,11 @@ import { interval } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { trigger, transition, style, animate } from '@angular/animations';
 
+/** Length of the cross-fade between two images, in milliseconds. */
+export const CYCLE_IMAGE_FADE_MS = 1000;
+/** Timing curve of the cross-fade between two images. */
+export const CYCLE_IMAGE_FADE_EASING = 'ease-out';
+
 /**
  * Event emitted when the displayed image changes.
  */
@@ -68,7 +73,7 @@ function sameUrls(a: string[], b: string[]): boolean {
     trigger('fadeIn', [
       transition(':increment, :decrement', [
         style({ opacity: 0 }),
-        animate('1s ease-out', style({ opacity: 1 })),
+        animate(`${CYCLE_IMAGE_FADE_MS}ms ${CYCLE_IMAGE_FADE_EASING}`, style({ opacity: 1 })),
       ]),
     ]),
   ],
@@ -228,6 +233,6 @@ export class CycleImageComponent {
     // After animation duration, hide previous
     setTimeout(() => {
       this.showPrevious.set(false);
-    }, 1000); // CSS animation duration
+    }, CYCLE_IMAGE_FADE_MS);
   }
 }

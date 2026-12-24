@@ -25,6 +25,9 @@ interface CrtUniforms {
   cropRect: WebGLUniformLocation | null;
 }
 
+/** Crop rectangle that shows the whole source. */
+const FULL_FRAME: CropRect = { left: 0, top: 0, width: 1, height: 1 };
+
 /**
  * WebGL-based CRT effect renderer.
  *
@@ -362,6 +365,41 @@ export class CrtRenderer {
       currentCrop.height = 1;
     }
 
+    this.draw(currentCrop);
+  }
+
+  /**
+   * Copy the frame currently on screen into `target`, sized to match the canvas.
+   * Does not advance crop detection or crop animation.
+   *
+   * @param target 2D canvas that receives the frame
+   * @returns false when there is nothing to copy
+   */
+  captureFrame(target: HTMLCanvasElement): boolean {
+    if (!this.gl || !this.program || !this.canvas || this.contextLost) {
+      return false;
+    }
+
+    const context = target.getContext('2d');
+    if (!context || this.canvas.width === 0 || this.canvas.height === 0) {
+      return false;
+    }
+
+    target.width = this.canvas.width;
+    target.height = this.canvas.height;
+
+    // The drawing buffer is not preserved between tasks, so redraw and copy in one go
+    this.draw(this.debugVisualizationEnabled ? FULL_FRAME : this.cropAnimator.getCurrent());
+    context.drawImage(this.canvas, 0, 0);
+    return true;
+  }
+
+  /** Draw the current texture to the canvas, cropped to `crop`. */
+  private draw(crop: CropRect): void {
+    if (!this.gl || !this.program) {
+      return;
+    }
+
     this.gl.clearColor(0, 0, 0, 1);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);
 
@@ -376,10 +414,10 @@ export class CrtRenderer {
     if (this.uniforms.cropRect !== null) {
       this.gl.uniform4f(
         this.uniforms.cropRect,
-        currentCrop.left,
-        currentCrop.top,
-        currentCrop.width,
-        currentCrop.height
+        crop.left,
+        crop.top,
+        crop.width,
+        crop.height
       );
     }
 

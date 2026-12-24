@@ -20,6 +20,7 @@ const mockRendererInstance: {
   setImageElement: Mock;
   renderImage: Mock;
   setDebugVisualization: Mock;
+  captureFrame: Mock;
 } = {
   init: vi.fn(() => true),
   updateSettings: vi.fn(),
@@ -33,6 +34,7 @@ const mockRendererInstance: {
   setImageElement: vi.fn(),
   renderImage: vi.fn(),
   setDebugVisualization: vi.fn(),
+  captureFrame: vi.fn(() => true),
 };
 
 vi.mock('./webgl/crt-renderer', () => ({
@@ -398,7 +400,7 @@ describe('CrtEffectWrapperComponent WebGL Video Support (mocked as supported)', 
   imports: [CrtEffectWrapperComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <lib-crt-effect-wrapper #crtWrapper [settings]="settings">
+    <lib-crt-effect-wrapper #crtWrapper [settings]="settings" [enabled]="enabled">
       <div class="image-container">
         @if (showImage) {
           <img class="carousel-image current" [src]="currentImageSrc" alt="Test image" />
@@ -409,6 +411,7 @@ describe('CrtEffectWrapperComponent WebGL Video Support (mocked as supported)', 
 })
 class TestHostWithImageComponent {
   settings: CrtSettings = DEFAULT_CRT_SETTINGS;
+  enabled = true;
   showImage = true;
   currentImageSrc = 'image1.jpg';
 }
@@ -520,5 +523,117 @@ describe('CrtEffectWrapperComponent Image Cycling (refreshImage)', () => {
   });
 });
 
+describe('CrtEffectWrapperComponent still image cross-fade', () => {
+  let fixture: ComponentFixture<TestHostWithImageComponent>;
+  let wrapper: CrtEffectWrapperComponent;
+  let image: HTMLImageElement;
+  let liveCanvas: HTMLCanvasElement;
+  let fadeCanvas: HTMLCanvasElement;
+  let liveAnimate: Mock;
+  let fadeAnimate: Mock;
+  const cancel = vi.fn();
+  const timing = { duration: 1000, easing: 'ease-out' };
 
+  /** Stands in for the browser having loaded `url` into the projected image. */
+  const loadImage = (url: string) => {
+    Object.defineProperty(image, 'complete', { configurable: true, value: true });
+    Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 320 });
+    Object.defineProperty(image, 'currentSrc', { configurable: true, value: url });
+    image.dispatchEvent(new Event('load'));
+  };
 
+  const showImage = async (url: string) => {
+    wrapper.refreshImage();
+    await new Promise((resolve) => setTimeout(resolve));
+    loadImage(url);
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(CrtRenderer.isSupported).mockReturnValue(true);
+    mockRendererInstance.init.mockReturnValue(true);
+    mockRendererInstance.captureFrame.mockReturnValue(true);
+
+    await TestBed.configureTestingModule({
+      imports: [TestHostWithImageComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TestHostWithImageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    wrapper = fixture.debugElement.children[0].componentInstance;
+    image = fixture.nativeElement.querySelector('img');
+    liveCanvas = fixture.nativeElement.querySelector('.webgl-canvas');
+    fadeCanvas = fixture.nativeElement.querySelector('.fade-canvas');
+    liveAnimate = vi.fn(() => ({ cancel }));
+    fadeAnimate = vi.fn(() => ({ cancel }));
+    liveCanvas.animate = liveAnimate;
+    fadeCanvas.animate = fadeAnimate;
+  });
+
+  it('stacks the fade canvas under the live canvas', () => {
+    expect(fadeCanvas.nextElementSibling).toBe(liveCanvas);
+  });
+
+  it('shows the first picture without a fade', async () => {
+    await showImage('one.png');
+
+    expect(mockRendererInstance.renderImage).toHaveBeenCalled();
+    expect(mockRendererInstance.captureFrame).not.toHaveBeenCalled();
+    expect(liveAnimate).not.toHaveBeenCalled();
+  });
+
+  it('cross-fades to a new picture with the cycle-image timing', async () => {
+    await showImage('one.png');
+    mockRendererInstance.renderImage.mockClear();
+
+    await showImage('two.png');
+
+    expect(mockRendererInstance.captureFrame).toHaveBeenCalledWith(fadeCanvas);
+    expect(mockRendererInstance.captureFrame.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRendererInstance.renderImage.mock.invocationCallOrder.at(-1) ?? 0
+    );
+    expect(fadeAnimate).toHaveBeenCalledWith([{ opacity: 1 }, { opacity: 0 }], timing);
+    expect(liveAnimate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], timing);
+  });
+
+  it('does not restart the fade when the same picture is rendered again', async () => {
+    await showImage('one.png');
+    await showImage('two.png');
+
+    await showImage('two.png');
+
+    expect(liveAnimate).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a running fade before starting the next', async () => {
+    await showImage('one.png');
+    await showImage('two.png');
+
+    await showImage('three.png');
+
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(liveAnimate).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not fade while effects are off', async () => {
+    await showImage('one.png');
+    fixture.componentInstance.enabled = false;
+    fixture.detectChanges();
+
+    await showImage('two.png');
+
+    expect(mockRendererInstance.captureFrame).not.toHaveBeenCalled();
+    expect(liveAnimate).not.toHaveBeenCalled();
+  });
+
+  it('does not fade when there is no frame to hold', async () => {
+    mockRendererInstance.captureFrame.mockReturnValue(false);
+    await showImage('one.png');
+
+    await showImage('two.png');
+
+    expect(liveAnimate).not.toHaveBeenCalled();
+  });
+});
