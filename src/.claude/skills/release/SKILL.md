@@ -1,19 +1,20 @@
 ---
 name: release
-description: Release TeensyROM Suite - version bump, CHANGELOG notes, the product page, Package Test, tag, GitHub Release checks, and publishing Trom Agent to tr-plugin-marketplace
+description: Release TeensyROM Suite - version bump, CHANGELOG notes, the product page, Package Test, tag, GitHub Release checks, the Homebrew formula, and publishing Trom Agent to tr-plugin-marketplace
 user-invocable: true
 disable-model-invocation: true
 ---
 
 # Release TeensyROM Suite
 
-This skill releases TeensyROM Suite: it bumps the version, writes the release notes, tests the packages, tags the release, checks what the release workflow published, and publishes Trom Agent to `tr-plugin-marketplace`.
+This skill releases TeensyROM Suite: it bumps the version, writes the release notes, tests the packages, tags the release, checks what the release workflow published, publishes the Homebrew formula, and publishes Trom Agent to `tr-plugin-marketplace`.
 
 ## Prerequisites
 
 - Every feature going into the release is merged to `main`. The release prep itself (the bump, the notes and any doc updates) goes through a PR in Step 1
 - You must have the new version number ready (e.g., `1.0.0`, `1.0.0-alpha.1`, `2.1.0-beta.2`)
 - Follow semantic versioning: `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-prerelease`
+- `gh` is signed in as a repository admin: Step 5 pushes the Homebrew formula to `main`, past its required `Browser Tests` check
 
 ## Pre-flight
 
@@ -133,7 +134,7 @@ The new run takes a few seconds to appear; until then the list is empty or shows
 
 ### Step 3: Create Git Tag
 
-Tag the commit Package Test passed on, then push the tag to trigger the release workflow:
+Tag the commit Package Test passed on, then push the tag to trigger the release workflow. Ask the user to confirm the tag first, and say in the same question that Step 5 pushes the Homebrew formula commit straight to `main`, so one yes covers both.
 
 ```bash
 git tag v{version} {sha}
@@ -142,7 +143,7 @@ git push origin v{version}
 
 ### Step 4: Watch the Release Workflow
 
-The workflow builds the 5 packages, commits the Homebrew formula to `main`, and creates the GitHub Release. It takes about 15-20 minutes. Give the user the run's URL, `https://github.com/MetalHexx/TeensyROM-Suite/actions/runs/<run-id>`.
+The workflow builds the 5 packages and creates the GitHub Release. It does not touch the Homebrew formula (Step 5 does). It takes about 15-20 minutes. Give the user the run's URL, `https://github.com/MetalHexx/TeensyROM-Suite/actions/runs/<run-id>`.
 
 ```bash
 gh run list -R MetalHexx/TeensyROM-Suite --workflow release.yml --branch v{version} --commit {sha} -L 1 --json databaseId,status,createdAt
@@ -151,7 +152,7 @@ gh run watch <run-id> -R MetalHexx/TeensyROM-Suite --exit-status
 
 A tag push runs with the tag as its branch. Wait for the run to appear; after a retry, the newest run is the one to watch.
 
-### Step 5: Check the Release
+### Step 5: Check the Release and Publish the Formula
 
 Once the workflow finishes, `gh release view v{version}` shows:
 - Title: `TeensyROM Suite v{version}`
@@ -166,10 +167,20 @@ To change the notes afterwards, edit `CHANGELOG.md` on `main`, then republish th
 bash .github/scripts/changelog-section.sh {version} > notes.md && gh release edit v{version} --notes-file notes.md && rm notes.md
 ```
 
+#### Publish the Homebrew formula
+
+Once the release looks right, publish its formula (every release, pre-releases included):
+
+```bash
+bash .github/scripts/publish-formula.sh {version}
+```
+
+It reads the two macOS checksums from the release, updates `Formula/teensyrom-suite.rb` on a temporary checkout of `origin/main`, then commits and pushes it to `main`. Your own checkout is not touched, and `--dry-run` shows the change without pushing. The release workflow can't do this: `main` requires the `Browser Tests` check, which an admin's push bypasses and the workflow's token can't. Until the formula is published, Homebrew stays on the previous release.
+
 ### Step 6: Post-Release Checks
 
 1. `gh release view v{version} --json assets`: exactly the 5 assets, each with a `digest` (`sha256:<hex>`).
-2. The `chore: update Homebrew formula for v{version}` commit is on `main`, with the version, both `sha256` values and `TeensyROM-Suite` URLs set. The `release` job runs even when `update-formula` fails, so check it every time.
+2. The `chore: update Homebrew formula for v{version}` commit from Step 5 is on `main`, with the version, both `sha256` values and `TeensyROM-Suite` URLs set.
 3. Download one package from the release page and smoke-test it. Point `TEENSYROM_DATA_DIR` at a temp folder, unpack, run `cli/trom --version` (prints `trom {version}`) and `cli/trom ui --no-open --json`, then `cli/trom api stop`.
 4. From an older install, `trom update --check` reports the new release. On `1.0.0-beta.1`, the first release with `trom update`, run it on the new install instead: it reports current.
 5. On a Mac with Homebrew: `brew update && brew upgrade teensyrom-suite`, then `trom --version`.
@@ -196,10 +207,11 @@ Agent: [Reads every commit since the last tag, drafts the 1.2.0 section of CHANG
 Agent: The 1.2.0 notes and doc updates are in PR #123. Anything to change?
 User: Merged.
 Agent: [Runs Package Test on main and waits for it]
-Agent: Package Test passed on abc1234. Tag v1.2.0 there?
+Agent: Package Test passed on abc1234. Tag v1.2.0 there, and push its Homebrew formula to main once the release is up?
 User: Yes.
 Agent: [Creates and pushes tag v1.2.0, watches the release workflow]
 Agent: [Release published with the CHANGELOG.md notes] https://github.com/MetalHexx/TeensyROM-Suite/releases/tag/v1.2.0
+Agent: [Checks the release, then runs publish-formula.sh 1.2.0]
 Agent: [Runs the post-release checks, then opens the tr-plugin-marketplace PR for trom-agent 1.2.0]
 ```
 
@@ -231,10 +243,14 @@ If you need to retry:
 2. Delete the tag: `git tag -d v{version}` and `git push origin :refs/tags/v{version}`
 3. Fix the issue
 4. Recreate the tag and push
+5. Publish the formula after the new release (Step 5), even if you already had: rebuilt packages have new checksums
+
+`publish-formula.sh` says why when it fails. Nothing else in the release depends on it, so fix the cause and run it again.
 
 ## Technical Details
 
-- Workflow file: `.github/workflows/release.yml` (jobs `validate`, `build`, `update-formula`, `release`). `build` calls the reusable `.github/workflows/build-packages.yml`, which builds Trom UI once and then one package per platform with `.github/scripts/package.sh`. `update-formula` runs `.github/scripts/update-formula.sh`, which sets the version and checksums and points the URLs at `TeensyROM-Suite`
+- Workflow file: `.github/workflows/release.yml` (jobs `validate`, `build`, `release`). `build` calls the reusable `.github/workflows/build-packages.yml`, which builds Trom UI once and then one package per platform with `.github/scripts/package.sh`
+- Homebrew formula: `.github/scripts/publish-formula.sh` (Step 5), which runs `.github/scripts/update-formula.sh` to set the version and checksums and point the URLs at `TeensyROM-Suite`
 - Pages workflow: `.github/workflows/pages.yml` (triggers: `workflow_run` of Release, page-only pushes to `main`, and `workflow_dispatch`). It holds while `src/apps/Version.props` is ahead of the newest published release, so the product page goes live with the release
 - Version source: `src/apps/Version.props` (imported by the engine and the CLI projects)
 - Build platforms: win-x64, osx-x64, osx-arm64, linux-x64, linux-arm64
