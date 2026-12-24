@@ -185,16 +185,16 @@ GitHub Actions automates the entire release process:
 1. **Trigger**: Push git tag starting with `v` (e.g., `v1.0.0`)
 2. **Validate**: Extract version, detect pre-release, fail when the tag differs from `Version.props`
 3. **Build**: the reusable `build-packages.yml`: check out and build the sibling SIDablist repo (the frontend depends on it), build the frontend once, then one package job per platform (4 in parallel) running `package.sh publish` and `assemble`
-4. **Update Formula**: Calculate SHA256, update Homebrew formula with `.github/scripts/update-formula.sh` (every tag, pre-releases included)
-5. **Release**: Create GitHub Release with all artifacts attached
+4. **Release**: Create GitHub Release with all artifacts attached
+
+The workflow does not push to `main`. The Homebrew formula is published afterwards, by whoever releases (see [Publishing the Formula](#publishing-the-formula)).
 
 ### Workflow Files
 
 **`.github/workflows/release.yml`** (on tag push). Jobs:
 1. `validate` - Extract version from tag, detect pre-release, check the tag equals `<Version>` in `src/apps/Version.props`
 2. `build` - `uses: ./.github/workflows/build-packages.yml` with the version
-3. `update-formula` - Update Homebrew formula (no condition: runs for every tag, pre-releases included)
-4. `release` - Create GitHub Release with artifacts
+3. `release` - Create GitHub Release with artifacts
 
 **`.github/workflows/build-packages.yml`** (`workflow_call`; inputs `version`, `rids`, `retention-days`). Job `frontend` builds Trom UI and uploads `wwwroot`; job `package` (RID matrix) downloads it, runs the signature checker's tests, then `.github/scripts/package.sh publish` and `assemble`, uploading `TeensyROM-Suite-<version>-<rid>`. It defines its own .NET and Node versions, because a called workflow doesn't inherit the caller's `env`.
 
@@ -205,7 +205,8 @@ GitHub Actions automates the entire release process:
 **Scripts** (`.github/scripts/`):
 - `package.sh publish|assemble`: builds the package layout (see `release-local`).
 - `mac_signatures.py <rid> <package-name> <dir>`: run by `assemble` on a Mac package; fails it when a checked file is unsigned or does not match its signature. Its tests are `test_mac_signatures.py`.
-- `update-formula.sh <formula> <version> <sha_arm> <sha_x64> [url_arm url_x64]`: the formula seds, portable between GNU and BSD sed; used by the release and by package-test.
+- `update-formula.sh <formula> <version> <sha_arm> <sha_x64> [url_arm url_x64]`: the formula seds, portable between GNU and BSD sed; used by `publish-formula.sh` and by package-test.
+- `publish-formula.sh <version> [--dry-run]`: reads the two macOS `digest` values from the GitHub release, runs `update-formula.sh` on a temporary checkout of `origin/main`, then commits and pushes the formula. Needs `gh`; run by a person, after the release.
 - `fake_release_feed.py <dir> <next-version> <assets…>`: writes a GitHub-shaped `releases.json` (real `sha256:` digests, `http://127.0.0.1` URLs, an older release and a draft); `--digest wrong|none` writes bad digests.
 - `package-smoke.sh <trom> <version> [release|homebrew]`: `--version`, `api start` (HTTPS listening), `/api/version` over http and over `https://localhost:<port>`, `/` as `text/html`, `ui --no-open`, `init`, `update --check` against the fake feed, `api status`, `api stop`.
 
@@ -222,7 +223,7 @@ v{major}.{minor}.{patch}[-{prerelease}]
 - `v2.1.3-beta.2` - Pre-release
 - `v1.5.0-rc.1` - Pre-release
 
-The formula is updated for **every** tag: the `update-formula` job has no `if:`, so pre-releases rewrite `version` and the checksums on `main` just like stable releases.
+The formula is published for **every** release: pre-releases rewrite `version` and the checksums on `main` just like stable releases.
 
 **Critical**: The version in `src/apps/Version.props` MUST match the git tag. It is imported by both `TeensyRom.Api.csproj` and `TeensyRom.Cli.csproj`, so one bump stamps the engine and the CLI:
 
@@ -295,7 +296,6 @@ git push origin v1.2.0-alpha.1
 **Job timeline**:
 - `validate`: 10 seconds
 - `build` (the frontend once, then 4 parallel package jobs): 8-12 minutes
-- `update-formula`: 30 seconds
 - `release`: 1-2 minutes
 
 #### Step 5: Verify Release
@@ -311,7 +311,7 @@ git push origin v1.2.0-alpha.1
    - `TeensyROM-Suite-1.2.0-linux-arm64.tar.gz`
 4. Check pre-release checkbox (should be unchecked for stable)
 
-**Homebrew Formula** (every release, pre-releases included):
+**Homebrew Formula** (every release, pre-releases included). [Publish it](#publishing-the-formula), then:
 1. Check `Formula/teensyrom-suite.rb` in repository
 2. Verify version updated: `version "1.2.0"`
 3. Verify SHA256 checksums updated (not PLACEHOLDER)
@@ -345,29 +345,10 @@ bash .github/scripts/package.sh assemble win-x64 1.2.0 ./src/publish/win-x64 ./s
 - Build configuration errors: Verify `nx.json` and `project.json` valid
 - TypeScript errors: Run `pnpm nx lint` locally
 
-#### Update Formula Job Fails
-
-**Artifact download errors**:
-- Build job must succeed first
-- Verify macOS artifacts are created (check build logs)
-
-**SHA256 calculation errors**:
-- Check artifact names match pattern: `TeensyROM-Suite-{version}-osx-{arch}.tar.gz`
-- Verify version output from validate job
-
-**Commit errors**:
-- Check GITHUB_TOKEN has `contents: write` permission
-- Verify no merge conflicts in formula file
-
-**sed errors**:
-- Formula must have correct structure (`on_arm do ... end`, `on_intel do ... end`)
-- `update-formula.sh` rewrites any line containing `version "` and edits `sha256` from `on_arm do`/`on_intel do` to the next `end`: keep new formula lines free of `version "` and outside those two blocks. It fails if the version or either checksum is not found afterwards. `package-test` runs it on the real formula, so a broken rule shows up in the pull request
-
 #### Release Job Fails
 
 **Dependency failures**:
 - Check `build` job succeeded
-- The job runs even when `update-formula` fails (`if: always() && needs.build.result == 'success'`), so a formula failure does not block the GitHub Release
 
 **GitHub Release creation errors**:
 - Tag must exist (pushed before workflow)
@@ -471,7 +452,7 @@ The formula also has a `caveats` block (omitted here) that teaches `trom ui`, `t
 
 **Result**: User can run `trom` (and `trom ui`) from anywhere; `trom-suite` (and its `teensyrom-web` alias) runs the engine in the foreground. `trom update` runs `brew upgrade teensyrom-suite` for a Homebrew install.
 
-**Upgrade path**: old release downloads keep their `TeensyROM-Web-{version}-…` names. The formula's `url` lines point at those until the first suite release; the `update-formula` job then rewrites the URL prefix to `TeensyROM-Suite-` and the repo to `MetalHexx/TeensyROM-Suite`.
+**Upgrade path**: old release downloads keep their `TeensyROM-Web-{version}-…` names. The formula's `url` lines point at those until the first suite release; `update-formula.sh` then rewrites the URL prefix to `TeensyROM-Suite-` and the repo to `MetalHexx/TeensyROM-Suite`.
 
 ### Testing Homebrew Install
 
@@ -514,23 +495,22 @@ CI does this on every pull request that touches packaging: `package-test.yml` in
 2. Click "Open Anyway" next to blocked message
 3. Subsequent launches work without prompt
 
-### Updating Formula Manually
+### Publishing the Formula
 
-If workflow automation fails, manually update formula:
+The release workflow does not update the formula. `main` requires the `Browser Tests` check: a repository admin's push bypasses it, and the workflow's `GITHUB_TOKEN` can't. So after the GitHub Release exists, whoever releases runs:
 
 ```bash
-# Calculate SHA256 for macOS artifacts
-shasum -a 256 TeensyROM-Suite-1.2.0-osx-arm64.tar.gz
-shasum -a 256 TeensyROM-Suite-1.2.0-osx-x64.tar.gz
-
-# Update version, ARM64 sha256, x64 sha256 (the same script the workflow runs)
-bash .github/scripts/update-formula.sh Formula/teensyrom-suite.rb 1.2.0 <sha_arm64> <sha_x64>
-
-# Commit and push
-git add Formula/teensyrom-suite.rb
-git commit -m "chore: update Homebrew formula for v1.2.0"
-git push origin main
+bash .github/scripts/publish-formula.sh 1.2.0 --dry-run   # show the change
+bash .github/scripts/publish-formula.sh 1.2.0             # commit and push it to main
 ```
+
+Nothing is downloaded: each release asset's `digest` is its SHA256.
+
+**When it fails**:
+- *Could not read the release, or no digest*: the `release` job has not finished or failed, or `gh` is not signed in
+- *`main` is on another version*: only the version in `Version.props` on `main` is published, so an old release is not put back by mistake
+- *The push failed*: run it again if `main` moved. If you can't bypass the rule, make the change on a branch with `update-formula.sh` and open a pull request
+- *`update-formula.sh` failed*: the formula must keep its `on_arm do ... end` and `on_intel do ... end` blocks. The script rewrites any line containing `version "` and edits `sha256` from each of those to the next `end`, so keep new formula lines free of `version "` and outside the two blocks. `package-test` runs it on the real formula, so a broken rule shows up in the pull request
 
 **Test formula locally**:
 ```bash
@@ -654,7 +634,7 @@ Use the `release-local` skill.
 
 ### Can I create a release without updating the Homebrew formula?
 
-Not with the current workflow. The `update-formula` job has no `if:`, so every tag, pre-releases included, rewrites `version` and the checksums on `main`, and Homebrew users pick the release up as soon as that commit lands. To test a build without touching the formula, use the `release-local` skill.
+Yes: the workflow never touches it. Homebrew users stay on the previous version until someone runs `publish-formula.sh`, so publish it for every release. To test a build without releasing at all, use the `release-local` skill.
 
 ### What if the workflow fails?
 

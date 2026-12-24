@@ -14,7 +14,7 @@ Reference for how TeensyROM Suite is built, packaged, and released as a self-con
 - Understanding how `trom update` and the daily release check work, and what they require of the release assets
 - Understanding the single-executable design (bundled runtime, SPA routing, SignalR hubs, API routes all on one process/port)
 - Questions about the automated release workflow (`.github/workflows/release.yml`, the reusable `build-packages.yml` and the test-only `package-test.yml`): jobs, version/tag requirements, troubleshooting failures
-- Questions about the Homebrew formula (`Formula/teensyrom-suite.rb`) structure, dual-architecture support, its commands (`trom`, `trom-suite` and the `teensyrom-web` alias) and the conflict with the older CLI formula, or manual formula updates
+- Questions about the Homebrew formula (`Formula/teensyrom-suite.rb`) structure, dual-architecture support, its commands (`trom`, `trom-suite` and the `teensyrom-web` alias) and the conflict with the older CLI formula, or publishing the formula
 - Questions about artifact details: executable/archive sizes per platform, archive contents, download URLs
 - Security considerations: code signing status, OS permission prompts (SmartScreen/Gatekeeper), serial port permissions, dependency vulnerability monitoring
 - General distribution FAQ (pre-releases, deleting a failed release, overriding version, ports, verbose logging)
@@ -35,7 +35,7 @@ Reference for how TeensyROM Suite is built, packaged, and released as a self-con
 
 **Homebrew**: the formula installs `trom` (runs `libexec/cli/trom`), `trom-suite` (starts Trom API in the foreground) and the `teensyrom-web` alias, and it conflicts with the older `metalhexx/teensyrom-cli/teensyrom-cli` formula. On Homebrew 6.0 and newer a user runs `brew trust --tap metalhexx/teensyrom-suite` after `brew tap` and before `brew install`. A package without `api/` (the `1.0.0-alpha.8` layout) keeps the previous single-wrapper install in an `else` branch, which is deleted after the first suite release ships.
 
-**Release trigger**: pushing a git tag matching `v{major}.{minor}.{patch}[-{prerelease}]`; the tag version must equal `<Version>` in `src/apps/Version.props` (shared by the engine and the CLI), or the `validate` job fails; the `trom-agent` plugin's `plugin.json` and its `Agent version:` marker (under `## Version` in `src/plugins/trom-agent/claude/skills/trom/SKILL.md`) carry the same version; the three version locations in this repo are bumped in one commit, and the marketplace copies of `plugin.json` and the marker follow by pull request after the release (the `release` skill's Step 7). `CHANGELOG.md` must hold a section for the version: `validate` fails without it, and the release publishes it as its notes. Pre-release tags (e.g. `-alpha.1`) are marked as pre-releases on GitHub and **do** update the Homebrew formula (the `update-formula` job has no `if:`); every release produces all 5 platform artifacts.
+**Release trigger**: pushing a git tag matching `v{major}.{minor}.{patch}[-{prerelease}]`; the tag version must equal `<Version>` in `src/apps/Version.props` (shared by the engine and the CLI), or the `validate` job fails; the `trom-agent` plugin's `plugin.json` and its `Agent version:` marker (under `## Version` in `src/plugins/trom-agent/claude/skills/trom/SKILL.md`) carry the same version; the three version locations in this repo are bumped in one commit, and the marketplace copies of `plugin.json` and the marker follow by pull request after the release (the `release` skill's Step 7). `CHANGELOG.md` must hold a section for the version: `validate` fails without it, and the release publishes it as its notes. Pre-release tags (e.g. `-alpha.1`) are marked as pre-releases on GitHub; every release produces all 5 platform artifacts. The workflow does not push to `main`: after the GitHub Release exists, whoever releases publishes the Homebrew formula with `.github/scripts/publish-formula.sh <version>` (the `release` skill's Step 5), for pre-releases too.
 
 **Package test**: `package-test.yml` (pull requests touching packaging paths, and manual dispatch) builds the packages and installs them without publishing anything: through a real Homebrew install on macOS arm64 and x64, and from the tarball on Linux x64 and ARM64. Each runs `package-smoke.sh` against a fake release feed.
 
@@ -45,8 +45,8 @@ See [references/DISTRIBUTION.md](references/DISTRIBUTION.md) for the complete gu
 
 - Architecture: build pipeline diagram, single-executable design, runtime URL structure, package layout and home
 - Updating: `trom update`, the release check, the asset contract
-- Automated release process: workflow jobs, the package-test workflow, version/tag requirements, step-by-step release creation, troubleshooting workflow failures (build/update-formula/release job failures)
-- Homebrew distribution: formula structure, install behavior, testing an install, manually updating the formula
+- Automated release process: workflow jobs, the package-test workflow, version/tag requirements, step-by-step release creation, troubleshooting workflow failures (build and release job failures)
+- Homebrew distribution: formula structure, install behavior, testing an install, publishing the formula and what can go wrong
 - Artifact details: file sizes per platform, archive contents (`api/` plus `cli/`), download locations
 - Security considerations: code signing status and impact, serial port permissions, dependency vulnerability monitoring
 - FAQ: testing before release, pre-releases, workflow failure recovery, deleting a failed release, port/logging configuration
