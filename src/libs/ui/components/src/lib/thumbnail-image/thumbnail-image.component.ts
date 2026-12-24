@@ -20,7 +20,7 @@ import { Component, input, ChangeDetectionStrategy } from '@angular/core';
   selector: 'lib-thumbnail-image',
   imports: [],
   templateUrl: './thumbnail-image.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './thumbnail-image.component.scss',
 })
 export class ThumbnailImageComponent {

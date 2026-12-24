@@ -9,7 +9,7 @@ import { AlertMessage, AlertSeverity } from '@teensyrom-nx/domain';
   standalone: true,
   imports: [MatIconModule, MatButtonModule],
   templateUrl: './alert-display.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './alert-display.component.scss',
 })
 export class AlertDisplayComponent {

@@ -13,7 +13,7 @@ interface PositionGroup {
   standalone: true,
   imports: [AlertDisplayComponent],
   templateUrl: './alert-container.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './alert-container.component.scss',
 })
 export class AlertContainerComponent {

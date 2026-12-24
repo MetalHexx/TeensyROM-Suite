@@ -24,7 +24,7 @@ import { PlayHistoryComponent } from './play-history/play-history.component';
     PlayHistoryComponent,
   ],
   templateUrl: './storage-container.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './storage-container.component.scss',
 })
 export class StorageContainerComponent {

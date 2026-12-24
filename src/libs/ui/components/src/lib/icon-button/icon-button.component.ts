@@ -45,7 +45,7 @@ export type IconButtonColor = 'normal' | 'highlight' | 'success' | 'error' | 'di
   selector: 'lib-icon-button',
   imports: [MatButtonModule, MatIconModule, TooltipDirective],
   templateUrl: './icon-button.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './icon-button.component.scss',
 })
 export class IconButtonComponent {

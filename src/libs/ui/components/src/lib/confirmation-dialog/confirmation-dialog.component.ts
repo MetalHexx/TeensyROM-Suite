@@ -42,7 +42,7 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
     StyledIconComponent,
   ],
   templateUrl: './confirmation-dialog.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './confirmation-dialog.component.scss',
 })
 export class ConfirmationDialogComponent {

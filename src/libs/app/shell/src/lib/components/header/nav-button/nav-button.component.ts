@@ -7,7 +7,7 @@ import { NavigationService } from '@teensyrom-nx/app/navigation';
   selector: 'lib-nav-button',
   imports: [MatIconModule, MatButtonModule],
   templateUrl: './nav-button.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './nav-button.component.scss',
 })
 export class NavButtonComponent {

@@ -59,7 +59,7 @@ export type ContainerAnimationDirection = AnimationDirection | 'slide-down' | 's
       deps: [[new Self(), SlidingContainerComponent]],
     },
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('containerAnimation', [
       transition(

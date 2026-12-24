@@ -11,7 +11,7 @@ import { PLAYER_CONTEXT } from '@teensyrom-nx/application';
     MatIconModule
 ],
   templateUrl: './file-description-mini.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-description-mini.component.scss',
 })
 export class FileDescriptionMiniComponent {

@@ -11,7 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
   standalone: true,
   imports: [MatSlideToggleModule, ReactiveFormsModule],
   templateUrl: './settings-toggle-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './settings-toggle-item.component.scss',
 })
 export class SettingsToggleItemComponent {

@@ -43,7 +43,7 @@ const DURATION_OPTIONS = [
     DropdownMenuItemComponent,
   ],
   templateUrl: './player-toolbar-actions.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './player-toolbar-actions.component.scss',
 })
 export class PlayerToolbarActionsComponent {

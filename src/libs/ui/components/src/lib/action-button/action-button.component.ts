@@ -40,7 +40,7 @@ export type ActionButtonColor = 'primary' | 'success' | 'error' | 'highlight' | 
   imports: [MatButtonModule, TooltipDirective, IconLabelComponent],
   templateUrl: './action-button.component.html',
   styleUrl: './action-button.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.fit-content]': '!fullWidth()',
   },

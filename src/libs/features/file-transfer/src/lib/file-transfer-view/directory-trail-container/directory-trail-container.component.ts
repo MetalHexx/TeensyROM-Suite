@@ -9,7 +9,7 @@ import { DirectoryTrailComponent } from '@teensyrom-nx/ui/components';
 @Component({
   selector: 'lib-directory-trail-container',
   imports: [DirectoryTrailComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './directory-trail-container.component.html',
 })
 export class DirectoryTrailContainerComponent {

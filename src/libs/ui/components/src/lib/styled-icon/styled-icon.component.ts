@@ -37,7 +37,7 @@ export type StyledIconColor =
   selector: 'lib-styled-icon',
   imports: [MatIconModule],
   templateUrl: './styled-icon.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './styled-icon.component.scss',
 })
 export class StyledIconComponent {

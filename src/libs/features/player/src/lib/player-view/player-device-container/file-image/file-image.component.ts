@@ -41,7 +41,7 @@ import { DeviceStore, type LaunchedFile } from '@teensyrom-nx/application';
     VideoControlsToolbarComponent,
   ],
   templateUrl: './file-image.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-image.component.scss',
 })
 export class FileImageComponent {

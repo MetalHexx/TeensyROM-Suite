@@ -43,7 +43,7 @@ import { CompactCardLayoutComponent } from '../compact-card-layout/compact-card-
   standalone: true,
   imports: [DropdownDialogComponent, CompactCardLayoutComponent],
   templateUrl: './dropdown-menu.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dropdown-menu.component.scss',
 })
 export class DropdownMenuComponent {

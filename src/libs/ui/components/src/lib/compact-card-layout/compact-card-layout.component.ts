@@ -29,7 +29,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
   imports: [MatCardModule],
   templateUrl: './compact-card-layout.component.html',
   styleUrl: './compact-card-layout.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.no-overflow]': 'enableOverflow() === false',
   },
