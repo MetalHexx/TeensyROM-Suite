@@ -572,6 +572,46 @@ describe('SettingsFormService', () => {
     });
   });
 
+  describe('Form Revision', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('should rise on a field change', () => {
+      const before = service.formRevision();
+
+      service.getPlayerSettings().get('playTimerEnabled')?.setValue(false);
+
+      expect(service.formRevision()).toBeGreaterThan(before);
+    });
+
+    it('should rise on an undo, without saving', () => {
+      const saveSpy = vi.spyOn(service, 'saveSettings');
+      const before = service.formRevision();
+
+      historyPositionSignal.set(0);
+      settingsSignal.set({
+        ...mockSettings,
+        playerSettings: { ...mockSettings.playerSettings, playTimerEnabled: false },
+      });
+      TestBed.flushEffects();
+      vi.advanceTimersByTime(1000);
+
+      expect(service.formRevision()).toBeGreaterThan(before);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('should stop following a form that has been replaced', () => {
+      const replaced = service.getPlayerSettings();
+      service.settingsForm.set(null);
+      TestBed.flushEffects();
+      const before = service.formRevision();
+
+      replaced.get('playTimerEnabled')?.setValue(false);
+
+      expect(service.formRevision()).toBe(before);
+    });
+  });
+
   describe('Saving Indicator', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

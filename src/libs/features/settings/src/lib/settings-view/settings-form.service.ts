@@ -40,6 +40,14 @@ export class SettingsFormService {
    */
   private readonly isSyncingFromStore = signal<boolean>(false);
 
+  private readonly revision = signal(0);
+
+  /**
+   * Rises on every event of the settings form, and when undo or redo patches the form silently.
+   * Sections take it as an input so that they redraw.
+   */
+  readonly formRevision = this.revision.asReadonly();
+
   /**
    * Timer for delayed saving indicator
    */
@@ -102,6 +110,7 @@ export class SettingsFormService {
     this.setupStoreSync();
     this.setupSavingIndicator();
     this.setupFormValidityTracking();
+    this.setupFormRevision();
   }
 
   /**
@@ -159,6 +168,19 @@ export class SettingsFormService {
   }
 
   /**
+   * Raises `formRevision` on every event of the current settings form
+   */
+  private setupFormRevision(): void {
+    effect((onCleanup) => {
+      const form = this.settingsForm();
+      if (!form) return;
+
+      const subscription = form.events.subscribe(() => this.revision.update((n) => n + 1));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
+  /**
    * Setup form sync from store (for undo/redo)
    */
   private setupStoreSync(): void {
@@ -172,6 +194,8 @@ export class SettingsFormService {
         this.isSyncingFromStore.set(true);
         form.patchValue(this.settingsToFormValue(settings), { emitEvent: false });
         this.isSyncingFromStore.set(false);
+        // The silent patch raises no form event
+        this.revision.update((n) => n + 1);
       }
     });
   }

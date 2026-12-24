@@ -47,7 +47,7 @@ export interface DeviceSettingsCard {
     AudioInputDeviceListComponent,
   ],
   templateUrl: './device-settings-section.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './device-settings-section.component.scss',
 })
 export class DeviceSettingsSectionComponent {
@@ -69,6 +69,9 @@ export class DeviceSettingsSectionComponent {
    * Builds the detached, disabled default FormGroup for a device that has no settings entry.
    */
   createDefaultGroup = input.required<(deviceId: string) => FormGroup>();
+
+  /** Not read by the template; a changed input is what makes the section redraw. */
+  readonly formRevision = input(0);
 
   /**
    * Controls whether this section's card is visible via animation

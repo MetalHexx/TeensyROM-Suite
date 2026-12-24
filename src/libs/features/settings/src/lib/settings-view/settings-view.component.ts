@@ -71,6 +71,7 @@ export class SettingsViewComponent {
   readonly isSaving = this.formService.isSaving;
   readonly showSaving = this.formService.showSaving;
   readonly settingsForm = this.formService.settingsForm;
+  readonly formRevision = this.formService.formRevision;
   readonly autoSaveEnabled = this.formService.autoSaveEnabled;
   readonly canSave = this.formService.canSave;
   readonly canUndo = this.formService.canUndo;

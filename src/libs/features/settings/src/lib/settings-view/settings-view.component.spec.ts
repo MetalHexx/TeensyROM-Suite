@@ -230,6 +230,7 @@ describe('SettingsViewComponent', () => {
       isSaving: isSavingSignal.asReadonly(),
       error: errorSignal.asReadonly(),
       settingsForm: settingsFormSignal,
+      formRevision: signal(0),
       autoSaveEnabled: autoSaveEnabledSignal,
       showSaving: showSavingSignal,
       canSave: canSaveSignal.asReadonly(),
