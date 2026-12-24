@@ -188,6 +188,21 @@ describe('SearchToolbarComponent', () => {
     });
   });
 
+  describe('store sync', () => {
+    it('empties the box on screen when the search is cleared', async () => {
+      const { fixture, storageStore } = render();
+      await storageStore.searchFiles({ deviceId, searchText: 'iron maiden' });
+      fixture.detectChanges();
+      const box: HTMLInputElement = fixture.nativeElement.querySelector('input');
+      expect(box.value).toBe('iron maiden');
+
+      storageStore.clearSearch({ deviceId });
+      fixture.detectChanges();
+
+      expect(box.value).toBe('');
+    });
+  });
+
   describe('computed signals', () => {
     it('reflects hasSearched from the search state', async () => {
       const { component, storageStore } = render();

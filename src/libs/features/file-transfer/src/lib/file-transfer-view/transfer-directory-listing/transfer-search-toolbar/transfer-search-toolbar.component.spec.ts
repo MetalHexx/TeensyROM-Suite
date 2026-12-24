@@ -184,5 +184,26 @@ describe('TransferSearchToolbarComponent', () => {
 
       expect(component.searchText()).toBe('');
     });
+
+    it('empties the box on screen when the search is cleared', () => {
+      const searchState = signal<SearchState | null>({
+        searchText: 'iron maiden',
+        filterType: null,
+        results: [],
+        isSearching: false,
+        hasSearched: true,
+        error: null,
+      });
+      mockStorageStore.getSearchState.mockReturnValue(searchState.asReadonly());
+      createComponent();
+      fixture.detectChanges();
+      const box: HTMLInputElement = fixture.nativeElement.querySelector('input');
+      expect(box.value).toBe('iron maiden');
+
+      searchState.set(null);
+      fixture.detectChanges();
+
+      expect(box.value).toBe('');
+    });
   });
 });
