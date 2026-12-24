@@ -191,13 +191,20 @@ export class SettingsFormService {
 
       // Only sync if form exists and we're navigating history
       if (settings && form && position !== -1) {
-        this.isSyncingFromStore.set(true);
-        form.patchValue(this.settingsToFormValue(settings), { emitEvent: false });
-        this.isSyncingFromStore.set(false);
-        // The silent patch raises no form event
-        this.revision.update((n) => n + 1);
+        this.patchFormSilently(form, settings);
       }
     });
+  }
+
+  /**
+   * Copies `settings` into the form without emitting, so that it is not saved
+   */
+  private patchFormSilently(form: FormGroup, settings: Settings): void {
+    this.isSyncingFromStore.set(true);
+    form.patchValue(this.settingsToFormValue(settings), { emitEvent: false });
+    this.isSyncingFromStore.set(false);
+    // The silent patch raises no form event
+    this.revision.update((n) => n + 1);
   }
 
   /**
@@ -495,8 +502,16 @@ export class SettingsFormService {
    * Redo to next settings state
    */
   redo(): void {
-    if (this.canRedo()) {
-      this.settingsStore.redo();
+    if (!this.canRedo()) return;
+
+    this.settingsStore.redo();
+
+    // The last step leaves history, where the store sync no longer patches. It cannot patch on
+    // every return from history: a save made there also returns, and would rewrite typed text.
+    const settings = this.settings();
+    const form = this.settingsForm();
+    if (settings && form && this.settingsStore.historyPosition() === -1) {
+      this.patchFormSilently(form, settings);
     }
   }
 

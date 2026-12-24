@@ -345,6 +345,42 @@ describe('AudioSettingsSectionComponent', () => {
     });
   });
 
+  describe('Silent form patch', () => {
+    const patchSilently = async (values: Record<string, unknown>, revision: number) => {
+      audioFormGroup.patchValue(values, { emitEvent: false });
+      fixture.componentRef.setInput('formRevision', revision);
+      await fixture.whenStable();
+    };
+
+    it('should re-read the codec and channels without saving or restarting the stream', async () => {
+      mockDevices.set(createMockDevices());
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const channels = [{ sourceChannel: 0, enabled: false }];
+
+      await patchSilently({ useOpusEncoding: false, channels }, 1);
+
+      expect(component.useOpusEncoding()).toBe(false);
+      expect(component.channelConfigs()).toEqual(channels);
+      expect(mockAudioStreamService.setUseOpusEncoding).toHaveBeenLastCalledWith(false);
+      expect(mockSettingsFormService.saveSettings).not.toHaveBeenCalled();
+      expect(startStreamSpy).not.toHaveBeenCalled();
+      expect(stopStreamSpy).not.toHaveBeenCalled();
+    });
+
+    it('should leave the codec of a live stream alone', async () => {
+      mockIsStreaming.set(true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      vi.mocked(mockAudioStreamService.setUseOpusEncoding!).mockClear();
+
+      await patchSilently({ useOpusEncoding: false }, 1);
+
+      expect(component.useOpusEncoding()).toBe(false);
+      expect(mockAudioStreamService.setUseOpusEncoding).not.toHaveBeenCalled();
+    });
+  });
+
   describe('VU Meter', () => {
     it('should be visible for mono device when audio streaming is enabled', () => {
       mockDevices.set(createMockDevices());

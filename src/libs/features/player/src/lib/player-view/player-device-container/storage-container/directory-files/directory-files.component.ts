@@ -216,20 +216,18 @@ export class DirectoryFilesComponent {
    */
   private centreRowWhenDrawn(viewport: CdkVirtualScrollViewport, index: number): void {
     const render = afterNextRender(
-      {
-        read: () => {
-          if (viewport.getRenderedRange().end === 0) {
-            const measured = viewport.renderedRangeStream
-              .pipe(take(1))
-              .subscribe(() => this.centreRowWhenDrawn(viewport, index));
-            this.cancelPendingScroll = () => measured.unsubscribe();
-            return;
-          }
+      () => {
+        if (viewport.getRenderedRange().end === 0) {
+          const measured = viewport.renderedRangeStream
+            .pipe(take(1))
+            .subscribe(() => this.centreRowWhenDrawn(viewport, index));
+          this.cancelPendingScroll = () => measured.unsubscribe();
+          return;
+        }
 
-          viewport.checkViewportSize();
-          const offset = index * ROW_HEIGHT_PX - (viewport.getViewportSize() - ROW_HEIGHT_PX) / 2;
-          viewport.scrollToOffset(Math.max(0, offset), 'smooth');
-        },
+        viewport.checkViewportSize();
+        const offset = index * ROW_HEIGHT_PX - (viewport.getViewportSize() - ROW_HEIGHT_PX) / 2;
+        viewport.scrollToOffset(Math.max(0, offset), 'smooth');
       },
       { injector: this.injector }
     );

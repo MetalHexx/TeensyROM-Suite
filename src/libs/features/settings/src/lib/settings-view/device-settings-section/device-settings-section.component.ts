@@ -70,7 +70,7 @@ export class DeviceSettingsSectionComponent {
    */
   createDefaultGroup = input.required<(deviceId: string) => FormGroup>();
 
-  /** Not read by the template; a changed input is what makes the section redraw. */
+  /** A changed input redraws the section; the audio section also takes it to re-read its form. */
   readonly formRevision = input(0);
 
   /**

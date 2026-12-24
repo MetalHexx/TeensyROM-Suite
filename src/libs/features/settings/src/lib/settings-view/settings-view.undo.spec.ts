@@ -153,6 +153,44 @@ describe('SettingsViewComponent undo', () => {
     expect(shownNameWeight()).toBe('5');
   });
 
+  it('puts the latest change back on redo', async () => {
+    component.setActiveSection('search');
+    await fixture.whenStable();
+    const shownNameWeight = () =>
+      fixture.nativeElement.querySelector('lib-search-settings-section .slider-value').textContent;
+
+    control('searchSettings.weights.nameWeight')?.setValue(7);
+    await component.saveSettings();
+    component.undo();
+    await fixture.whenStable();
+
+    component.redo();
+    await fixture.whenStable();
+
+    expect(shownNameWeight()).toBe('7');
+    expect(control('searchSettings.weights.nameWeight')?.value).toBe(7);
+  });
+
+  it('dims the audio options again after undo turns streaming off', async () => {
+    component.setActiveSection('devices');
+    await fixture.whenStable();
+    const dimmed = () =>
+      fixture.nativeElement
+        .querySelector('.audio-options-wrapper')
+        .classList.contains('audio-disabled');
+
+    // The audio section saves on its own when the toggle changes
+    control('knownDevices.0.audioSettings.enableAudioStream')?.setValue(true);
+    await vi.waitFor(() => expect(component.canUndo()).toBe(true));
+    await fixture.whenStable();
+    expect(dimmed()).toBe(false);
+
+    component.undo();
+    await fixture.whenStable();
+
+    expect(dimmed()).toBe(true);
+  });
+
   it('selects the old audio device again after undo', async () => {
     component.setActiveSection('devices');
     await fixture.whenStable();
