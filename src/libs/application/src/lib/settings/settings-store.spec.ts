@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of, throwError, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
-import '@analogjs/vitest-angular/setup-zone';
 import { TestBed } from '@angular/core/testing';
 import { Settings, FileTransferSettings, ISettingsService, SETTINGS_SERVICE, PlayerFilterType } from '@teensyrom-nx/domain';
 import { SettingsStore } from './settings-store';

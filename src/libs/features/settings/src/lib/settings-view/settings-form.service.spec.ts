@@ -1,5 +1,4 @@
-import '@analogjs/vitest-angular/setup-zone';
-import { TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { signal, WritableSignal, computed } from '@angular/core';
 import { SettingsFormService } from './settings-form.service';
 import { Settings, SETTINGS_SERVICE, ISettingsService, PlayerFilterType } from '@teensyrom-nx/domain';
@@ -181,6 +180,9 @@ describe('SettingsFormService', () => {
   });
 
   describe('Auto-save', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
     it('should default to enabled', () => {
       expect(service.autoSaveEnabled()).toBe(true);
     });
@@ -193,7 +195,7 @@ describe('SettingsFormService', () => {
       expect(service.autoSaveEnabled()).toBe(true);
     });
 
-    it('should trigger save after 1000ms debounce when enabled', fakeAsync(() => {
+    it('should trigger save after 1000ms debounce when enabled', () => {
       const form = service.settingsForm();
       expect(form).toBeTruthy();
       if (!form) return;
@@ -201,17 +203,16 @@ describe('SettingsFormService', () => {
 
       // Change a value
       form.get('playerSettings.playTimerEnabled')?.setValue(false);
-      tick(500); // Not enough time
+      vi.advanceTimersByTime(500); // Not enough time
 
       expect(saveSpy).not.toHaveBeenCalled();
 
-      tick(500); // Total 1000ms
+      vi.advanceTimersByTime(500); // Total 1000ms
 
       expect(saveSpy).toHaveBeenCalled();
-      flush();
-    }));
+    });
 
-    it('should not trigger when disabled', fakeAsync(() => {
+    it('should not trigger when disabled', () => {
       service.autoSaveEnabled.set(false);
 
       const form = service.settingsForm();
@@ -220,13 +221,12 @@ describe('SettingsFormService', () => {
       const saveSpy = vi.spyOn(service, 'saveSettings');
 
       form.get('playerSettings.playTimerEnabled')?.setValue(false);
-      tick(1000);
+      vi.advanceTimersByTime(1000);
 
       expect(saveSpy).not.toHaveBeenCalled();
-      flush();
-    }));
+    });
 
-    it('should not trigger when form invalid', fakeAsync(() => {
+    it('should not trigger when form invalid', () => {
       const form = service.settingsForm();
       expect(form).toBeTruthy();
       if (!form) return;
@@ -234,13 +234,12 @@ describe('SettingsFormService', () => {
 
       // Make form invalid by clearing required field
       form.get('playerSettings.startupFilter')?.setValue(null);
-      tick(1000);
+      vi.advanceTimersByTime(1000);
 
       expect(saveSpy).not.toHaveBeenCalled();
-      flush();
-    }));
+    });
 
-    it('should not trigger during store sync (undo/redo)', fakeAsync(() => {
+    it('should not trigger during store sync (undo/redo)', () => {
       const form = service.settingsForm();
       expect(form).toBeTruthy();
       if (!form) return;
@@ -254,25 +253,23 @@ describe('SettingsFormService', () => {
 
       // Flush effects to trigger store sync
       TestBed.flushEffects();
-      tick(1000);
+      vi.advanceTimersByTime(1000);
 
       // Auto-save should NOT trigger because sync flag should prevent it
       expect(saveSpy).not.toHaveBeenCalled();
-      flush();
-    }));
+    });
 
-    it('should not trigger on initial form creation', fakeAsync(() => {
+    it('should not trigger on initial form creation', () => {
       // This test verifies form initialization doesn't trigger auto-save
       const saveSpy = vi.spyOn(service, 'saveSettings');
 
       // Create a new service instance to test initialization
       void TestBed.runInInjectionContext(() => new SettingsFormService());
       TestBed.flushEffects();
-      tick(1000);
+      vi.advanceTimersByTime(1000);
 
       expect(saveSpy).not.toHaveBeenCalled();
-      flush();
-    }));
+    });
   });
 
   describe('Manual Save', () => {
@@ -576,16 +573,19 @@ describe('SettingsFormService', () => {
   });
 
   describe('Saving Indicator', () => {
-    it('should show saving indicator immediately when saving starts', fakeAsync(() => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('should show saving indicator immediately when saving starts', () => {
       expect(service.showSaving()).toBe(false);
 
       isSavingSignal.set(true);
       TestBed.flushEffects();
 
       expect(service.showSaving()).toBe(true);
-    }));
+    });
 
-    it('should keep showing for 1.5s after save completes', fakeAsync(() => {
+    it('should keep showing for 1.5s after save completes', () => {
       // Start saving
       isSavingSignal.set(true);
       TestBed.flushEffects();
@@ -597,15 +597,15 @@ describe('SettingsFormService', () => {
       expect(service.showSaving()).toBe(true); // Still showing
 
       // After 1s, still showing
-      tick(1000);
+      vi.advanceTimersByTime(1000);
       expect(service.showSaving()).toBe(true);
 
       // After 1.5s, should hide
-      tick(500);
+      vi.advanceTimersByTime(500);
       expect(service.showSaving()).toBe(false);
-    }));
+    });
 
-    it('should reset timer if saving starts again before delay expires', fakeAsync(() => {
+    it('should reset timer if saving starts again before delay expires', () => {
       // First save
       isSavingSignal.set(true);
       TestBed.flushEffects();
@@ -613,7 +613,7 @@ describe('SettingsFormService', () => {
       TestBed.flushEffects();
 
       // Wait 1s
-      tick(1000);
+      vi.advanceTimersByTime(1000);
       expect(service.showSaving()).toBe(true);
 
       // Start second save before first delay expires
@@ -623,12 +623,12 @@ describe('SettingsFormService', () => {
       TestBed.flushEffects();
 
       // Original delay should be cancelled, new one starts
-      tick(1000);
+      vi.advanceTimersByTime(1000);
       expect(service.showSaving()).toBe(true);
 
-      tick(500);
+      vi.advanceTimersByTime(500);
       expect(service.showSaving()).toBe(false);
-    }));
+    });
   });
 
   describe('Validation', () => {

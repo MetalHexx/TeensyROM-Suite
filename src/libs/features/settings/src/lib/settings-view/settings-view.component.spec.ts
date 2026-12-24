@@ -1,4 +1,3 @@
-import '@analogjs/vitest-angular/setup-zone';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { computed, signal, WritableSignal } from '@angular/core';
