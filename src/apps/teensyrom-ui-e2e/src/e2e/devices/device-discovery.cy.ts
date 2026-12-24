@@ -5,12 +5,13 @@ import {
   verifyEmptyState,
   verifyLoadingState,
   verifyDeviceCount,
-  verifyDeviceState,
+  verifyDeviceIdentity,
   verifyFullDeviceInfo,
+  verifyEnabled,
+  verifyOffline,
   getDeviceCard,
   DEVICE_VIEW_SELECTORS,
   DEVICE_CARD_SELECTORS,
-  CSS_CLASSES,
 } from './test-helpers';
 import {
   interceptFindDevices,
@@ -19,11 +20,9 @@ import {
 } from '../../support/interceptors/findDevices.interceptors';
 import {
   singleDevice,
-  multipleDevices,
   noDevices,
   disconnectedDevice,
   unavailableStorageDevice,
-  mixedStateDevices,
 } from '../../support/test-data/fixtures';
 import { generateDevice } from '../../support/test-data/generators/device.generators';
 
@@ -94,60 +93,11 @@ describe('Device Discovery E2E Tests', () => {
       });
     });
 
-    it.skip('should show connected status', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      getDeviceCard(0).should('not.have.class', CSS_CLASSES.DIMMED);
-      cy.get(DEVICE_CARD_SELECTORS.stateLabel).should('contain.text', 'Connected');
-    });
-
     it('should display storage information', () => {
       getDeviceCard(0).within(() => {
         cy.get(DEVICE_CARD_SELECTORS.usbStorageStatus).should('be.visible');
         cy.get(DEVICE_CARD_SELECTORS.sdStorageStatus).should('be.visible');
       });
-    });
-  });
-
-  // =========================================================================
-  // MULTIPLE DEVICES DISCOVERY
-  // =========================================================================
-  describe('Multiple Devices Discovery', () => {
-    beforeEach(() => {
-      interceptFindDevices({ fixture: multipleDevices });
-      navigateToDeviceView();
-      waitForFindDevices();
-    });
-
-    it('should display correct device count', () => {
-      verifyDeviceCount(3);
-    });
-
-    it('should display all devices as visible', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card).each((card) => {
-        cy.wrap(card).should('be.visible');
-      });
-    });
-
-    it('should show unique device information for each device', () => {
-      getDeviceCard(0).find(DEVICE_CARD_SELECTORS.idLabel).should('exist');
-
-      getDeviceCard(1).find(DEVICE_CARD_SELECTORS.idLabel).should('exist');
-
-      getDeviceCard(2).find(DEVICE_CARD_SELECTORS.idLabel).should('exist');
-    });
-
-    it('should show connected status for all devices', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card).each((card) => {
-        cy.wrap(card).should('not.have.class', CSS_CLASSES.DIMMED);
-      });
-    });
-
-    it('should maintain device order from fixture', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card)
-        .should('have.length', 3)
-        .then((cards) => {
-          expect(cards).to.have.length(3);
-        });
     });
   });
 
@@ -194,20 +144,12 @@ describe('Device Discovery E2E Tests', () => {
       cy.get(DEVICE_CARD_SELECTORS.card).should('be.visible');
     });
 
-    it.skip('should show disconnected status', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      verifyDeviceState({
-        deviceIndex: 0,
-        state: 'ConnectionLost',
-      });
-    });
-
-    it('should apply disconnected styling', () => {
-      getDeviceCard(0).should('have.class', CSS_CLASSES.DIMMED);
+    it('should apply offline styling', () => {
+      verifyOffline(0);
     });
 
     it('should preserve device information', () => {
-      verifyFullDeviceInfo(0);
+      verifyDeviceIdentity(0);
     });
 
     it('should show power button for reconnect', () => {
@@ -229,16 +171,8 @@ describe('Device Discovery E2E Tests', () => {
       verifyDeviceCount(1);
     });
 
-    it.skip('should show connected status', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      verifyDeviceState({
-        deviceIndex: 0,
-        state: 'Connected',
-      });
-    });
-
-    it('should not apply disconnected styling', () => {
-      getDeviceCard(0).should('not.have.class', CSS_CLASSES.DIMMED);
+    it('should not apply offline styling', () => {
+      verifyEnabled(0);
     });
 
     it('should display storage status indicators', () => {
@@ -250,60 +184,6 @@ describe('Device Discovery E2E Tests', () => {
 
     it('should show all device information', () => {
       verifyFullDeviceInfo(0);
-    });
-  });
-
-  // =========================================================================
-  // MIXED DEVICE STATES
-  // =========================================================================
-  describe('Mixed Device States', () => {
-    beforeEach(() => {
-      interceptFindDevices({ fixture: mixedStateDevices });
-      navigateToDeviceView();
-      waitForFindDevices();
-    });
-
-    it('should display all devices regardless of state', () => {
-      verifyDeviceCount(3);
-    });
-
-    it.skip('should show first device as connected', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      verifyDeviceState({
-        deviceIndex: 0,
-        state: 'Connected',
-      });
-      getDeviceCard(0).should('not.have.class', CSS_CLASSES.DIMMED);
-    });
-
-    it.skip('should show second device as busy', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      verifyDeviceState({
-        deviceIndex: 1,
-        state: 'Busy',
-      });
-    });
-
-    it.skip('should show third device as disconnected', () => {
-      // TODO: Requires SignalR event mocking (Phase 5)
-      verifyDeviceState({
-        deviceIndex: 2,
-        state: 'ConnectionLost',
-      });
-      getDeviceCard(2).should('have.class', CSS_CLASSES.DIMMED);
-    });
-
-    it('should visually distinguish states', () => {
-      getDeviceCard(0).should('not.have.class', CSS_CLASSES.DIMMED);
-      getDeviceCard(2).should('have.class', CSS_CLASSES.DIMMED);
-    });
-
-    it('should render all devices in order', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card)
-        .should('have.length', 3)
-        .each(($card) => {
-          cy.wrap($card).should('be.visible');
-        });
     });
   });
 

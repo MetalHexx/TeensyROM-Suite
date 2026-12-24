@@ -37,6 +37,39 @@ describe('parsePlayLength', () => {
     });
   });
 
+  describe('fractional seconds', () => {
+    it("should parse the API's .NET time strings", () => {
+      expect(parsePlayLength('00:00:13.8690000')).toBe(13869);
+      expect(parsePlayLength('00:03:45.0000000')).toBe(225000);
+      expect(parsePlayLength('01:02:30.5000000')).toBe(3750500);
+    });
+
+    it('should accept a fraction on the seconds of MM:SS', () => {
+      expect(parsePlayLength('1:30.5')).toBe(90500);
+    });
+
+    it('should round to the nearest millisecond', () => {
+      expect(parsePlayLength('0:00:01.0004')).toBe(1000);
+      expect(parsePlayLength('0:00:01.0006')).toBe(1001);
+    });
+
+    it.each([
+      '1.5:30',
+      '1.5:00:00',
+      '1:30.5:00',
+      '1:30.',
+      '1:.5',
+      '1:30.5.5',
+      '+1:30',
+      '1:+30',
+      '-1:30.5',
+      '1:30.5s',
+      '1:3e1',
+    ])('should return 0 for %s', (playLength) => {
+      expect(parsePlayLength(playLength)).toBe(0);
+    });
+  });
+
   describe('invalid formats', () => {
     it('should return 0 for empty string', () => {
       expect(parsePlayLength('')).toBe(0);

@@ -7,8 +7,7 @@
  * Each fixture represents a realistic device scenario that can be used directly
  * in API interceptors without manual device construction.
  *
- * @see fixtures/README.md for detailed usage documentation
- * @see FAKE_TEST_DATA.md for generator documentation
+ * @see E2E_FIXTURES.md for available fixtures and usage examples
  */
 import { DeviceState } from '@teensyrom-nx/data-access/api-client';
 import { faker } from '../faker-config';
@@ -46,43 +45,6 @@ export const singleDevice: MockDeviceFixture = (() => {
   faker.seed(12345);
   return {
     devices: [generateDevice()],
-  };
-})();
-
-/**
- * Three connected devices with unique ports and names.
- *
- * **Scenario**: Multiple TeensyROM devices connected simultaneously.
- * Each device has unique identification (ID, port, name) due to faker's
- * sequential generation after seed reset.
- *
- * **Use Cases**:
- * - Multi-device discovery tests
- * - Device selection workflows
- * - Testing UI with multiple devices
- * - Device list rendering
- * - Device filtering and sorting
- *
- * **Device Properties** (all devices):
- * - Connected: ✅
- * - Device State: Connected
- * - Compatible: ✅
- * - SD Storage: Available ✅
- * - USB Storage: Available ✅
- * - Unique IDs, ports, and names
- *
- * @example Using in interceptor
- * ```typescript
- * cy.intercept('GET', '/api/devices', {
- *   statusCode: 200,
- *   body: multipleDevices
- * });
- * ```
- */
-export const multipleDevices: MockDeviceFixture = (() => {
-  faker.seed(12345);
-  return {
-    devices: [generateDevice(), generateDevice(), generateDevice()],
   };
 })();
 
@@ -190,134 +152,6 @@ export const unavailableStorageDevice: MockDeviceFixture = (() => {
         sdStorage: generateCartStorage({ deviceId, available: false }),
         usbStorage: generateCartStorage({ deviceId, available: false }),
       }),
-    ],
-  };
-})();
-
-/**
- * Multiple devices in various states.
- *
- * **Scenario**: Three devices demonstrating different device states simultaneously.
- * Tests complex multi-device scenarios with state variety.
- *
- * **Device Properties**:
- * - Device 1: Connected and available
- * - Device 2: Busy (processing command)
- * - Device 3: ConnectionLost (disconnected)
- *
- * **Use Cases**:
- * - State filtering and display
- * - Multi-device state management
- * - Device list with varied states
- * - Complex device scenarios
- *
- * @example Using in interceptor
- * ```typescript
- * cy.intercept('GET', '/api/devices', {
- *   statusCode: 200,
- *   body: mixedStateDevices
- * });
- * ```
- */
-export const mixedStateDevices: MockDeviceFixture = (() => {
-  faker.seed(12345);
-  return {
-    devices: [
-      generateDevice(), // Connected (default)
-      generateDevice({ deviceState: DeviceState.Busy }), // Busy
-      generateDevice({
-        isConnected: false,
-        deviceState: DeviceState.ConnectionLost,
-      }), // Disconnected
-    ],
-  };
-})();
-
-/**
- * Three disconnected devices.
- *
- * **Scenario**: Three TeensyROM devices all disconnected with ConnectionLost state.
- * Provides clean slate for sequential connection tests.
- *
- * **Use Cases**:
- * - Sequential connection workflow tests (connect one by one)
- * - Connection state isolation tests
- * - Testing initial disconnected state for multiple devices
- * - Multi-device connection recovery scenarios
- *
- * **Device Properties** (all devices):
- * - Connected: ❌
- * - Device State: ConnectionLost
- * - Compatible: ✅
- * - SD Storage: Available ✅
- * - USB Storage: Available ✅
- * - Unique IDs, ports, and names
- *
- * @example Using in interceptor
- * ```typescript
- * cy.intercept('GET', '/api/devices', {
- *   statusCode: 200,
- *   body: threeDisconnectedDevices
- * });
- * ```
- */
-export const threeDisconnectedDevices: MockDeviceFixture = (() => {
-  faker.seed(12345);
-  return {
-    devices: [
-      generateDevice({
-        isConnected: false,
-        deviceState: DeviceState.ConnectionLost,
-      }),
-      generateDevice({
-        isConnected: false,
-        deviceState: DeviceState.ConnectionLost,
-      }),
-      generateDevice({
-        isConnected: false,
-        deviceState: DeviceState.ConnectionLost,
-      }),
-    ],
-  };
-})();
-
-/**
- * Three devices with mixed connection states.
- *
- * **Scenario**: Three devices demonstrating different connection states simultaneously.
- * Device 1 connected, Device 2 disconnected, Device 3 connected.
- * Tests realistic multi-device scenarios with varied connection states.
- *
- * **Use Cases**:
- * - Mixed device state display tests
- * - Device state isolation validation
- * - Testing UI with varied connection states
- * - Partial connection/disconnection scenarios
- *
- * **Device Properties**:
- * - Device 1: Connected (isConnected: true, state: Connected)
- * - Device 2: Disconnected (isConnected: false, state: ConnectionLost)
- * - Device 3: Connected (isConnected: true, state: Connected)
- * - All have compatible hardware and available storage
- *
- * @example Using in interceptor
- * ```typescript
- * cy.intercept('GET', '/api/devices', {
- *   statusCode: 200,
- *   body: mixedConnectionDevices
- * });
- * ```
- */
-export const mixedConnectionDevices: MockDeviceFixture = (() => {
-  faker.seed(12345);
-  return {
-    devices: [
-      generateDevice(), // Device 1: Connected (default)
-      generateDevice({
-        isConnected: false,
-        deviceState: DeviceState.ConnectionLost,
-      }), // Device 2: Disconnected
-      generateDevice(), // Device 3: Connected (default)
     ],
   };
 })();

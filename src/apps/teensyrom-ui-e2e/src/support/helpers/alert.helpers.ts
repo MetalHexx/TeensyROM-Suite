@@ -23,16 +23,6 @@ export function verifyAlertVisible(): void {
 }
 
 /**
- * Assert that the alert container is not present in the DOM.
- *
- * @example
- * verifyAlertNotVisible();
- */
-export function verifyAlertNotVisible(): void {
-  cy.get(ALERT_SELECTORS.container).should('not.exist');
-}
-
-/**
  * Assert that the alert message contains the provided text (partial match).
  *
  * @param message Text expected within the alert message.
@@ -42,20 +32,6 @@ export function verifyAlertNotVisible(): void {
  */
 export function verifyAlertMessage(message: string): void {
   cy.get(ALERT_SELECTORS.message).should('contain.text', message);
-}
-
-/**
- * Assert that the alert message matches the provided text exactly once trimmed.
- *
- * @param message Exact text the alert message should display.
- *
- * @example
- * verifyAlertMessageExact('No devices found.');
- */
-export function verifyAlertMessageExact(message: string): void {
-  cy.get(ALERT_SELECTORS.message).should(($message) => {
-    expect($message.text().trim()).to.eq(message);
-  });
 }
 
 /**
@@ -126,7 +102,6 @@ export function dismissAlert(): void {
           `🔧 Debugging suggestions:`,
           `  • Verify an alert should be displayed at this point`,
           `  • Check if alerts auto-dismiss quickly`,
-          `  • Use dismissAlertWithDebug() to see DOM structure`,
           `  • Wait for alert to appear first: verifyAlertVisible()`,
         ].join('\n');
 
@@ -156,41 +131,6 @@ export function dismissAlert(): void {
       cy.then(() => {
         const elapsedTime = Date.now() - startTime;
         cy.log(`✅ Alert dismissed successfully in ${elapsedTime}ms`);
-      });
-    });
-}
-
-/**
- * Debug version of dismissAlert that logs DOM structure for troubleshooting.
- * Use this only when the regular dismissAlert() function fails.
- *
- * @example
- * dismissAlertWithDebug();
- */
-export function dismissAlertWithDebug(): void {
-  cy.get(ALERT_SELECTORS.container)
-    .should('be.visible')
-    .first()
-    .within(() => {
-      // Debug: log the alert DOM structure to understand what's happening
-      cy.get('.alert-display').then(($alert) => {
-        cy.log('Alert DOM HTML:', $alert.html());
-        cy.log('Alert DOM text:', $alert.text());
-
-        // Log all buttons found within the alert
-        cy.get('button').then(($buttons) => {
-          cy.log(`Found ${$buttons.length} button(s) in alert`);
-          $buttons.each((index, button) => {
-            cy.log(`Button ${index}:`, button.outerHTML);
-          });
-        });
-
-        // Now try to dismiss
-        cy.get('button[aria-label="Dismiss alert"]')
-          .should('be.visible')
-          .and('not.be.disabled')
-          .and('be.enabled')
-          .click();
       });
     });
 }

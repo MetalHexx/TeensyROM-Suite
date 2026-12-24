@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { CycleImageComponent } from './cycle-image.component';
 import { ComponentRef } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 describe('CycleImageComponent', () => {
   let component: CycleImageComponent;
@@ -32,8 +33,66 @@ describe('CycleImageComponent', () => {
     expect(component.currentImage()).toBe('image1.png');
   });
 
-  // Note: Timing-based tests with fakeAsync/tick have issues with the current test setup
-  // These behaviors should be tested via integration/E2E tests
+  describe('Cycling', () => {
+    const images = ['a.png', 'b.png', 'c.png'];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should advance on each interval tick and wrap to the first image', () => {
+      componentRef.setInput('images', images);
+      componentRef.setInput('intervalMs', 1000);
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(component.currentIndex()).toBe(1);
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(component.currentIndex()).toBe(2);
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(component.currentIndex()).toBe(0);
+    });
+
+    it('should not reset when a new array holds the same URLs', () => {
+      componentRef.setInput('images', images);
+      componentRef.setInput('intervalMs', 1000);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      expect(component.currentIndex()).toBe(1);
+
+      componentRef.setInput('images', [...images]);
+      fixture.detectChanges();
+      expect(component.currentIndex()).toBe(1);
+    });
+
+    it('should reset to the first image when the URLs change', () => {
+      componentRef.setInput('images', images);
+      componentRef.setInput('intervalMs', 1000);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      expect(component.currentIndex()).toBe(1);
+
+      componentRef.setInput('images', ['x.png', 'y.png']);
+      fixture.detectChanges();
+      expect(component.currentIndex()).toBe(0);
+    });
+
+    it('should never advance when there is only one image', () => {
+      componentRef.setInput('images', ['single.png']);
+      componentRef.setInput('intervalMs', 1000);
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(10000);
+      expect(component.currentIndex()).toBe(0);
+    });
+  });
 
   it('should handle single image gracefully (no cycling)', fakeAsync(() => {
     const images = ['single-image.png'];
@@ -75,9 +134,6 @@ describe('CycleImageComponent', () => {
     fixture.detectChanges();
     expect(component.hasMultipleImages()).toBe(false);
   });
-
-  // Note: Tests for image cycling and previousIndex tracking have timing issues
-  // These behaviors should be tested via integration/E2E tests
 
   it('should apply correct size classes', () => {
     componentRef.setInput('images', ['image1.png']);

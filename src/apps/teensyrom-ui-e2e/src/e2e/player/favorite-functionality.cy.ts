@@ -1,7 +1,6 @@
 import type MockFilesystem from '../../support/test-data/mock-filesystem/mock-filesystem';
 import { createMockFilesystem } from '../../support/test-data/generators/storage.generators';
 import { singleDevice } from '../../support/test-data/fixtures';
-import { interceptConnectDevice } from '../../support/interceptors/connectDevice.interceptors';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import {
   interceptGetDirectory,
@@ -37,7 +36,6 @@ import {
   waitForFavoriteButtonReady,
   verifyFileNotInDirectory,
   verifyErrorAlertDisplayed,
-  verifyFavoriteStateUnchangedAfterError,
   verifyFavoriteButtonEnabledAfterError,
   navigateToDirectory,
   waitForDirectoryFilesToBeVisible,
@@ -52,7 +50,6 @@ describe('Favorites Functionality', () => {
     filesystem = createMockFilesystem(MOCK_SEEDS.DEFAULT);
     testDeviceId = singleDevice.devices[0].deviceId;
     interceptFindDevices({ fixture: singleDevice });
-    interceptConnectDevice();
   });
 
   describe('Navigate to File and Verify Initial Favorite State', () => {
@@ -191,7 +188,7 @@ describe('Favorites Functionality', () => {
 
       verifyErrorAlertDisplayed('Failed to save favorite. Please try again.');
 
-      verifyFavoriteStateUnchangedAfterError('favorite_border');
+      verifyFavoriteIconIsEmpty();
 
       verifyFavoriteButtonEnabledAfterError();
     });
@@ -218,7 +215,7 @@ describe('Favorites Functionality', () => {
 
       verifyErrorAlertDisplayed('Failed to remove favorite. Please try again.');
 
-      verifyFavoriteStateUnchangedAfterError('favorite');
+      verifyFavoriteIconIsFilled();
 
       verifyFavoriteButtonEnabledAfterError();
     });

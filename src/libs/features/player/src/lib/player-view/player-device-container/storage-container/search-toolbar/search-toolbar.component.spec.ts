@@ -1,7 +1,7 @@
-import { signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { vi } from 'vitest';
-import { NEVER } from 'rxjs';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { NEVER, Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { StorageStore, type IPlayerContext, type ShuffleSettings } from '@teensyrom-nx/application';
 import { createMockStorageService } from '@teensyrom-nx/testing/fixtures';
@@ -10,13 +10,29 @@ import {
   PlayerFilterType,
   PlayerScope,
   StorageType,
+  type FileItem,
   type IStorageService,
 } from '@teensyrom-nx/domain';
 import { InputFieldComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
+import { FilterToolbarComponent } from '../filter-toolbar/filter-toolbar.component';
 import { SearchToolbarComponent } from './search-toolbar.component';
 
 const deviceId = 'device-1';
+
+/** The player's two toolbars over one store, both of which can send a search. */
+@Component({
+  imports: [SearchToolbarComponent, FilterToolbarComponent],
+  template: `@if (shown()) {
+    <lib-search-toolbar [deviceId]="deviceId()" />
+    <lib-filter-toolbar [deviceId]="deviceId()" />
+  }`,
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+class BothToolbarsComponent {
+  readonly deviceId = input.required<string>();
+  readonly shown = input(true);
+}
 
 describe('SearchToolbarComponent', () => {
   // The component's `#searchInput` viewChild calls real InputFieldComponent methods
@@ -53,36 +69,10 @@ describe('SearchToolbarComponent', () => {
     expect(component.searchText()).toBe('');
   });
 
-  it('reports canSearch false initially', () => {
-    const { component } = render();
-    expect(component.canSearch()).toBe(false);
-  });
-
   it('updates searchText on input change', () => {
     const { component } = render();
     component.onSearchInputChange('test query');
     expect(component.searchText()).toBe('test query');
-  });
-
-  it('reports canSearch true once text is entered', () => {
-    const { component } = render();
-    component.onSearchInputChange('test');
-    expect(component.canSearch()).toBe(true);
-  });
-
-  it('reports canSearch false for whitespace-only text', () => {
-    const { component } = render();
-    component.onSearchInputChange('   ');
-    expect(component.canSearch()).toBe(false);
-  });
-
-  it('reports canSearch false while a search is already in progress', () => {
-    const { component, storageStore } = render({}, { search: vi.fn().mockReturnValue(NEVER) });
-    void storageStore.searchFiles({ deviceId, searchText: 'test' });
-
-    component.onSearchInputChange('more text');
-
-    expect(component.canSearch()).toBe(false);
   });
 
   describe('executeSearch', () => {
@@ -261,6 +251,247 @@ describe('SearchToolbarComponent', () => {
       const inputField = fixture.debugElement.query(By.css('lib-input-field'));
       expect(inputField.componentInstance.placeholder()).toBe('Search');
       expect(inputField.componentInstance.clearable()).toBe(true);
+    });
+  });
+
+  describe('one request per search', () => {
+    // Vitest's clock rather than fakeAsync: the store's native `await`s only settle when the
+    // microtask queue is really drained, which advanceTimersByTimeAsync does.
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    // Replies are held until a test releases them, and requests are counted at the service.
+    async function renderBoth({ shown = true } = {}) {
+      const shuffleSettings = signal<ShuffleSettings>({
+        filter: PlayerFilterType.All,
+        scope: PlayerScope.Storage,
+      });
+      const replies: Subject<FileItem[]>[] = [];
+      const search = vi.fn<IStorageService['search']>(() => {
+        const reply = new Subject<FileItem[]>();
+        replies.push(reply);
+        return reply;
+      });
+      const { fixture, setInput } = renderPlayerComponent(BothToolbarsComponent, {
+        inputs: { deviceId, shown },
+        playerContext: { getShuffleSettings: vi.fn(() => shuffleSettings.asReadonly()) },
+        providers: [{ provide: STORAGE_SERVICE, useValue: createMockStorageService({ search }) }],
+        stubChildren: false,
+      });
+      const storageStore = TestBed.inject(StorageStore);
+
+      const wait = async (ms = 0) => {
+        await vi.advanceTimersByTimeAsync(ms);
+        fixture.detectChanges();
+      };
+      const box = (): HTMLInputElement =>
+        fixture.nativeElement.querySelector('lib-search-toolbar input');
+
+      for (const id of [deviceId, 'device-2']) {
+        void storageStore.initializeStorage({ deviceId: id, storageType: StorageType.Sd });
+      }
+      await wait();
+
+      return {
+        storageStore,
+        setInput,
+        wait,
+        box,
+        async type(text: string) {
+          box().value = text;
+          box().dispatchEvent(new Event('input'));
+          await wait();
+        },
+        async pressEnter() {
+          box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+          await wait();
+        },
+        async pressClear() {
+          fixture.nativeElement.querySelector('.clear-button').click();
+          await wait();
+        },
+        async reply(index: number) {
+          replies[index].next([]);
+          replies[index].complete();
+          await wait();
+        },
+        async setFilter(filter: PlayerFilterType) {
+          shuffleSettings.set({ filter, scope: PlayerScope.Storage });
+          await wait();
+        },
+        requests: () => search.mock.calls.map(([id, text, filter]) => [id, text, filter]),
+      };
+    }
+
+    const request = (text: string, filter = PlayerFilterType.All) => [deviceId, text, filter];
+
+    it('sends one request for Enter, and exactly one more when the filter then changes', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+
+      await view.pressEnter();
+      await view.reply(0);
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([request('abc')]);
+
+      await view.setFilter(PlayerFilterType.Games);
+      await view.reply(1);
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([request('abc'), request('abc', PlayerFilterType.Games)]);
+    });
+
+    it('sends one request once typing pauses', async () => {
+      const view = await renderBoth();
+
+      await view.type('ab');
+      await view.wait(999);
+      await view.type('abc');
+      await view.wait(999);
+      expect(view.requests()).toEqual([]);
+
+      await view.wait(1);
+      await view.reply(0);
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([request('abc')]);
+    });
+
+    it('shows a restored search without searching it again', async () => {
+      const view = await renderBoth({ shown: false });
+      void view.storageStore.searchFiles({
+        deviceId,
+        searchText: 'abc',
+        filterType: PlayerFilterType.All,
+      });
+      await view.reply(0);
+
+      view.setInput('shown', true);
+      await view.wait(1000);
+
+      expect(view.box().value).toBe('abc');
+      expect(view.requests()).toEqual([request('abc')]);
+    });
+
+    it('drops the pending search when destroyed', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+
+      view.setInput('shown', false);
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([]);
+    });
+
+    it('keeps what was typed when an earlier reply arrives during the pause', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+      await view.pressEnter();
+
+      await view.type('abcd');
+      await view.reply(0);
+      expect(view.box().value).toBe('abcd');
+      await view.wait(1000);
+      await view.reply(1);
+
+      expect(view.requests()).toEqual([request('abc'), request('abcd')]);
+      expect(view.box().value).toBe('abcd');
+    });
+
+    it('keeps the trailing space typed before the pause when the search runs', async () => {
+      const view = await renderBoth();
+      await view.type('iron ');
+      await view.wait(1000);
+      await view.reply(0);
+
+      expect(view.requests()).toEqual([request('iron')]);
+      expect(view.box().value).toBe('iron ');
+    });
+
+    it('does not put back text cleared before the reply arrives', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+      await view.pressEnter();
+      await view.type('');
+      await view.reply(0);
+
+      expect(view.requests()).toEqual([request('abc')]);
+      expect(view.box().value).toBe('');
+    });
+
+    it('waits for a running search to finish before searching what was typed', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+      await view.pressEnter();
+
+      await view.type('abcd');
+      await view.wait(1000);
+      expect(view.requests()).toEqual([request('abc')]);
+
+      await view.reply(0);
+      await view.wait(1000);
+      await view.reply(1);
+
+      expect(view.requests()).toEqual([request('abc'), request('abcd')]);
+      expect(view.box().value).toBe('abcd');
+    });
+
+    it('leaves the box empty and sends nothing more when cleared before the reply', async () => {
+      const view = await renderBoth();
+      await view.setFilter(PlayerFilterType.Games);
+      await view.type('abc');
+      await view.pressEnter();
+
+      await view.pressClear();
+      await view.reply(0);
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([request('abc', PlayerFilterType.Games)]);
+      expect(view.box().value).toBe('');
+    });
+
+    it('drops the pending search when the search is cleared elsewhere', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+      await view.pressEnter();
+      await view.reply(0);
+      await view.type('abcd');
+
+      view.storageStore.clearSearch({ deviceId });
+      await view.wait();
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([request('abc')]);
+      expect(view.box().value).toBe('');
+    });
+
+    it('does not search the new device with text typed for the old one', async () => {
+      const view = await renderBoth();
+      await view.type('abc');
+
+      view.setInput('deviceId', 'device-2');
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([]);
+      expect(view.box().value).toBe('');
+    });
+
+    it("shows the new device's search text when the device changes", async () => {
+      const view = await renderBoth();
+      void view.storageStore.searchFiles({
+        deviceId: 'device-2',
+        searchText: 'xyz',
+        filterType: PlayerFilterType.All,
+      });
+      await view.reply(0);
+      await view.type('abc');
+
+      view.setInput('deviceId', 'device-2');
+      await view.wait(1000);
+
+      expect(view.requests()).toEqual([['device-2', 'xyz', PlayerFilterType.All]]);
+      expect(view.box().value).toBe('xyz');
     });
   });
 });

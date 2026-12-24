@@ -6,14 +6,13 @@ during the large-launch-loop investigation (2026-09-20). Use `netcoredbg`/the `a
 *sequence and state* (tracepoints), never for a number that goes in the tables below. Every number here
 comes from the log tap's millisecond timestamps against a pristine, undebugged API.
 
+The hardware tests these sections cite (`ConnectionTransitionsTests` and `DiscoveryOccasionsTests` in `TeensyRom.Core.Device.Tests.Integration`) were removed in December 2026, so take every measurement below by hand, with the log tap and the `device-transport-probe` scripts.
+
 ## Prerequisites
 
-- Two TeensyROM units on the bench (one is enough for the transition/discovery tests; the two-units
-  measurement below needs both).
+- Two TeensyROM units on the bench (the item 3 and item 4 measurements below need both; the rest need one).
 - The `.claude/skills/api-live-debug` skill available in this checkout (log tap script, pristine-restart
   steps).
-- `dotnet test` access to `TeensyRom.Core.Device.Tests.Integration` for the automated half of this runbook
-  (`Hardware/ConnectionTransitionsTests.cs`, `Hardware/DiscoveryOccasionsTests.cs`).
 - The C64 menu's "sync time from network at power-up" setting adds a variable, blocking step (a DNS
   lookup plus up to a ~2.5 s NTP wait, `StatusFunctions.c:83,109`) to every reset before the menu's
   listener comes up (`MainMenu.asm:267` runs before `:276`). Record whether it is on or off for any timed
@@ -45,25 +44,6 @@ listening"), so a pristine start already opens every COM port and sweeps the loc
 cache. Let that first sweep finish and `ConnectionRecords.json` get written before starting a timed
 measurement — you want a warm cache for anything that is not itself a cold-start measurement.
 
-## Running the automated half
-
-```
-cd src/apps/api/src/TeensyRom.Core.Device.Tests.Integration
-TEENSYROM_BENCH_TRANSPORT=Tcp TEENSYROM_BENCH_CHIP_IDS=<chipId1>,<chipId2> dotnet test --filter "FullyQualifiedName~ConnectionTransitionsTests|FullyQualifiedName~DiscoveryOccasionsTests"
-```
-
-`TEENSYROM_BENCH_TRANSPORT` selects `Serial` or `Tcp` (default `Tcp`) — whichever transport the bench is
-wired for that day; `TEENSYROM_BENCH_CHIP_IDS` is a comma-separated list the fixture prefers when more
-than one device answers on that transport. Neither variable set, or no unit attached, and every test in
-`ConnectionTransitionsTests` and `DiscoveryOccasionsTests` reports **skipped**, not failed or passed —
-that is the contract this suite is built on (`HardwareFixture.HasHardware`), not an accident. `dotnet test`
-on the whole project is always green regardless of what is plugged in.
-
-Each test writes `<name>: <ms> ms` to the test's own output (`dotnet test -l "console;verbosity=normal"`
-to see it inline, or the generated `.trx`) — those lines are the source for the "after" columns below.
-Expect the fixture's own startup (a cold `ConnectAtStartAsync`, no cache) to dominate wall-clock time on a
-bench with no cache primed yet; that cost is the cold-start discovery sweep itself, not a test bug.
-
 ## The five serial measurements
 
 These need a person at the bench — a debugger-free log tap, the physical unit(s), and the C64's settings
@@ -83,35 +63,31 @@ leave the device unreachable with no way to observe what happened. **Expect the 
 run slower than the superseded chained ones** — that is the deliberate trade, not a regression; the
 table keeps both so a future reader does not try to "optimise" it back.
 
-Three stages exercise this, all inside the automated suite's single `[SkippableFact]`,
-`ConnectionTransitions_FullMinimalRoundTripsAndReset` — there is no `DirectoryListing_FromMinimal_*`,
-`SidLaunch_FromMinimal_*`, or `LargeLaunch_FromFull_*` test method; those names do not exist in
-`ConnectionTransitionsTests.cs`. Run the whole fact once on **Serial** here (the automated half
-already covers whichever transport `TEENSYROM_BENCH_TRANSPORT` is set to; this measurement wants
-the Serial numbers specifically):
+Take the three stages below by hand, on **Serial**: point the API at Serial as in the
+`device-transport-probe` skill's "Prove a connection change" (step 2), start the log tap, and start with
+the unit at the menu. Between runs, stop the API and run `node .claude/skills/device-transport-probe/scripts/reset.mjs serial`
+(from `src/`) to bring a unit left in minimal back to full.
 
-- **Non-launch reboot** — stage `"Minimal -> Full (directory listing)"`: a `GetDirectoryRecursiveCommand`
-  forces the reboot with no launch involved.
-- **SID launch from minimal** — stage `"SidLaunch (minimal -> full, reset-and-recover)"`: the test's
-  `EnsureFullAsync` helper stands in for the gate's own reset (it isn't exercised through the gate —
-  see the class doc comment), then a SID is launched against the now-full device. The measured span
-  covers both the reset-and-recovery and the launch's own `Watch`/version-confirm window.
-- **Large launch from minimal** — stage `"LargeLaunch (minimal -> full -> minimal, reset-and-recover)"`:
-  same reset first, then a large launch that reboots the device straight back into minimal to
-  receive it.
+- **Non-launch reboot** — put the unit in minimal with a large launch through the API, then time one
+  directory listing of a directory the engine has never listed, so the read goes to the device. The
+  listing forces the reboot with no launch involved.
+- **SID launch from minimal** — put the unit in minimal with a large launch through the API, then time
+  one SID launch (`POST /api/devices/<id>/storage/SD/launch?FilePath=/music/DEMOS/M-R/Melody.sid`). The API
+  resets and recovers the unit before the launch, so the time covers both.
+- **Large launch from minimal** — put the unit in minimal with a large launch through the API, then time
+  a second large launch. The API resets and recovers the unit first, then the large launch reboots it
+  straight back into minimal to receive it.
 
 Read from the log tap: `DeviceRecovery: Recovery LeaveMinimal on Serial for <chipId>: ceiling <ms> ms`
 followed by `DeviceRecovery: Recovery LeaveMinimal -> FullIdle in <ms> ms` for the reset-and-recovery
 portion of every stage above. Each stage's own total (reset-and-recovery plus whatever it does
-afterward) is what `HardwareFixture.MeasureAsync` writes to the test's own output as
-`<stage name>: <ms> ms` — see "Running the automated half" above for how to see it inline.
+afterward) is the time curl reports for its request (`curl -s -o /dev/null -w "%{time_total}\n" ...`).
 
 ### 2. Full → minimal with the listener off
 
 Toggle the listener **off** (F8 → 3 → b), confirm over serial the unit answers, then launch a large file
-(`/games/Very Large/Lemmings [EasyFlash].crt`) from the C64 UI or via the automated suite's
-`"LargeLaunch (full -> minimal)"` stage (the first stage in
-`ConnectionTransitions_FullMinimalRoundTripsAndReset`) against `TEENSYROM_BENCH_TRANSPORT=Serial`. With
+(`/games/Very Large/Lemmings [EasyFlash].crt`) from the C64 UI, or through the API's launch endpoint
+(`POST /api/devices/<id>/storage/SD/launch?FilePath=...`) with the API on Serial. With
 the listener off, nothing on the wire can be TCP, so this isolates the serial-only full→minimal reboot
 from any TCP retry noise.
 
@@ -123,8 +99,7 @@ Read: `DeviceRecovery: Recovery LargeLaunch on Serial for <chipId>: ceiling <ms>
 Requires both bench units. Launch a large file on each (staggered by a couple of seconds is fine) so both
 sit in minimal simultaneously, then run a full scan (`FindDevices(fullScan: true)`, e.g. the Discover
 Devices UI action or `DeviceConnectionManagerTests`'s endpoint) and confirm both come back to the menu.
-This is not covered by the automated suite — `HardwareFixture.Device` picks a single device by transport,
-not a specific pair — so time it manually from the log tap.
+Time it from the log tap.
 
 Read: two `DeviceRecovery: Recovery LeaveMinimal ...` pairs (one per chip id), and
 `DeviceConnectionManager.FindDevices: Discovery (FullScan): 2 device(s) ready in <ms> ms`.
@@ -417,8 +392,10 @@ the file's `Serial.ToMinimalMs` overrides the code but `MenuBootTimeoutMs` is le
 
 ## Discovery/occasion after-numbers
 
-Mirrors `Hardware/DiscoveryOccasionsTests.cs`'s scripted flow and the Ground Truth bench rows for the
-three discovery occasions. Run with `TEENSYROM_BENCH_TRANSPORT` set to whichever transport is wired.
+Take these by hand, as the "Session note (2026-09-26, discovery occasions + Serial measurement table)"
+describes: point the API at the transport under test, pristine restart with the log tap running, put the
+unit in minimal with a large launch, then run the three occasions through the API's own endpoints and read
+the `DeviceConnectionManager.FindDevices: ...` lines.
 
 Run 2026-09-26 against device `19277260` on both transports — TCP driven live through the API's own
 endpoints (pristine restart, log tap, `POST .../launch` to force minimal, `GET /api/devices/?FullScan=…`,

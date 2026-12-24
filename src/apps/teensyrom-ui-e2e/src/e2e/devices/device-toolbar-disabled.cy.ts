@@ -7,8 +7,8 @@
  *
  * Scenarios:
  * 1. No devices connected (empty devices array)
- * 2. All devices disconnected (isConnected: false)
- * 3. At least one device connected (isConnected: true)
+ * 2. All devices offline
+ * 3. At least one device connected and enabled
  *
  * The Discover Devices button should remain always enabled in all scenarios.
  */
@@ -17,6 +17,9 @@ import {
   navigateToDeviceView,
   DEVICE_CARD_SELECTORS,
   clickPowerButton,
+  verifyDisabled,
+  verifyEnabled,
+  verifyReconnectFinished,
   DEVICE_TOOLBAR_SELECTORS,
 } from './test-helpers';
 import {
@@ -24,20 +27,10 @@ import {
   waitForFindDevices,
 } from '../../support/interceptors/findDevices.interceptors';
 import {
-  interceptConnectDevice,
-  waitForConnectDevice,
-} from '../../support/interceptors/connectDevice.interceptors';
-import {
-  interceptDisconnectDevice,
-  waitForDisconnectDevice,
-} from '../../support/interceptors/disconnectDevice.interceptors';
-import {
-  singleDevice,
-  noDevices,
-  threeDisconnectedDevices,
-  mixedConnectionDevices,
-  disconnectedDevice,
-} from '../../support/test-data/fixtures';
+  interceptReconnectDevice,
+  waitForReconnectDevice,
+} from '../../support/interceptors/reconnectDevice.interceptors';
+import { singleDevice, noDevices, disconnectedDevice } from '../../support/test-data/fixtures';
 
 describe('Device Toolbar Button Disabled State', () => {
   // =========================================================================
@@ -72,7 +65,7 @@ describe('Device Toolbar Button Disabled State', () => {
   // =========================================================================
   describe('All Devices Disconnected', () => {
     beforeEach(() => {
-      interceptFindDevices({ fixture: threeDisconnectedDevices });
+      interceptFindDevices({ fixture: disconnectedDevice });
       navigateToDeviceView();
       waitForFindDevices();
     });
@@ -91,10 +84,6 @@ describe('Device Toolbar Button Disabled State', () => {
 
     it('should keep Discover Devices button enabled when all devices are disconnected', () => {
       cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
-    });
-
-    it('should display three disconnected device cards', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card).should('have.length', 3);
     });
   });
 
@@ -130,43 +119,6 @@ describe('Device Toolbar Button Disabled State', () => {
   });
 
   // =========================================================================
-  // MIXED CONNECTION STATES (SOME CONNECTED, SOME DISCONNECTED)
-  // =========================================================================
-  describe('Mixed Device Connection States', () => {
-    beforeEach(() => {
-      interceptFindDevices({ fixture: mixedConnectionDevices });
-      navigateToDeviceView();
-      waitForFindDevices();
-    });
-
-    it('should enable Index All button when at least one device is connected (mixed state)', () => {
-      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
-    });
-
-    it('should enable Reset Devices button when at least one device is connected (mixed state)', () => {
-      cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('not.be.disabled');
-    });
-
-    it('should enable Ping Devices button when at least one device is connected (mixed state)', () => {
-      cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('not.be.disabled');
-    });
-
-    it('should keep Discover Devices button enabled (mixed state)', () => {
-      cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
-    });
-
-    it('should display all three devices regardless of connection state', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card).should('have.length', 3);
-    });
-
-    it('should visually distinguish connected from disconnected devices', () => {
-      cy.get(DEVICE_CARD_SELECTORS.card).eq(0).should('not.have.class', 'dimmed');
-      cy.get(DEVICE_CARD_SELECTORS.card).eq(1).should('have.class', 'dimmed');
-      cy.get(DEVICE_CARD_SELECTORS.card).eq(2).should('not.have.class', 'dimmed');
-    });
-  });
-
-  // =========================================================================
   // BUTTON ACCESSIBILITY AND VISIBILITY
   // =========================================================================
   describe('Button Accessibility and Visibility', () => {
@@ -196,110 +148,67 @@ describe('Device Toolbar Button Disabled State', () => {
   });
 
   // =========================================================================
-  // FUNCTIONAL WORKFLOW - DEVICE CONNECTION STATE CHANGES
+  // FUNCTIONAL WORKFLOW - DEVICE STATE CHANGES
   // =========================================================================
-  describe('Functional Workflow: Device Connection State Changes', () => {
-    /**
-     * Test Scenario: Start with a disconnected device, connect it, verify buttons enable,
-     * then disconnect, and verify buttons disable again.
-     *
-     * This validates the complete workflow where button disabled state changes reactively
-     * as device connection state changes.
-     */
-    describe('Single Device Connect/Disconnect Workflow', () => {
-      beforeEach(() => {
-        interceptFindDevices({ fixture: disconnectedDevice });
-        interceptConnectDevice({ device: singleDevice.devices[0] });
-        interceptDisconnectDevice();
+  describe('Functional Workflow: Reconnect, then Disable', () => {
+    beforeEach(() => {
+      interceptFindDevices({ fixture: disconnectedDevice });
+      interceptReconnectDevice();
 
-        navigateToDeviceView();
-        waitForFindDevices();
-      });
-
-      it('should start with action buttons disabled when device is disconnected', () => {
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
-      });
-
-      it('should enable action buttons after connecting a device via power button', () => {
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
-
-        clickPowerButton(0);
-        waitForConnectDevice();
-
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('not.be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('not.be.disabled');
-      });
-
-      it('should disable action buttons after disconnecting a connected device', () => {
-        clickPowerButton(0);
-        waitForConnectDevice();
-
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
-
-        clickPowerButton(0);
-        waitForDisconnectDevice();
-
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
-      });
-
-      it('should keep Discover Devices button enabled throughout connect/disconnect workflow', () => {
-        cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
-
-        clickPowerButton(0);
-        waitForConnectDevice();
-
-        cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
-
-        clickPowerButton(0);
-        waitForDisconnectDevice();
-
-        cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
-      });
+      navigateToDeviceView();
+      waitForFindDevices();
+      // The list the app re-reads after the reconnect
+      interceptFindDevices({ fixture: singleDevice });
     });
 
-    describe('Multiple Devices with Mixed States', () => {
-      beforeEach(() => {
-        interceptFindDevices({ fixture: threeDisconnectedDevices });
-        interceptConnectDevice({ device: threeDisconnectedDevices.devices[0] });
-        interceptDisconnectDevice();
+    function reconnect(): void {
+      clickPowerButton(0);
+      waitForReconnectDevice();
+      waitForFindDevices();
+      verifyReconnectFinished(0);
+      verifyEnabled(0);
+    }
 
-        navigateToDeviceView();
-        waitForFindDevices();
-      });
+    function disable(): void {
+      clickPowerButton(0);
+      verifyDisabled(0);
+    }
 
-      it('should start with all action buttons disabled when all three devices are disconnected', () => {
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
-      });
+    it('should start with action buttons disabled when device is offline', () => {
+      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
+    });
 
-      it('should enable action buttons after connecting first of three devices', () => {
-        clickPowerButton(0);
-        waitForConnectDevice();
+    it('should enable action buttons after reconnecting a device via power button', () => {
+      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
 
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('not.be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('not.be.disabled');
-      });
+      reconnect();
 
-      it('should disable action buttons after disconnecting the only connected device', () => {
-        clickPowerButton(0);
-        waitForConnectDevice();
+      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('not.be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('not.be.disabled');
+    });
 
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
+    it('should disable action buttons after disabling the reconnected device', () => {
+      reconnect();
+      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('not.be.disabled');
 
-        clickPowerButton(0);
-        waitForDisconnectDevice();
+      disable();
 
-        cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
-        cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
-      });
+      cy.get(DEVICE_TOOLBAR_SELECTORS.indexAllButton).should('be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.resetButton).should('be.disabled');
+      cy.get(DEVICE_TOOLBAR_SELECTORS.pingButton).should('be.disabled');
+    });
+
+    it('should keep Discover Devices button enabled throughout the workflow', () => {
+      cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
+
+      reconnect();
+      cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
+
+      disable();
+      cy.get(DEVICE_TOOLBAR_SELECTORS.refreshButton).should('not.be.disabled');
     });
   });
 });

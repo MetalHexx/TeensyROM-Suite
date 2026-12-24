@@ -22,10 +22,13 @@ import {
 } from '../constants/selector.constants';
 import {
   interceptIndexStorage,
-  interceptIndexAllStorage,
   INDEXING_INTERCEPT_ALIASES,
 } from '../interceptors/indexStorage.interceptors';
-import { indexAllReply, type IndexReply } from '../interceptors/indexAllStorage.interceptors';
+import {
+  interceptIndexAllStorage,
+  indexAllReply,
+  type IndexReply,
+} from '../interceptors/indexAllStorage.interceptors';
 
 /** Options for {@link setupIndexingScenario}. */
 export interface IndexingScenarioOptions {
@@ -144,30 +147,6 @@ export function clickIndexingDialogClose(): Cypress.Chainable<JQuery<HTMLElement
 }
 
 /**
- * Verify storage index button enable/disable state
- *
- * Checks if USB or SD storage index button is enabled or disabled.
- * Useful for verifying button state during and after indexing operations.
- *
- * @param storageType Storage type: 'usb' or 'sd'
- * @param shouldBeDisabled If true, button should be disabled; if false, should be enabled
- * @returns Cypress chainable for command chaining
- *
- * @example
- * verifyStorageIndexButtonState('usb', false); // USB button should be enabled
- * verifyStorageIndexButtonState('sd', true);   // SD button should be disabled during indexing
- */
-export function verifyStorageIndexButtonState(
-  storageType: 'usb' | 'sd',
-  shouldBeDisabled: boolean
-): Cypress.Chainable<JQuery<HTMLElement>> {
-  const selector = STORAGE_INDEX_BUTTON_SELECTORS.byType(storageType);
-  const expectation = shouldBeDisabled ? 'be.disabled' : 'not.be.disabled';
-
-  return cy.get(selector).should(expectation);
-}
-
-/**
  * Click storage index button to trigger indexing
  *
  * Clicks the USB or SD storage index button.
@@ -240,43 +219,4 @@ export function waitForIndexingComplete(
   }
 
   return cy.wait(`@${alias}`, { timeout });
-}
-
-/**
- * Verify indexing API call was made
- *
- * Asserts that a specific indexing operation API call was made.
- * Useful for verification after async operations complete.
- *
- * @param deviceId Device ID for the indexing operation
- * @param storageType Storage type ('USB' or 'SD')
- * @returns Cypress chainable for command chaining
- *
- * @example
- * clickStorageIndexButton('usb');
- * waitForIndexingComplete('device-id-123', 'USB');
- * verifyIndexingCallMade('device-id-123', 'USB'); // Optional verification
- */
-export function verifyIndexingCallMade(
-  deviceId: string,
-  storageType: 'USB' | 'SD'
-): Cypress.Chainable<any> {
-  const alias = INDEXING_INTERCEPT_ALIASES.byDeviceAndType(deviceId, storageType);
-  return cy.get(`@${alias}`).should('exist') as any;
-}
-
-/**
- * Verify Index All call was made
- *
- * Asserts that the Index All batch operation API call was made.
- *
- * @returns Cypress chainable for command chaining
- *
- * @example
- * clickIndexAllButton();
- * waitForIndexingComplete(INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE);
- * verifyIndexAllCallMade();
- */
-export function verifyIndexAllCallMade(): Cypress.Chainable<any> {
-  return cy.get(`@${INDEXING_INTERCEPT_ALIASES.INDEX_ALL_STORAGE}`).should('exist') as any;
 }

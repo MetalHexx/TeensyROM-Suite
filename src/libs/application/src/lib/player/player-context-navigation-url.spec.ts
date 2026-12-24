@@ -80,6 +80,37 @@ describe('PlayerContextService - URL and popstate', () => {
 
       expect(location.path()).toContain('file=song2.sid');
     });
+
+    it('writes a folder name with URL characters so popstate reads it back intact', async () => {
+      const directoryPath = '/music/R&B + C# 100%';
+      const file = createTestFileItem({
+        name: 'song.sid',
+        path: `${directoryPath}/song.sid`,
+        parentPath: directoryPath,
+      });
+      await harness.arrangeDirectory({ deviceId, path: directoryPath, files: [file] });
+      await harness.service.launchFileWithContext({
+        deviceId,
+        file,
+        directoryPath,
+        files: [file],
+      });
+      const url = location.path();
+      const navigateSpy = vi.spyOn(harness.storageStore, 'navigateToDirectory');
+      harness.service.startListeningToPopState();
+
+      window.history.pushState(null, '', url);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      await flush();
+
+      expect(url).toContain('path=/music/');
+      expect(navigateSpy).toHaveBeenCalledWith({
+        deviceId,
+        storageType: StorageType.Sd,
+        path: directoryPath,
+      });
+      expect(harness.alertService.warning).not.toHaveBeenCalled();
+    });
   });
 
   describe('startListeningToPopState / stopListeningToPopState', () => {

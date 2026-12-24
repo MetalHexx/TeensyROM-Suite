@@ -2,7 +2,7 @@ import { noDevices } from '../../support/test-data/fixtures';
 import { interceptDjLibrary } from '../../support/interceptors/djLibrary.interceptors';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import { APP_ROUTES } from '../../support/constants/app-routes.constants';
-import { clearDjBindingsDatabase, stubNoMidiGrant } from '../../support/dj-mixer.helpers';
+import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
 
 const DECK_LETTERS = ['A', 'B'] as const;
 const KEY_NOTATION = '[aria-label="Key notation"]';
@@ -13,7 +13,7 @@ describe('DJ Mixer — controls with no tune loaded', () => {
     interceptDjLibrary();
     clearDjBindingsDatabase();
     interceptFindDevices({ fixture: noDevices });
-    cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+    cy.visit(APP_ROUTES.djMixer);
   });
 
   it('renders the SID panel with both decks voice strips and Panic buttons, and no crossfader', () => {

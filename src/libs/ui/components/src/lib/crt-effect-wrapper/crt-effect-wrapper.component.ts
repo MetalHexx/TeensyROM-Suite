@@ -1,7 +1,8 @@
-import { Component, ChangeDetectionStrategy, input, computed, signal, ElementRef, viewChild, afterNextRender, inject, DestroyRef, effect, Injector } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, computed, signal, ElementRef, viewChild, afterNextRender, inject, DestroyRef, effect, Injector, untracked } from '@angular/core';
 import { CrtSettings } from './crt-settings.interface';
 import { DEFAULT_CRT_SETTINGS } from './crt-settings.defaults';
 import { CrtRenderer } from './webgl/crt-renderer';
+import { CYCLE_IMAGE_FADE_EASING, CYCLE_IMAGE_FADE_MS } from '../cycle-image/cycle-image.component';
 
 /** Maximum number of retry attempts when image element is not found after render */
 const MAX_IMAGE_REFRESH_RETRIES = 3;
@@ -24,10 +25,11 @@ const MAX_IMAGE_REFRESH_RETRIES = 3;
  * Pair this with `CrtSettingsPanelComponent`/`CrtSettingsPanelOverlayComponent` for live
  * editing of the `settings` object, and typically project a `VideoStreamComponent` or an
  * `<img>` as the wrapped content — this component detects and post-processes whichever one
- * it finds. Effect values are exposed as CSS custom properties (`--scanline-intensity`,
- * `--crt-brightness`, etc.) and mirrored into a WebGL post-process pass; see the
- * `crt-webgl-effects` skill for the full CRT system architecture and the CSS custom
- * property reference.
+ * it finds. When a projected `<img>` changes to another picture while effects are on, the
+ * two rendered frames cross-fade with `lib-cycle-image`'s timing. Effect values are exposed
+ * as CSS custom properties (`--scanline-intensity`, `--crt-brightness`, etc.) and mirrored
+ * into a WebGL post-process pass; see the `crt-webgl-effects` skill for the full CRT system
+ * architecture and the CSS custom property reference.
  *
  * @example
  * ```html
@@ -61,6 +63,8 @@ export class CrtEffectWrapperComponent {
   private readonly wrapperRef = viewChild<ElementRef<HTMLElement>>('wrapper');
   /** Reference to the WebGL canvas the CRT post-process pass renders into. */
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('glCanvas');
+  /** Reference to the 2D canvas that holds the outgoing still image during a cross-fade. */
+  private readonly fadeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('fadeCanvas');
   /** Observes the wrapper element so canvas/container dimensions stay in sync with its size. */
   private resizeObserver: ResizeObserver | null = null;
   /** The active WebGL CRT renderer, or `null` when unsupported or not yet initialized. */
@@ -97,6 +101,10 @@ export class CrtEffectWrapperComponent {
   private currentImageElement: HTMLImageElement | null = null;
   /** `load` listener attached to `currentImageElement` to trigger a render once it finishes loading. */
   private imageLoadHandler: (() => void) | null = null;
+  /** URL of the still image last uploaded to the renderer, `null` before the first one. */
+  private shownImageSrc: string | null = null;
+  /** The two opacity animations of the cross-fade last started. */
+  private fadeAnimations: Animation[] = [];
   
   /**
    * Enables debug visualization overlays (e.g. black-bar-crop detection bounds) for
@@ -265,7 +273,7 @@ export class CrtEffectWrapperComponent {
         if (contentType === 'video') {
           this.renderer.startRenderLoop();
         } else if (contentType === 'image') {
-          this.renderer.renderImage();
+          untracked(() => this.renderStillImage());
         }
       }
     });
@@ -410,12 +418,12 @@ export class CrtEffectWrapperComponent {
 
     // Set up load handler for when image finishes loading
     this.imageLoadHandler = () => {
-      this.renderer?.renderImage();
+      this.renderStillImage();
     };
     image.addEventListener('load', this.imageLoadHandler);
 
     if (image.complete && image.naturalWidth > 0) {
-      this.renderer.renderImage();
+      this.renderStillImage();
     }
   }
 
@@ -431,13 +439,63 @@ export class CrtEffectWrapperComponent {
     this.renderer.setImageElement(image);
 
     if (image.complete && image.naturalWidth > 0) {
-      this.renderer.renderImage();
+      this.renderStillImage();
     } else {
       this.imageLoadHandler = () => {
-        this.renderer?.renderImage();
+        this.renderStillImage();
       };
       image.addEventListener('load', this.imageLoadHandler);
     }
+  }
+
+  /**
+   * Render the current still image, cross-fading from the previous picture when it has changed.
+   */
+  private renderStillImage(): void {
+    if (!this.renderer) return;
+
+    const image = this.currentImageElement;
+    const src = image?.complete && image.naturalWidth > 0 ? image.currentSrc || image.src : null;
+    const isNewPicture = !!src && !!this.shownImageSrc && src !== this.shownImageSrc;
+    // Capture before rendering: the renderer still holds the outgoing picture
+    const outgoing = isNewPicture && this.enabled() ? this.holdShownFrame() : null;
+
+    this.renderer.renderImage();
+    this.shownImageSrc = src ?? this.shownImageSrc;
+
+    if (outgoing) {
+      this.startCrossFade(outgoing);
+    }
+  }
+
+  /**
+   * Copy the frame on screen into the fade canvas.
+   *
+   * @returns the fade canvas, or `null` when there was nothing to copy
+   */
+  private holdShownFrame(): HTMLCanvasElement | null {
+    const held = this.fadeCanvasRef()?.nativeElement;
+    const live = this.canvasRef()?.nativeElement;
+    if (!held || !live || !this.renderer?.captureFrame(held)) return null;
+
+    held.style.cssText = live.style.cssText;
+    return held;
+  }
+
+  /**
+   * Fade the outgoing frame out and the live canvas in, as `lib-cycle-image` does with its
+   * two image layers. The browser composites both, so nothing is redrawn during the fade.
+   */
+  private startCrossFade(outgoing: HTMLCanvasElement): void {
+    const live = this.canvasRef()?.nativeElement;
+    if (!live) return;
+
+    const timing = { duration: CYCLE_IMAGE_FADE_MS, easing: CYCLE_IMAGE_FADE_EASING };
+    this.fadeAnimations.forEach((animation) => animation.cancel());
+    this.fadeAnimations = [
+      outgoing.animate([{ opacity: 1 }, { opacity: 0 }], timing),
+      live.animate([{ opacity: 0 }, { opacity: 1 }], timing),
+    ];
   }
 
   /**
@@ -474,7 +532,7 @@ export class CrtEffectWrapperComponent {
 
       const contentType = this.webglContentType();
       if (contentType === 'image') {
-        this.renderer.renderImage();
+        this.renderStillImage();
       } else {
         this.renderer.render();
       }

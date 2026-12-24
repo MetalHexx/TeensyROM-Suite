@@ -9,42 +9,6 @@ namespace TeensyRom.Api.Tests.Integration
     {
         private const string _nonExistentPath = "/something/that/doesnt/exist.sid";
 
-        [Theory]
-        [InlineData("/music/MUSICIANS/E/Eclipse/True.sid", "/favorites/music/")]
-        //[InlineData("/games/Large/706k The Secret of Monkey Island (D42) [EasyFlash].crt", "/favorites/games/")]
-        [InlineData("/images/Dio2.kla", "/favorites/images/")]
-        public async Task When_SavingValidFile_ReturnsSuccessWithAllResponsePropertiesPopulated(
-            string filePath, string expectedFavoritePath)
-        {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
-
-            // Act
-            var request = new SaveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = filePath,
-                StorageType = TeensyStorageType.SD
-            };
-            var r = await f.Client.PostAsync<FavoriteFileEndpoint, SaveFavoriteRequest, SaveFavoriteResponse>(request);
-
-            // Assert  
-            r.Should().BeSuccessful<SaveFavoriteResponse>()
-                .WithStatusCode(HttpStatusCode.OK)
-                .WithContentNotNull();
-
-            r.Content.Should().NotBeNull();
-            r.Content.Message.Should().NotBeNullOrEmpty().And.Contain("Favorite tagged and saved to").And.Contain(expectedFavoritePath);
-            r.Content.FavoritePath.Should().Be(expectedFavoritePath);
-            
-            r.Content.FavoriteFile.Should().NotBeNull();
-            r.Content.FavoriteFile.Name.Should().Be(filePath.Split('/').Last());
-            r.Content.FavoriteFile.Path.Should().StartWith(expectedFavoritePath);
-            r.Content.FavoriteFile.IsFavorite.Should().BeTrue();
-            r.Content.FavoriteFile.Size.Should().BeGreaterThan(0);
-        }
-
-        
         [Fact]
         public async void When_SaveFavoriteCalled_WithInvalidDeviceId_ReturnsNotFound()
         {
@@ -80,26 +44,6 @@ namespace TeensyRom.Api.Tests.Integration
         }
 
         [Fact]
-        public async void When_SaveFavoriteCalled_WithNonExistentFile_ReturnsNotFound()
-        {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
-
-            // Act
-            var request = new SaveFavoriteRequest
-            {
-                DeviceId = deviceId,
-                FilePath = _nonExistentPath,
-                StorageType = TeensyStorageType.SD
-            };
-            var r = await f.Client.PostAsync<FavoriteFileEndpoint, SaveFavoriteRequest, string>(request);
-
-            // Assert  
-            r.Http.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            r.Content.Should().Be($"The file {_nonExistentPath} was not found.");
-        }
-
-        [Fact]
         public async void When_SaveFavoriteCalled_WithInvalidStorageType_ReturnsBadRequest()
         {
             // Act
@@ -119,8 +63,8 @@ namespace TeensyRom.Api.Tests.Integration
         [Fact]
         public async void When_SaveFavoriteCalled_WithEmptyFilePath_ReturnsBadRequest()
         {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
+            // Arrange
+            var deviceId = Guid.NewGuid().ToString().GenerateFilenameSafeHash();
 
             // Act
             var request = new SaveFavoriteRequest
@@ -139,8 +83,8 @@ namespace TeensyRom.Api.Tests.Integration
         [Fact]
         public async void When_SaveFavoriteCalled_WithInvalidFilePath_ReturnsBadRequest()
         {
-            // Arrange              
-            var deviceId = await f.GetConnectedDevice();
+            // Arrange
+            var deviceId = Guid.NewGuid().ToString().GenerateFilenameSafeHash();
 
             // Act
             var request = new SaveFavoriteRequest

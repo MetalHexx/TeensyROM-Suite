@@ -97,12 +97,3 @@ export function interceptIndexAllStorage(options: InterceptIndexAllStorageOption
     });
   }).as(INDEX_ALL_STORAGE_ENDPOINT.alias);
 }
-
-/** Waits for the indexAllStorage endpoint call to complete */
-export function waitForIndexAllStorage(): void {
-  cy.wait(`@${INDEX_ALL_STORAGE_ENDPOINT.alias}`);
-}
-
-export const INDEX_ALL_STORAGE_ALIAS = INDEX_ALL_STORAGE_ENDPOINT.alias;
-export const INTERCEPT_INDEX_ALL_STORAGE = 'indexAllStorage';
-export const INDEX_ALL_STORAGE_METHOD = INDEX_ALL_STORAGE_ENDPOINT.method;

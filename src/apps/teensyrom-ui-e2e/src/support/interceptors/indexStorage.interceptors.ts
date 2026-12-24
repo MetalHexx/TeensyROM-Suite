@@ -9,17 +9,6 @@ import {
 import type { EndpointDefinition } from './primitives/interceptor-primitives';
 import { INDEX_LOG_FILE_PATH, type IndexReply } from './indexAllStorage.interceptors';
 
-// Re-export indexAllStorage from dedicated file for backward compatibility
-export {
-  interceptIndexAllStorage,
-  waitForIndexAllStorage,
-  INDEX_ALL_STORAGE_ENDPOINT,
-  type InterceptIndexAllStorageOptions,
-  INDEX_ALL_STORAGE_ALIAS,
-  INTERCEPT_INDEX_ALL_STORAGE,
-  INDEX_ALL_STORAGE_METHOD,
-} from './indexAllStorage.interceptors';
-
 /**
  * Interceptor for single device storage indexing endpoint.
  *
@@ -126,24 +115,8 @@ export function interceptIndexStorage(options: InterceptIndexStorageOptions = {}
   }).as(alias);
 }
 
-/**
- * Waits for indexStorage endpoint call to complete
- *
- * @param alias Optional custom alias to wait for
- */
-export function waitForIndexStorage(alias?: string): void {
-  const waitAlias = alias || `@${INDEX_STORAGE_ENDPOINT.alias}`;
-  cy.wait(waitAlias);
-}
-
-// Backward compatibility exports for existing import patterns
-export const INDEX_STORAGE_ALIAS = INDEX_STORAGE_ENDPOINT.alias;
-export const INTERCEPT_INDEX_STORAGE = 'indexStorage';
-export const INDEX_STORAGE_METHOD = INDEX_STORAGE_ENDPOINT.method;
-
+/** Cypress aliases for waiting on index requests. */
 export const INDEXING_INTERCEPT_ALIASES = {
-  INDEX_STORAGE_USB: 'indexStorageUSB',
-  INDEX_STORAGE_SD: 'indexStorageSD',
   INDEX_ALL_STORAGE: 'indexAllStorage',
   byDeviceAndType: (deviceId: string, storageType: 'USB' | 'SD') =>
     `indexStorage_${deviceId}_${storageType}`,

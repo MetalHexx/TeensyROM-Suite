@@ -8,11 +8,15 @@ import {
   untracked,
   viewChild,
   ChangeDetectionStrategy,
+  OnDestroy,
 } from '@angular/core';
 
 import { InputFieldComponent, TooltipConfig, TooltipPosition } from '@teensyrom-nx/ui/components';
 import { StorageStore, PLAYER_CONTEXT } from '@teensyrom-nx/application';
 import { PlayerFilterType } from '@teensyrom-nx/domain';
+
+/** Pause after the last keystroke before the typed text is searched. */
+const SEARCH_DEBOUNCE_MS = 1000;
 
 @Component({
   selector: 'lib-search-toolbar',
@@ -21,7 +25,7 @@ import { PlayerFilterType } from '@teensyrom-nx/domain';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-toolbar.component.scss',
 })
-export class SearchToolbarComponent {
+export class SearchToolbarComponent implements OnDestroy {
   // Required input
   deviceId = input.required<string>();
 
@@ -72,89 +76,68 @@ export class SearchToolbarComponent {
   // Local signal for search input text
   readonly searchText = signal<string>('');
 
-  // Computed signal for search button enabled state
-  readonly canSearch = computed(() => this.searchText().trim().length > 0 && !this.isSearching());
-
-  // Debounce timeout for auto-search
+  // Pending auto-search; defined only while one is waiting to run
   private searchTimeout?: ReturnType<typeof setTimeout>;
 
+  // The stored search text, or null when there is no search. Unchanged by replies and
+  // by the search running, so the effect below runs only when the stored text changes.
+  private readonly storedSearchText = computed(() => {
+    const searchState = this.searchState();
+    return searchState ? searchState.searchText : null;
+  });
+
   constructor() {
-    // Reactive effect: Bidirectionally sync input field with search state from store
+    // Keep the input field in step with the stored search text
     effect(() => {
-      const searchState = this.searchState();
+      const storedText = this.storedSearchText();
 
       untracked(() => {
-        const inputField = this.searchInput();
+        // A null text means the search was cleared, by clearSearch() here or by a navigation
+        // action (navigateToDirectory, navigateUp, etc.)
+        if (storedText === null) {
+          this.cancelPendingSearch();
+          this.setText('');
+          return;
+        }
 
-        // If search state is null or undefined, it means search was cleared
-        // This can happen from:
-        // - clearSearch() action
-        // - Navigation actions (navigateToDirectory, navigateUp, etc.)
-        if (!searchState) {
-          // Clear local signal
-          this.searchText.set('');
-
-          // Clear the input field component
-          if (inputField) {
-            inputField.writeValue('');
-          }
-        } else if (searchState.searchText) {
-          // Hydrate input field from store when search state exists
-          // This happens when:
-          // - Viewing search results (navigating to search-results component)
-          // - Store has active search state that needs to be displayed
-          const storeSearchText = searchState.searchText;
-          const localSearchText = this.searchText();
-
-          // Only update if different to avoid unnecessary updates
-          if (storeSearchText !== localSearchText) {
-            this.searchText.set(storeSearchText);
-
-            // Update the input field component
-            if (inputField) {
-              inputField.writeValue(storeSearchText);
-            }
-          }
+        // A pending search means the user has typed past what the store holds, so the box wins.
+        if (!this.searchTimeout && storedText && storedText !== this.searchText().trim()) {
+          this.setText(storedText);
         }
       });
     });
 
-    // Optional: Debounced auto-search effect
+    // The toolbar outlives a change of device, and the effect above doesn't re-run when neither
+    // device has a search, so this one drops the old device's pending search and shows the new
+    // device's text (or none).
     effect(() => {
-      const text = this.searchText();
+      const deviceId = this.deviceId();
 
-      // Clear previous timeout
-      if (this.searchTimeout) {
-        clearTimeout(this.searchTimeout);
-      }
-
-      // Don't auto-search on empty text
-      if (text.trim().length === 0) {
-        return;
-      }
-
-      // Use untracked to prevent infinite loops when checking other signals
       untracked(() => {
-        if (this.canSearch()) {
-          this.searchTimeout = setTimeout(() => {
-            this.executeSearch();
-          }, 1000); // 1 second debounce
-        }
+        this.cancelPendingSearch();
+        this.setText(this.storageStore.getSearchState(deviceId)()?.searchText ?? '');
       });
     });
   }
 
   /**
-   * Update search text signal when input value changes
+   * Take the text the user typed and restart the pause before it is searched
    */
   onSearchInputChange(value: string): void {
     this.searchText.set(value);
+    this.cancelPendingSearch();
+
+    if (value.trim().length > 0) {
+      this.scheduleSearch();
+    }
   }
 
   /**
    * Execute search with current text and filter
    */
   executeSearch(): void {
+    this.cancelPendingSearch();
+
     const trimmedText = this.searchText().trim();
     const storageType = this.currentStorageType();
 
@@ -180,6 +163,8 @@ export class SearchToolbarComponent {
    * Clear search results and return to directory view
    */
   clearSearch(): void {
+    this.cancelPendingSearch();
+
     const storageType = this.currentStorageType();
 
     // Validate storage type is available
@@ -192,5 +177,31 @@ export class SearchToolbarComponent {
     this.storageStore.clearSearch({
       deviceId: this.deviceId(),
     });
+  }
+
+  ngOnDestroy(): void {
+    this.cancelPendingSearch();
+  }
+
+  /** Searches after the pause, waiting another one while a search is still running. */
+  private scheduleSearch(): void {
+    this.searchTimeout = setTimeout(() => {
+      if (this.isSearching()) {
+        this.scheduleSearch();
+        return;
+      }
+
+      this.executeSearch();
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  private cancelPendingSearch(): void {
+    clearTimeout(this.searchTimeout);
+    this.searchTimeout = undefined;
+  }
+
+  private setText(text: string): void {
+    this.searchText.set(text);
+    this.searchInput()?.writeValue(text);
   }
 }

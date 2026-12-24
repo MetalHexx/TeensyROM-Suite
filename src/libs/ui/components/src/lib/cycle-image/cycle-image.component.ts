@@ -7,12 +7,18 @@ import {
   input,
   output,
   signal,
+  untracked,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { interval } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { trigger, transition, style, animate } from '@angular/animations';
+
+/** Length of the cross-fade between two images, in milliseconds. */
+export const CYCLE_IMAGE_FADE_MS = 1000;
+/** Timing curve of the cross-fade between two images. */
+export const CYCLE_IMAGE_FADE_EASING = 'ease-out';
 
 /**
  * Event emitted when the displayed image changes.
@@ -24,6 +30,11 @@ export interface ImageChangeEvent {
   currentIndex: number;
   /** Total number of images */
   totalImages: number;
+}
+
+/** Whether two URL lists hold the same URLs in the same order. */
+function sameUrls(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((url, i) => url === b[i]);
 }
 
 /**
@@ -62,7 +73,7 @@ export interface ImageChangeEvent {
     trigger('fadeIn', [
       transition(':increment, :decrement', [
         style({ opacity: 0 }),
-        animate('1s ease-out', style({ opacity: 1 })),
+        animate(`${CYCLE_IMAGE_FADE_MS}ms ${CYCLE_IMAGE_FADE_EASING}`, style({ opacity: 1 })),
       ]),
     ]),
   ],
@@ -90,7 +101,7 @@ export class CycleImageComponent {
 
   // Outputs
   /**
-   * Emitted when the displayed image changes (on cycle or when images input changes).
+   * Emitted when the displayed image changes (on cycle or when the image URLs change).
    * Useful for parent components that need to react to image changes (e.g., CRT effects).
    */
   imageChange = output<ImageChangeEvent>();
@@ -104,6 +115,9 @@ export class CycleImageComponent {
   showPrevious = signal(false);
   /** Incrementing counter used to key the fade-in animation trigger on each image change. */
   animationKey = signal(0);
+
+  /** The URLs in `images()`; changes only when the URLs change, not the array reference. */
+  private readonly imageSet = computed(() => this.images(), { equal: sameUrls });
 
   /** `images()` when non-empty, otherwise a single-element array with `placeholderUrl()`. */
   private effectiveImages = computed(() => {
@@ -146,22 +160,24 @@ export class CycleImageComponent {
   /** Used to unsubscribe the cycling interval when the component is destroyed. */
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Resets to the first image whenever `images()` changes, and starts the cycling interval when there is more than one image. */
+  /** Resets to the first image whenever the image URLs change, and starts the cycling interval when there is more than one image. */
   constructor() {
     // Reset when images change and trigger animation
     effect(() => {
-      this.images(); // Trigger on images change
-      this.currentIndex.set(0);
-      this.previousIndex.set(null);
-      this.showPrevious.set(false);
-      this.animationKey.update((v) => v + 1);
+      this.imageSet(); // Trigger on a change of URLs only
+      untracked(() => {
+        this.currentIndex.set(0);
+        this.previousIndex.set(null);
+        this.showPrevious.set(false);
+        this.animationKey.update((v) => v + 1);
 
-      // Emit image change event
-      this.emitImageChange();
+        this.emitImageChange();
+      });
     });
 
     // Start carousel when there are multiple images
     effect((onCleanup) => {
+      this.imageSet(); // Restart the interval when the URLs change
       if (!this.shouldCycle()) {
         return;
       }
@@ -217,6 +233,6 @@ export class CycleImageComponent {
     // After animation duration, hide previous
     setTimeout(() => {
       this.showPrevious.set(false);
-    }, 1000); // CSS animation duration
+    }, CYCLE_IMAGE_FADE_MS);
   }
 }

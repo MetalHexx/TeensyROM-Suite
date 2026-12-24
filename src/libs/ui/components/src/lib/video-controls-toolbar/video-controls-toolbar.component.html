@@ -4,7 +4,7 @@
     @if (showCrtToggle()) {
       <lib-icon-button
         [icon]="crtIcon"
-        ariaLabel="isCrtEnabled() ? 'Turn off CRT effect' : 'Turn on CRT effect'"
+        [ariaLabel]="isCrtEnabled() ? 'Turn off CRT effect' : 'Turn on CRT effect'"
         [tooltip]="crtTooltip()"
         variant="rounded-transparent"
         [class.active]="isCrtEnabled()"

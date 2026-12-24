@@ -62,6 +62,7 @@ describe('PlayerContextService - play timer', () => {
     it.each([
       ['3:45', 225000],
       ['1:23:45', 5025000],
+      ['00:00:13.8690000', 13869],
     ])('sizes the timer to a parsed %s playLength (%dms)', async (playLength, totalTime) => {
       const musicFile = createTestFileItem({ type: FileItemType.Song, playLength });
       await harness.service.launchFileWithContext({

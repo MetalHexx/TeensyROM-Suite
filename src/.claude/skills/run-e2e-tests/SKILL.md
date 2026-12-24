@@ -17,24 +17,26 @@ Provide the path to a specific test file (e.g., `apps/teensyrom-ui-e2e/src/e2e/a
 
 ### Step 1: Parse Test File Input
 
-Extract the test filename from the provided path:
+Turn the provided path into one relative to `apps/teensyrom-ui-e2e`:
 - Expected format: Files ending in `.cy.ts`
-- Examples: `app.cy.ts`, `devices/device-indexing.cy.ts`
-- Remove directory structure to get filename only
+- Keep the folders, e.g. `src/e2e/app.cy.ts`, `src/e2e/devices/device-indexing.cy.ts`
 
 ### Step 2: Run E2E Tests
 
-Execute tests with a 10-minute timeout (E2E tests typically run 2-5 minutes):
+Run from `src/`. A full run takes about 6 minutes: run it in the background, and do not run other
+heavy work beside it. Port 4200 must be free.
 
 **For specific test file:**
 ```bash
-pnpm nx e2e:report teensyrom-ui-e2e --spec=src/e2e/[file-name]
+pnpm nx e2e:report teensyrom-ui-e2e --skip-nx-cache --spec=[relative-path]
 ```
 
 **For all tests:**
 ```bash
-pnpm nx e2e:report teensyrom-ui-e2e
+pnpm nx e2e:report teensyrom-ui-e2e --skip-nx-cache
 ```
+
+`--skip-nx-cache` stops Nx replaying an earlier result instead of running the tests.
 
 **Important**: Let the command complete naturally without polling. It will exit with:
 - Status code `0` on successful execution
@@ -112,7 +114,7 @@ Provide specific recommendations for fixing failed tests based on:
 - **Single source of truth**: All test results come from the JSON report, not console output
 - **Efficient**: Typically 2 tool calls needed (run tests, read report)
 - **Deterministic**: JSON schema is stable; no fragile text pattern matching
-- **Exit codes**: Indicate if command ran (0 = success, non-zero = error), not if tests passed (JSON shows pass/fail)
+- **Exit codes**: Non-zero when a test fails or the run could not start; the JSON shows which
 
 ## Reference Documentation
 

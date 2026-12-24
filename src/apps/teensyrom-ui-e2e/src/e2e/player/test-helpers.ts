@@ -64,22 +64,15 @@ export function expectUrlContainsParams(
   cy.location('search', { timeout }).should((search) => {
     if (params.device) expect(search).to.include(`device=${params.device}`);
     if (params.storage) expect(search).to.include(`storage=${params.storage}`);
-    // Path can be either encoded (%2F) or not encoded (/)
+    // The app writes the path encoded but keeps "/"; a visited link it has not rewritten has "%2F"
     if (params.path) {
-      const encoded = `path=${encodeURIComponent(params.path)}`;
-      const notEncoded = `path=${params.path}`;
-      expect(search).to.satisfy((s: string) => s.includes(encoded) || s.includes(notEncoded));
+      const encoded = encodeURIComponent(params.path);
+      const visited = `path=${encoded}`;
+      const written = `path=${encoded.replace(/%2F/g, '/')}`;
+      expect(search).to.satisfy((s: string) => s.includes(visited) || s.includes(written));
     }
     if (params.file) expect(search).to.include(`file=${encodeURIComponent(params.file)}`);
   });
-}
-
-/**
- * Click a file in the directory listing
- * @param filePath Full path to the file
- */
-export function clickFileInDirectory(filePath: string): void {
-  cy.get(DIRECTORY_FILES_SELECTORS.fileListItem(filePath)).click();
 }
 
 /**
@@ -88,17 +81,15 @@ export function clickFileInDirectory(filePath: string): void {
  */
 export function doubleClickFileInDirectory(filePath: string): void {
   cy.get(DIRECTORY_FILES_SELECTORS.fileListItem(filePath)).scrollIntoView();
-  cy.get(DIRECTORY_FILES_SELECTORS.fileListItem(filePath)).dblclick({ force: true });
+  // The row listens inside the listing wrapper, so an event fired on the wrapper never reaches it.
+  cy.get(`${DIRECTORY_FILES_SELECTORS.fileListItem(filePath)} lib-storage-item`).dblclick({
+    force: true,
+  });
 }
 
 /** Click next button in player toolbar */
 export function clickNextButton(): void {
   cy.get(PLAYER_TOOLBAR_SELECTORS.nextButton).first().click();
-}
-
-/** Click previous button in player toolbar */
-export function clickPreviousButton(): void {
-  cy.get(PLAYER_TOOLBAR_SELECTORS.previousButton).first().click();
 }
 
 /** Click random button in player toolbar */
@@ -112,11 +103,6 @@ export function clickRandomButton(): void {
  */
 export function expectFileIsLaunched(fileName: string): void {
   cy.get(PLAYER_TOOLBAR_SELECTORS.currentFileInfo).should('exist').should('contain.text', fileName);
-}
-
-/** Verify any file is currently launched/playing */
-export function expectFileIsLaunchedAny(): void {
-  cy.get(PLAYER_TOOLBAR_SELECTORS.currentFileInfo).should('exist');
 }
 
 /** Verify no file is currently launched/playing */
@@ -188,17 +174,6 @@ export function waitForFavoriteButtonReady(): void {
     .should('not.be.disabled');
 }
 
-/**
- * Wait for favorite icon to display expected state
- * @param expectedIcon The icon text to match (e.g., "favorite" or "favorite_border")
- */
-export function waitForFavoriteIconToContain(expectedIcon: string): void {
-  cy.get(PLAYER_TOOLBAR_SELECTORS.favoriteIcon, { timeout: 10000 }).should(
-    'contain.text',
-    expectedIcon
-  );
-}
-
 /** Click favorite button in player toolbar */
 export function clickFavoriteButton(): void {
   cy.get(
@@ -206,34 +181,18 @@ export function clickFavoriteButton(): void {
   ).click();
 }
 
-/**
- * Verify the favorite icon displays the expected state
- * @param expectedIcon The icon text to verify (e.g., "favorite" or "favorite_border")
- */
-export function verifyFavoriteIconState(expectedIcon: string): void {
-  cy.get(PLAYER_TOOLBAR_SELECTORS.favoriteIcon).should('contain.text', expectedIcon);
-}
-
 /** Verify favorite icon shows empty state */
 export function verifyFavoriteIconIsEmpty(): void {
   cy.get(
     `${PLAYER_TOOLBAR_SELECTORS.toolbar}:visible ${PLAYER_TOOLBAR_SELECTORS.favoriteIcon}`
-  ).should('contain.text', 'favorite_border');
+  ).should('have.class', 'outlined');
 }
 
 /** Verify favorite icon shows filled state */
 export function verifyFavoriteIconIsFilled(): void {
   cy.get(
     `${PLAYER_TOOLBAR_SELECTORS.toolbar}:visible ${PLAYER_TOOLBAR_SELECTORS.favoriteIcon}`
-  ).should('contain.text', 'favorite');
-}
-
-/**
- * Verify the current file being played
- * @param fileName The file name to verify
- */
-export function verifyCurrentFileInfo(fileName: string): void {
-  cy.get(PLAYER_TOOLBAR_SELECTORS.currentFileInfo).should('exist').should('contain.text', fileName);
+  ).should('have.class', 'filled');
 }
 
 /**
@@ -274,16 +233,6 @@ export function verifyErrorAlertDisplayed(expectedMessage: string): void {
   verifyAlertMessage(expectedMessage);
   verifyAlertIcon('error');
   verifyAlertSeverity('ERROR');
-}
-
-/**
- * Verify favorite icon state remains unchanged after error
- * @param expectedIcon The icon state that should persist
- */
-export function verifyFavoriteStateUnchangedAfterError(expectedIcon: string): void {
-  cy.get(
-    `${PLAYER_TOOLBAR_SELECTORS.toolbar}:visible ${PLAYER_TOOLBAR_SELECTORS.favoriteIcon}`
-  ).should('contain.text', expectedIcon);
 }
 
 /** Verify favorite button remains enabled after error */

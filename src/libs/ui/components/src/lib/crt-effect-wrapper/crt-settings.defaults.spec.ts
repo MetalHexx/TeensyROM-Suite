@@ -49,12 +49,12 @@ describe('CRT_PRESETS', () => {
     });
 
     it('should have balanced scanline values', () => {
-      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].scanlineIntensity).toBe(1);
-      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].scanlineSize).toBe(1);
+      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].scanlineIntensity).toBe(0.6);
+      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].scanlineSize).toBe(2);
     });
 
-    it('should have minimal vignette', () => {
-      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].vignetteStrength).toBe(0.31);
+    it('should have no vignette', () => {
+      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].vignetteStrength).toBe(0);
     });
   });
 
@@ -69,16 +69,15 @@ describe('CRT_PRESETS', () => {
       expect(CRT_PRESETS[CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL].phosphorPattern).toBe(
         CRT_PHOSPHOR_PATTERNS.DOT_TRIAD
       );
-      // SMALL_IMAGE_WEBGL uses dot-triad for balanced effect
+      // SMALL_IMAGE_WEBGL has no phosphor mask, keeping pictures clean
       expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].phosphorPattern).toBe(
-        CRT_PHOSPHOR_PATTERNS.DOT_TRIAD
+        CRT_PHOSPHOR_PATTERNS.NONE
       );
     });
 
-    it('should have non-zero phosphor intensity', () => {
+    it('should have non-zero phosphor intensity on the video presets', () => {
       expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_VIDEO_WEBGL].phosphorIntensity).toBeGreaterThan(0);
       expect(CRT_PRESETS[CRT_PRESET_KEYS.LARGE_VIDEO_WEBGL].phosphorIntensity).toBeGreaterThan(0);
-      expect(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL].phosphorIntensity).toBeGreaterThan(0);
     });
   });
 
@@ -161,13 +160,28 @@ describe('CRT_PRESETS', () => {
     });
 
     it('should define Small Image WebGL values for static image viewing', () => {
-      const smallImageWebgl = CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL];
-      // Verify balanced values for image content
-      expect(smallImageWebgl.scanlineIntensity).toBe(1);
-      expect(smallImageWebgl.scanlineSize).toBe(1);
-      expect(smallImageWebgl.vignetteStrength).toBe(0.31);
-      expect(smallImageWebgl.screenCurvature).toBe(0);
-      expect(smallImageWebgl.phosphorIntensity).toBe(0.5);
+      // Key order matters: the settings panel matches presets by serialized value
+      expect(JSON.stringify(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL])).toBe(
+        JSON.stringify({
+          scanlineIntensity: 0.6,
+          scanlineSize: 2,
+          vignetteStrength: 0,
+          screenCurvature: 0,
+          contrast: 1.14,
+          brightness: 1.12,
+          saturation: 1.27,
+          hue: 0,
+          phosphorPattern: 'none',
+          phosphorIntensity: 0,
+          bloomIntensity: 0,
+          barrelDistortion: 0,
+          chromaticAberration: 0,
+          monochromePhosphor: 'none',
+          autoCropBlackBars: true,
+          videoStandard: 'PAL',
+          videoMode: 'auto',
+        })
+      );
     });
   });
 });

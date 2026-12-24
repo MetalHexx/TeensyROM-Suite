@@ -1,6 +1,6 @@
 // Runs the real CLI in-process against the one shared engine (TestEngine) - no hardware needed.
 //
-//   dotnet test src/apps/cli/src/TeensyRom.Cli.Tests.Integration --filter "Category!=Hardware"
+//   dotnet test src/apps/cli/src/TeensyRom.Cli.Tests.Integration
 //
 // The fixture starts or reuses the engine through the CLI's own source-mode start path, built from this repository,
 // in a throwaway home; it never touches the real ~/.teensyrom.

@@ -419,6 +419,52 @@ describe('CrtRenderer', () => {
     });
   });
 
+  describe('captureFrame', () => {
+    const drawImage = vi.fn();
+    let target: HTMLCanvasElement;
+
+    beforeEach(() => {
+      renderer.init(mockCanvas);
+      mockCanvas.width = 320;
+      mockCanvas.height = 200;
+      target = document.createElement('canvas');
+      vi.spyOn(target, 'getContext').mockReturnValue({
+        drawImage,
+      } as unknown as CanvasRenderingContext2D);
+    });
+
+    it('should redraw and copy the canvas into the target at the same size', () => {
+      expect(renderer.captureFrame(target)).toBe(true);
+
+      expect(target.width).toBe(320);
+      expect(target.height).toBe(200);
+      expect(drawImage).toHaveBeenCalledWith(mockCanvas, 0, 0);
+      expect(mockGl._mocks.drawArrays.mock.invocationCallOrder[0]).toBeLessThan(
+        drawImage.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('should not run crop detection', () => {
+      renderer.updateSettings({ ...testSettings, autoCropBlackBars: true });
+      renderer.setImageElement(document.createElement('img'));
+
+      renderer.captureFrame(target);
+
+      expect(mockDetectionPassRenderer.renderEdgeDetection).not.toHaveBeenCalled();
+    });
+
+    it('should copy nothing while the canvas has no size', () => {
+      mockCanvas.width = 0;
+
+      expect(renderer.captureFrame(target)).toBe(false);
+      expect(drawImage).not.toHaveBeenCalled();
+    });
+
+    it('should copy nothing before init', () => {
+      expect(new CrtRenderer().captureFrame(target)).toBe(false);
+    });
+  });
+
   describe('resize', () => {
     beforeEach(() => {
       renderer.init(mockCanvas);

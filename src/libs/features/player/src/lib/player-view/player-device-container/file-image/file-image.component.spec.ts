@@ -10,7 +10,7 @@ import {
   CustomCrtPreset,
   CustomPresetName,
 } from '@teensyrom-nx/domain';
-import { CRT_PRESET_KEYS } from '@teensyrom-nx/ui/components';
+import { CRT_PRESETS, CRT_PRESET_KEYS } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../testing/render-player-component';
 import { FileImageComponent } from './file-image.component';
 
@@ -94,9 +94,7 @@ describe('FileImageComponent', () => {
   it('uses the SMALL_IMAGE_WEBGL preset when no saved settings exist', () => {
     const { component } = render(createMockCrtStorage());
 
-    const settings = component['crtSettings']();
-    expect(settings.phosphorPattern).toBe('dot-triad');
-    expect(settings.bloomIntensity).toBe(0.65);
+    expect(component['crtSettings']()).toEqual(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]);
   });
 
   it('queries storage under the file-image key', () => {
@@ -112,9 +110,7 @@ describe('FileImageComponent', () => {
 
     component.onCrtPresetSelected(CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL);
 
-    const settings = component['crtSettings']();
-    expect(settings.phosphorPattern).toBe('dot-triad');
-    expect(settings.bloomIntensity).toBe(0.65);
+    expect(component['crtSettings']()).toEqual(CRT_PRESETS[CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]);
   });
 
   it('applies a custom preset unmodified', () => {

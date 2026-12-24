@@ -3,8 +3,8 @@
 The SID panel (`lib-dj-sid-panel`) replaces the old mixer card in the DJ view. It is a 620px column
 (`--mixer-col: 38.75rem`) between the two decks' Voice/Speed columns, and it is laid out for a
 **1920 × 1080** viewport at minimum. The automated proof is in `dj-mixer-controls.cy.ts` and
-`dj-mixer-responsive.cy.ts` (outside CI; run against a live dev server). This file records the
-checks that need a real browser. The "Byte fidelity", "Hardware acceptance" and "Permission
+`dj-mixer-responsive.cy.ts`, which run with the rest of the browser suite against a production build,
+in CI. This file records the checks that need a real browser. The "Byte fidelity", "Hardware acceptance" and "Permission
 auto-connect" sections below are separate records and are unchanged.
 
 ## How this was driven
@@ -428,7 +428,7 @@ another checkout's API was listening there, so the DJ library was never written 
 | ----- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | A     | full view: tree, listing, set card, the browser button lit, each deck's set row, header button order                 | measured on both pages, screenshot                                                                                               |
 | B     | browser hidden: decks, speed strips and SID panel unchanged, freed height empty                                      | measured on both pages, screenshot                                                                                               |
-| C     | peek: slides up over the bottom, follows Select, leaves after the last, decks unmoved, deck controls clickable after | measured on both pages, sampled every 150 ms, screenshot; the committed case in `dj-mixer-sets.cy.ts`                            |
+| C     | peek: slides up over the bottom, follows Select, leaves after the last, decks unmoved, deck controls clickable after | measured on both pages, sampled every 150 ms, screenshot; logic in `dj-mixer-view.component.spec.ts`                             |
 | D     | set card: a drag in with a pending row then the analysed row, rename, reorder                                        | drag in measured and screenshotted; rename and reorder in `dj-mixer-sets.cy.ts`                                                  |
 | E     | load a saved set from the tree, the delete confirm                                                                   | confirm measured and screenshotted; loading in `dj-mixer-sets.cy.ts`                                                             |
 | F     | naming loops and cues in place, the name on the tile and the settings sign                                           | driven: Still Time loaded on Deck A, a cue added and renamed in place, GBL turned off and the cue played; texts read, screenshot |
@@ -504,8 +504,8 @@ click. With a tune playing on Deck A the same press, sampled every 150 ms, showe
 its first 26 px for about 1.1 s and then at 316 px until about 3 s: the slide started late while the
 1.5 s timer ran as usual, and the page's own 150 ms timer kept its pace. That reads as frame delivery
 in this machine's software-rendered Electron with a tune playing, not the view's logic; it is on the
-bench list for real hardware. `dj-mixer-sets.cy.ts` now commits the peek case (it needs the dev
-`serve` for Angular's debug API and skips itself against a production build).
+bench list for real hardware. No browser case covers the peek; `describe('the set peek')` in
+`libs/features/dj-mixer/src/lib/dj-mixer-view/dj-mixer-view.component.spec.ts` covers its logic.
 
 **Deviations from the mockup, and why.**
 
@@ -555,10 +555,10 @@ bench list for real hardware. `dj-mixer-sets.cy.ts` now commits the peek case (i
   A row is not checked against the connected devices when a set is opened, so one that cannot load
   looks like any other until a Load or previous/next is attempted.
 
-**Known limitation: the peek case in CI.** The peek's end-to-end case turns the Select knob through
-Angular's dev-mode debug API, which a production build does not have. It runs against `nx run
-teensyrom-ui:serve` and skips itself against the static build the CI configuration serves; the view
-spec covers the logic there.
+**Known limitation: the peek has no browser case.** Turning the Select knob from a browser test needs
+Angular's dev-mode debug API, which the production build the suite runs against does not have.
+`describe('the set peek')` in
+`libs/features/dj-mixer/src/lib/dj-mixer-view/dj-mixer-view.component.spec.ts` covers the logic.
 
 **Known limitation: save state while the browser is hidden.** The Saved lamp and the card's live region
 live in the set card, which is not in the DOM while the browser is hidden and no peek is up. A save
@@ -583,7 +583,7 @@ build teensyrom-ui`, `pnpm nx run ui-components:build-storybook`, and the six DJ
 `dj-mixer-sets.cy.ts` covers the saved set in the card, rename (`PUT` with the new name), Alt+ArrowDown
 on a handle (`PUT` with the new order), the tree listing the sets and loading another with its
 own `GET`, delete (Cancel sends nothing, Delete sends `DELETE` then a `PUT` of a fresh "Set N"), the
-New key, hiding and showing the browser with the deck, speed strip and SID panel rects unchanged, the peek on a Select turn (dev `serve` only), and
+New key, hiding and showing the browser with the deck, speed strip and SID panel rects unchanged, and
 a SID dragged from the listing into the card (pending row, then the titled row, then the `PUT`).
 
 ### Bundle check (sets)

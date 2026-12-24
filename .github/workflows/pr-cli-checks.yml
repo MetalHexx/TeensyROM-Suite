@@ -42,9 +42,9 @@ jobs:
 
       # The real-engine scenarios build and start the engine from this checkout through the CLI's own source-mode
       # start path. A Debug engine build skips the frontend, so no pnpm or SIDablist is needed. The runner has no
-      # TeensyROM attached, so hardware scenarios are excluded and device-dependent ones skip themselves.
+      # TeensyROM attached, and none of these scenarios needs one.
       - name: Real-engine tests
-        run: dotnet test src/apps/cli/src/TeensyRom.Cli.Tests.Integration --no-build --filter "Category!=Hardware"
+        run: dotnet test src/apps/cli/src/TeensyRom.Cli.Tests.Integration --no-build
 
       - name: Upload engine logs
         if: failure()

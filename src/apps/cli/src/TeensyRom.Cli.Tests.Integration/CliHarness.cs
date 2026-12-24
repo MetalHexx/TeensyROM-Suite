@@ -1,10 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 using Spectre.Console.Testing;
-using TeensyRom.Cli.Api.Generated;
 using TeensyRom.Cli.Output;
 using TeensyRom.Cli.Services;
-using TeensyStorageType = TeensyRom.Cli.Storage.Entities.TeensyStorageType;
 
 namespace TeensyRom.Cli.Tests.Integration;
 
@@ -63,41 +60,5 @@ internal sealed class CliHarness : IDisposable
         if (interactive) console.Interactive();
         console.Profile.Width = 300;
         return console;
-    }
-}
-
-/// <summary>
-/// CLI services resolved from a composition that runs no command, for scenarios that call the services directly.
-/// </summary>
-internal sealed class CliServices : IDisposable
-{
-    private readonly IAnsiConsole _original = AnsiConsole.Console;
-    private readonly ServiceProvider _provider;
-
-    public CliServices()
-    {
-        var console = CliHarness.NewConsole();
-        AnsiConsole.Console = console;
-        _provider = CliHost.Create(new CliConsoles(console, console, false, false, false)).Services.BuildServiceProvider();
-    }
-
-    public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
-
-    /// <summary>Makes the device the one the CLI's services work with, as the startup prompt would.</summary>
-    public void SelectDevice(CartDto device) => Get<IDeviceService>().Select(
-        new DeviceSummary(device.DeviceId, device.Name, true, device.ConnectionType.ToString(), device.DeviceState.ToString()));
-
-    /// <summary>The SD card when the device reports it, else USB; skips the scenario when it reports neither.</summary>
-    public static TeensyStorageType AvailableStorageOrSkip(CartDto device)
-    {
-        Skip.If(!device.SdStorage.Available && !device.UsbStorage.Available, $"{device.Name} reports no available storage");
-
-        return device.SdStorage.Available ? TeensyStorageType.SD : TeensyStorageType.USB;
-    }
-
-    public void Dispose()
-    {
-        _provider.Dispose();
-        AnsiConsole.Console = _original;
     }
 }

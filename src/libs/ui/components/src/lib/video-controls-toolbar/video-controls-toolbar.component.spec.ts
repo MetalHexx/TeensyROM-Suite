@@ -98,6 +98,25 @@ describe('VideoControlsToolbarComponent', () => {
     });
   });
 
+  describe('CRT Label', () => {
+    const crtInnerButton = (): HTMLButtonElement =>
+      fixture.nativeElement.querySelector('lib-icon-button button');
+
+    it('should label the CRT button with turn-off text when CRT is enabled', () => {
+      fixture.componentRef.setInput('isCrtEnabled', true);
+      fixture.detectChanges();
+
+      expect(crtInnerButton().getAttribute('aria-label')).toBe('Turn off CRT effect');
+    });
+
+    it('should label the CRT button with turn-on text when CRT is disabled', () => {
+      fixture.componentRef.setInput('isCrtEnabled', false);
+      fixture.detectChanges();
+
+      expect(crtInnerButton().getAttribute('aria-label')).toBe('Turn on CRT effect');
+    });
+  });
+
   describe('Icon States', () => {
     it('should show tv icon when CRT is enabled', () => {
       fixture.componentRef.setInput('isCrtEnabled', true);

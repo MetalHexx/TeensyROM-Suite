@@ -7,7 +7,6 @@ import { generateFileItem } from '../test-data/generators/storage.generators';
 import {
   interceptSuccess,
   interceptError,
-  interceptSequence,
   type EndpointDefinition,
 } from './primitives/interceptor-primitives';
 
@@ -158,38 +157,6 @@ function formatDuration(ms: number): string {
 }
 
 /**
- * Sets up saveFavorite interceptor with filesystem integration
- *
- * @param filesystem Mock filesystem instance
- * @param options Additional interceptor options
- */
-export function setupSaveFavorite(
-  filesystem: MockFilesystem,
-  options: Omit<InterceptSaveFavoriteOptions, 'filesystem'> = {}
-): void {
-  interceptSaveFavorite({
-    ...options,
-    filesystem,
-  });
-}
-
-/**
- * Sets up saveFavorite interceptor with specific file
- *
- * @param favoriteFile File to save as favorite
- * @param options Additional interceptor options
- */
-export function setupSaveFavoriteFile(
-  favoriteFile: FileItemDto,
-  options: InterceptSaveFavoriteOptions = {}
-): void {
-  interceptSaveFavorite({
-    ...options,
-    favoriteFile,
-  });
-}
-
-/**
  * Sets up saveFavorite interceptor with error response
  *
  * @param statusCode HTTP status code for the error (default: 502)
@@ -203,91 +170,7 @@ export function setupErrorSaveFavorite(statusCode = 502, errorMessage?: string):
   });
 }
 
-/**
- * Sets up saveFavorite interceptor with response delay
- *
- * @param delayMs Delay in milliseconds before response
- * @param options Additional interceptor options
- */
-export function setupDelayedSaveFavorite(
-  delayMs: number,
-  options: InterceptSaveFavoriteOptions = {}
-): void {
-  interceptSaveFavorite({
-    ...options,
-    responseDelayMs: delayMs,
-  });
-}
-
-/**
- * Sets up saveFavorite interceptor with custom path
- *
- * @param favoritesPath Custom path where favorites should be saved
- * @param options Additional interceptor options
- */
-export function setupSaveFavoriteWithPath(
-  favoritesPath: string,
-  options: InterceptSaveFavoriteOptions = {}
-): void {
-  interceptSaveFavorite({
-    ...options,
-    favoritesPath,
-  });
-}
-
-export function verifySaveFavoriteRequested(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.get(`@${SAVE_FAVORITE_ENDPOINT.alias}`);
-}
-
-export function getLastSaveFavoriteRequest(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.get(`@${SAVE_FAVORITE_ENDPOINT.alias}`);
-}
-
-/**
- * Sets up sequential favorite save responses
- *
- * @param files Array of files to save as favorites in sequence
- * @param delayBetweenMs Delay between each response in milliseconds
- */
-export function setupFavoriteSaveSequence(files: FileItemDto[], delayBetweenMs = 1000): void {
-  const favoritesPath = '/favorites/games';
-
-  const sequenceResponses = files.map((file) => ({
-    message: `Favorite tagged and saved to ${favoritesPath}`,
-    favoriteFile: file,
-    favoritePath: favoritesPath,
-  }));
-
-  interceptSequence(SAVE_FAVORITE_ENDPOINT, sequenceResponses, delayBetweenMs);
-}
-
-/**
- * Sets up saveFavorite interceptor for duplicate scenario testing
- *
- * @param file File to test duplicate saving for
- */
-export function setupDuplicateFavoriteTest(file: FileItemDto): void {
-  const sequenceResponses = [
-    {
-      message: `Favorite tagged and saved to /favorites/games`,
-      favoriteFile: file,
-      favoritePath: '/favorites/games',
-    },
-    {
-      message: `Favorite already exists in /favorites/games`,
-      favoriteFile: file,
-      favoritePath: '/favorites/games',
-    },
-  ];
-
-  interceptSequence(SAVE_FAVORITE_ENDPOINT, sequenceResponses, 0);
-}
-
 // Backward compatibility exports
-export const SAVE_FAVORITE_ALIAS = SAVE_FAVORITE_ENDPOINT.alias;
-export const INTERCEPT_SAVE_FAVORITE = 'saveFavorite';
-export const SAVE_FAVORITE_METHOD = SAVE_FAVORITE_ENDPOINT.method;
-
 function resolvePath(queryParam: unknown, fallback = '/'): string {
   if (typeof queryParam === 'string' && queryParam.length > 0) {
     return queryParam;

@@ -22,6 +22,7 @@ import {
   FileItem,
   FileItemType,
   DeviceBusyError,
+  ALERT_SERVICE,
 } from '@teensyrom-nx/domain';
 import { playerRouteResolver } from './player-route.resolver';
 
@@ -51,6 +52,9 @@ describe('playerRouteResolver', () => {
   };
   let mockSettingsStore: {
     getSettings: ReturnType<typeof vi.fn>;
+  };
+  let mockAlertService: {
+    warning: ReturnType<typeof vi.fn>;
   };
 
   const deviceId = 'device-1';
@@ -135,7 +139,7 @@ describe('playerRouteResolver', () => {
   });
 
   const createRoute = (params: Record<string, string> = {}): ActivatedRouteSnapshot =>
-    ({ queryParamMap: convertToParamMap(params) } as unknown as ActivatedRouteSnapshot);
+    ({ queryParamMap: convertToParamMap(params) }) as unknown as ActivatedRouteSnapshot;
 
   const runResolver = (route: ActivatedRouteSnapshot) =>
     TestBed.runInInjectionContext(() => playerRouteResolver(route, {} as RouterStateSnapshot));
@@ -187,6 +191,10 @@ describe('playerRouteResolver', () => {
       getSettings: vi.fn(),
     };
 
+    mockAlertService = {
+      warning: vi.fn(),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         { provide: StorageStore, useValue: mockStorageStore },
@@ -195,6 +203,7 @@ describe('playerRouteResolver', () => {
         { provide: PLAYER_STORAGE, useValue: mockPlayerStorage },
         { provide: PlayerStore, useValue: mockPlayerStore },
         { provide: SettingsStore, useValue: mockSettingsStore },
+        { provide: ALERT_SERVICE, useValue: mockAlertService },
       ],
     });
   });
@@ -427,6 +436,101 @@ describe('playerRouteResolver', () => {
 
       expect(mockPlayerContextService.launchFileWithContext).toHaveBeenCalledTimes(1);
       expect(mockPlayerContextService.launchRandomFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a link', () => {
+    const link = (params: Record<string, string> = {}) =>
+      createRoute({ device: deviceId, storage: 'SD', path: '/games', ...params });
+
+    const loaded = (...files: string[]) => ({
+      directory: { files: files.map((name) => createMockFileItem({ name })) },
+      error: null,
+    });
+    const failed = { directory: null, error: 'Failed to navigate to directory' };
+
+    const unloadable = 'Directory "/games" could not be loaded or has no files';
+
+    const runLink = async (
+      route: ActivatedRouteSnapshot,
+      state: ReturnType<typeof loaded> | typeof failed,
+      launch: { enabled?: boolean; random?: boolean } = {}
+    ) => {
+      const settings = createMockSettings();
+      settings.playerSettings.startupLaunchEnabled = launch.enabled ?? false;
+      settings.playerSettings.startupLaunchRandom = launch.random ?? false;
+      mockSettingsStore.getSettings.mockReturnValue(signal<Settings | null>(settings));
+      mockStorageStore.getSelectedDirectoryForDevice.mockReturnValue({
+        deviceId,
+        storageType: StorageType.Sd,
+        path: '/',
+      });
+      mockStorageStore.getSelectedDirectoryState.mockReturnValue(() => state);
+
+      await runResolver(route);
+      await waitUntil(() => mockStorageStore.getSelectedDirectoryForDevice.mock.calls.length > 0);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+
+    const openedFolder = { deviceId, storageType: StorageType.Sd, path: '/games' };
+
+    it('opens its folder even when the device already has a position', async () => {
+      await runLink(link(), loaded('a.sid'));
+
+      expect(mockStorageStore.navigateToDirectory).toHaveBeenCalledWith(openedFolder);
+      expect(mockAlertService.warning).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a folder that failed to load', link(), failed, unloadable],
+      ['a file in a folder that failed to load', link({ file: 'a.sid' }), failed, unloadable],
+      ['a file in a folder without files', link({ file: 'a.sid' }), loaded(), unloadable],
+      [
+        'a file the folder does not hold',
+        link({ file: 'missing.sid' }),
+        loaded('a.sid'),
+        'File "missing.sid" not found in directory "/games"',
+      ],
+    ])('warns about %s, with launch at start-up off', async (_, route, state, warning) => {
+      await runLink(route, state);
+
+      expect(mockAlertService.warning).toHaveBeenCalledExactlyOnceWith(warning);
+      expect(mockPlayerContextService.launchFileWithContext).not.toHaveBeenCalled();
+    });
+
+    it('does not warn about a folder without files when it names no file', async () => {
+      await runLink(link(), loaded());
+
+      expect(mockAlertService.warning).not.toHaveBeenCalled();
+    });
+
+    it('gives way to a random launch at start-up without navigating or warning', async () => {
+      await runLink(link({ file: 'missing.sid' }), failed, { enabled: true, random: true });
+
+      expect(mockPlayerContextService.launchRandomFile).toHaveBeenCalledWith(deviceId);
+      expect(mockStorageStore.navigateToDirectory).not.toHaveBeenCalled();
+      expect(mockAlertService.warning).not.toHaveBeenCalled();
+    });
+
+    it('still opens when random is set but launch at start-up is off', async () => {
+      await runLink(link(), loaded('a.sid'), { random: true });
+
+      expect(mockStorageStore.navigateToDirectory).toHaveBeenCalledWith(openedFolder);
+      expect(mockPlayerContextService.launchRandomFile).not.toHaveBeenCalled();
+    });
+
+    it('does not warn about a remembered file that has gone', async () => {
+      mockPlayerStorage.load.mockReturnValue({
+        currentFile: {
+          storageKey: `${deviceId}-${StorageType.Sd}`,
+          file: createMockFileItem({ name: 'gone.sid', parentPath: '/games' }),
+        },
+      });
+
+      await runLink(createRoute(), loaded('a.sid'), { enabled: true });
+
+      expect(mockStorageStore.navigateToDirectory).toHaveBeenCalledWith(openedFolder);
+      expect(mockAlertService.warning).not.toHaveBeenCalled();
     });
   });
 });

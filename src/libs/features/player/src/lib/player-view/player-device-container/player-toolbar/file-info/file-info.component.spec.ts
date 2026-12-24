@@ -218,13 +218,13 @@ describe('FileInfoComponent', () => {
       expect(cycleImage.properties['images']).toEqual(component.imageUrls());
     });
 
-    it('forwards a fixed 4000ms interval', () => {
+    it('forwards the same 8000ms interval as the main image', () => {
       const { fixture } = renderPlayerComponent(FileInfoComponent, {
         inputs: { fileItem: createTestFileItem() },
       });
 
       const cycleImage = fixture.debugElement.query(By.css('lib-cycle-image'));
-      expect(cycleImage.properties['intervalMs']).toBe(4000);
+      expect(cycleImage.properties['intervalMs']).toBe(8000);
     });
 
     it('forwards the thumbnail size', () => {

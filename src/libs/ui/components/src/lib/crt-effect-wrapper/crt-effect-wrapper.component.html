@@ -16,6 +16,9 @@
     <ng-content></ng-content>
   </div>
 
+  <!-- Holds the outgoing still image's frame during a cross-fade; stacked under the live canvas -->
+  <canvas #fadeCanvas class="fade-canvas"></canvas>
+
   <!-- WebGL Canvas - renders post-processed video with CRT effects -->
   <!-- Sized to match visible content area when contentAspectRatio is provided -->
   <canvas

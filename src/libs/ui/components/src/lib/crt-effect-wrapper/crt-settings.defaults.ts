@@ -195,23 +195,23 @@ export const CRT_PRESETS = {
   },
 
   /**
-   * Small Image (WebGL) - Balanced CRT effect for static image displays.
-   * Strong scanlines, subtle vignette, no curvature, dot-triad phosphor pattern.
+   * Small Image (WebGL) - Clean CRT effect for static image displays.
+   * Medium scanlines and mild color boost; no vignette, curvature, phosphor or bloom.
    * Uses WebGL for sharp, artifact-free rendering.
    * Ideal for: static image viewers, photo galleries, screenshot displays.
    */
   [CRT_PRESET_KEYS.SMALL_IMAGE_WEBGL]: {
-    scanlineIntensity: 1,
-    scanlineSize: 1,
-    vignetteStrength: 0.31,
+    scanlineIntensity: 0.6,
+    scanlineSize: 2,
+    vignetteStrength: 0,
     screenCurvature: 0,
-    contrast: 1.05,
-    brightness: 1.49,
-    saturation: 1.18,
+    contrast: 1.14,
+    brightness: 1.12,
+    saturation: 1.27,
     hue: 0,
-    phosphorPattern: CRT_PHOSPHOR_PATTERNS.DOT_TRIAD,
-    phosphorIntensity: 0.5,
-    bloomIntensity: 0.65,
+    phosphorPattern: CRT_PHOSPHOR_PATTERNS.NONE,
+    phosphorIntensity: 0,
+    bloomIntensity: 0,
     barrelDistortion: 0,
     chromaticAberration: 0,
     monochromePhosphor: 'none',

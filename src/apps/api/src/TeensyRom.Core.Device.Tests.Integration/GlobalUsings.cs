@@ -1,16 +1,9 @@
 global using Xunit;
 global using FluentAssertions;
 global using NSubstitute;
-global using AutoFixture;
-global using MediatR;
 global using TeensyRom.Core.Logging;
 global using TeensyRom.Core.Settings;
 global using TeensyRom.Core.Serial;
 global using TeensyRom.Core.Storage;
 global using TeensyRom.Core.Entities.Device;
 global using TeensyRom.Core.Abstractions;
-global using TeensyRom.Core.Common;
-global using TeensyRom.Core.Games;
-global using TeensyRom.Core.Music;
-global using TeensyRom.Core.Serial.Commands.Behaviors;
-global using Microsoft.Extensions.DependencyInjection;

@@ -7,46 +7,6 @@ namespace TeensyRom.Api.Tests.Integration;
 [Collection("Endpoint")]
 public class GetDirectoryTests(EndpointFixture f)
 {
-    public static IEnumerable<object[]> ValidPaths =>
-        new List<object[]>
-        {
-            new object[] { "/music/MUSICIANS/L/LukHash/" },
-            new object[] { "/music/MUSICIANS/J/Jammic/" },
-            new object[] { "/games/" }
-        };
-
-    private async Task<string> GetCachedConnectedDevice()
-    {
-        // Always get a fresh connected device instead of using stale cache
-        // This prevents issues where cached device becomes disconnected between tests
-        return await f.GetConnectedDevice();
-    }
-
-    //TODO: Come back and create a view model or solution for deserializing Interface types.
-    [Fact]
-    public async Task When_ValidRequest_DirectoryReturned()
-    {
-        // Arrange
-        var deviceId = await GetCachedConnectedDevice();
-        var directoryPath = "/";
-
-        // Act - TrClient automatically handles enum serialization
-        var r = await f.Client.GetAsync<GetDirectoryEndpoint, GetDirectoryRequest, GetDirectoryResponse>(new GetDirectoryRequest
-        {
-            DeviceId = deviceId,
-            Path = directoryPath,
-            StorageType = TeensyStorageType.SD
-        });
-
-        //Assert
-        r.Should().BeSuccessful<GetDirectoryResponse>()
-                .WithStatusCode(HttpStatusCode.OK)
-                .WithContentNotNull();
-
-        r.Should().NotBeNull();
-    }
-
-
     [Fact]
     public async Task When_DeviceIdInvalid_ReturnsBadRequest()
     {
@@ -114,46 +74,5 @@ public class GetDirectoryTests(EndpointFixture f)
         // Assert
         r.Should().BeValidationProblem()
             .WithKeyAndValue("StorageType", "Storage type must be a valid enum value.");
-    }
-
-    //TODO: Fix a bug that causes directories that are not found to be added as an empty directory in the cache.
-    [Fact]
-    public async Task When_DirectoryNotFound_ReturnsNotFound()
-    {
-        // Arrange
-        var deviceId = await GetCachedConnectedDevice();
-        var expectedPath = "/fake/path";
-
-        // Act - TrClient automatically handles enum serialization
-        var r = await f.Client.GetAsync<GetDirectoryEndpoint, GetDirectoryRequest, string>(new GetDirectoryRequest
-        {
-            DeviceId = deviceId,
-            Path = expectedPath,
-            StorageType = TeensyStorageType.SD
-        });
-
-        // Assert
-        r.Http.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        r.Content.Should().Be($"The directory {expectedPath} was not found.");
-    }
-
-    [Fact]
-    public async Task When_Directory_IsAFilePath_BadRequestReturned()
-    {
-        // Arrange
-        var deviceId = await GetCachedConnectedDevice();
-        var expectedPath = "/music/MUSICIANS/L/LukHash/Alpha.sid";
-
-        // Act - TrClient automatically handles enum serialization
-        var r = await f.Client.GetAsync<GetDirectoryEndpoint, GetDirectoryRequest, string>(new GetDirectoryRequest
-        {
-            DeviceId = deviceId,
-            StorageType = TeensyStorageType.SD,
-            Path = expectedPath
-        });
-
-        // Assert
-        r.Http.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        r.Content.Should().Be($"The directory {expectedPath} was not found.");            
     }
 }

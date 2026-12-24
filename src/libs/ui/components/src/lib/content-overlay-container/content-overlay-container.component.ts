@@ -11,6 +11,7 @@ import {
   afterNextRender,
   computed,
 } from '@angular/core';
+import { logWarn } from '@teensyrom-nx/utils';
 
 /**
  * A pure presentation layout container component that manages overlay positioning,
@@ -387,17 +388,19 @@ export class ContentOverlayContainerComponent {
   }
 
   /**
-   * Request fullscreen mode on the container element.
+   * Request fullscreen mode on the container element. A refused request is logged as a warning.
    */
   enterFullscreen(): void {
-    this.containerRef()?.nativeElement?.requestFullscreen?.();
+    const request = this.containerRef()?.nativeElement?.requestFullscreen?.();
+    request?.catch((error: unknown) => logWarn(`Could not enter fullscreen: ${String(error)}`));
   }
 
   /**
-   * Exit fullscreen mode.
+   * Exit fullscreen mode. A refused request is logged as a warning.
    */
   exitFullscreen(): void {
-    document.exitFullscreen?.();
+    const request = document.exitFullscreen?.();
+    request?.catch((error: unknown) => logWarn(`Could not exit fullscreen: ${String(error)}`));
   }
 
   /**

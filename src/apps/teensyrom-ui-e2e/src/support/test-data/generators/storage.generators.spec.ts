@@ -7,7 +7,6 @@ import {
   generateGamesDirectory,
   generateImagesDirectory,
   generateMusicianDirectory,
-  getFavoritesPathByType,
 } from './storage.generators';
 
 describe('storage.generators', () => {
@@ -152,16 +151,6 @@ describe('storage.generators', () => {
 
       expect(favorites.storageItem.files).toHaveLength(0);
       expect(games.storageItem.files.some((file) => file.isFavorite)).toBe(false);
-    });
-  });
-
-  describe('getFavoritesPathByType', () => {
-    it('maps FileItemType values to favorite paths', () => {
-      expect(getFavoritesPathByType(FileItemType.Game)).toBe('/favorites/games');
-      expect(getFavoritesPathByType(FileItemType.Song)).toBe('/favorites/music');
-      expect(getFavoritesPathByType(FileItemType.Image)).toBe('/favorites/images');
-      expect(getFavoritesPathByType(FileItemType.Hex)).toBe('/favorites/games');
-      expect(getFavoritesPathByType(FileItemType.Unknown)).toBe('/favorites/games');
     });
   });
 });

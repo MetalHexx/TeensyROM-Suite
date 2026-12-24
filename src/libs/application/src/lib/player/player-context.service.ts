@@ -850,7 +850,7 @@ export class PlayerContextService implements IPlayerContext {
   /**
    * Update browser URL when file is launched
    * Extracts current file info and updates the URL with device, storage, path, and file query parameters
-   * Forward slashes in path parameters are preserved for cleaner, more readable URLs
+   * Every parameter is encoded; the path keeps its forward slashes for a more readable URL
    */
   private updateUrlForLaunchedFile(deviceId: string): void {
     if (this.isHandlingPopState) {
@@ -862,12 +862,10 @@ export class PlayerContextService implements IPlayerContext {
 
     const { storageType } = StorageKeyUtil.parse(currentFile.storageKey);
 
-    // Build query string manually to preserve forward slashes in path
-    // This avoids encoding slashes (%2F) for cleaner, more readable URLs
     const queryString = [
       `device=${encodeURIComponent(deviceId)}`,
       `storage=${encodeURIComponent(StorageTypeUtil.toString(storageType))}`,
-      `path=${currentFile.parentPath}`,
+      `path=${encodeURIComponent(currentFile.parentPath).replace(/%2F/g, '/')}`,
       `file=${encodeURIComponent(currentFile.file.name)}`,
     ].join('&');
 

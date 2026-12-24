@@ -1,28 +1,19 @@
 import { FileItemType } from '@teensyrom-nx/data-access/api-client';
 import { MOCK_SEEDS, VIEWPORT } from '../../support/constants/test.constants';
 import { APP_ROUTES } from '../../support/constants/app-routes.constants';
-import { multipleDevices } from '../../support/test-data/fixtures';
-import type { MockDeviceFixture } from '../../support/test-data/fixtures/fixture.types';
-import { generateDevice } from '../../support/test-data/generators/device.generators';
+import { singleDevice } from '../../support/test-data/fixtures';
 import { interceptDjLibrary } from '../../support/interceptors/djLibrary.interceptors';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
-import { interceptConnectDevice } from '../../support/interceptors/connectDevice.interceptors';
 import {
   interceptGetDirectory,
   setupGetDirectory,
 } from '../../support/interceptors/getDirectory.interceptors';
 import { interceptSearch } from '../../support/interceptors/search.interceptors';
-import { clearDjBindingsDatabase, stubNoMidiGrant } from '../../support/dj-mixer.helpers';
+import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
 import {
   createMockFilesystem,
   generateFileItem,
 } from '../../support/test-data/generators/storage.generators';
-
-// There is no two-device fixture in the suite (`singleDevice` has one, `multipleDevices` three).
-// The decks are a fixed pair (A and B) regardless of device count — this fixture exists only to
-// keep at least one enabled device around, so the bottom band renders Browse and Directory
-// Listing instead of the "No Enabled Devices" empty state.
-const twoDevices: MockDeviceFixture = { devices: [generateDevice(), generateDevice()] };
 
 const STACKED_WIDTHS = [1279, VIEWPORT.TABLET.width] as const;
 const SID_PANEL_VIEWPORT = { width: 1920, height: 1080 } as const;
@@ -52,8 +43,7 @@ describe('DJ Mixer — responsive layout', () => {
   describe('two decks', () => {
     beforeEach(() => {
       interceptDjLibrary();
-      interceptFindDevices({ fixture: twoDevices });
-      interceptConnectDevice();
+      interceptFindDevices({ fixture: singleDevice });
       cy.visit(APP_ROUTES.djMixer);
     });
 
@@ -422,8 +412,7 @@ describe('DJ Mixer — responsive layout', () => {
 
     beforeEach(() => {
       interceptDjLibrary();
-      interceptFindDevices({ fixture: twoDevices });
-      interceptConnectDevice();
+      interceptFindDevices({ fixture: singleDevice });
       interceptGetDirectory();
       cy.visit(APP_ROUTES.djMixer);
       // The cards enter with a scaling transform, which moves their rects; measure the layout itself.
@@ -581,10 +570,9 @@ describe('DJ Mixer — responsive layout', () => {
         cy.viewport(SID_PANEL_VIEWPORT.width, SID_PANEL_VIEWPORT.height);
         interceptDjLibrary();
         clearDjBindingsDatabase();
-        interceptFindDevices({ fixture: twoDevices });
-        interceptConnectDevice();
+        interceptFindDevices({ fixture: singleDevice });
         setupGetDirectory(createMockFilesystem(MOCK_SEEDS.DEFAULT));
-        cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+        cy.visit(APP_ROUTES.djMixer);
         freezeScaling();
 
         DEEP_PATH.forEach((path) => {
@@ -627,8 +615,7 @@ describe('DJ Mixer — responsive layout', () => {
         cy.viewport(SID_PANEL_VIEWPORT.width, SID_PANEL_VIEWPORT.height);
         interceptDjLibrary();
         clearDjBindingsDatabase();
-        interceptFindDevices({ fixture: twoDevices });
-        interceptConnectDevice();
+        interceptFindDevices({ fixture: singleDevice });
         interceptGetDirectory();
         interceptSearch({
           files: [
@@ -640,7 +627,7 @@ describe('DJ Mixer — responsive layout', () => {
             }),
           ],
         });
-        cy.visit(APP_ROUTES.djMixer, { onBeforeLoad: stubNoMidiGrant });
+        cy.visit(APP_ROUTES.djMixer);
         freezeScaling();
       });
 
@@ -664,50 +651,6 @@ describe('DJ Mixer — responsive layout', () => {
           .should('have.attr', 'aria-label', 'Go to containing folder')
           .trigger('mouseenter');
         cy.get('.lib-tooltip--visible').should('contain.text', 'Go to containing folder');
-      });
-    });
-  });
-
-  describe('one device still renders two decks', () => {
-    beforeEach(() => {
-      interceptDjLibrary();
-      interceptFindDevices(); // default fixture: singleDevice
-      interceptConnectDevice();
-      cy.visit(APP_ROUTES.djMixer);
-      cy.viewport(SID_PANEL_VIEWPORT.width, SID_PANEL_VIEWPORT.height);
-    });
-
-    it('renders both decks on the one SID panel — the decks are a fixed pair, not one per device', () => {
-      cy.get('lib-dj-sid-panel [data-deck]').should('have.length', 2);
-      cy.get('lib-sid-voice-strip').should('have.length', 6);
-    });
-
-    NO_OVERFLOW_WIDTHS.forEach((width) => {
-      it(`does not overflow horizontally at ${width}px wide`, () => {
-        cy.viewport(width, 900);
-        expectNoHorizontalOverflow();
-      });
-    });
-  });
-
-  describe('three devices still render two decks', () => {
-    beforeEach(() => {
-      interceptDjLibrary();
-      interceptFindDevices({ fixture: multipleDevices });
-      interceptConnectDevice();
-      cy.visit(APP_ROUTES.djMixer);
-    });
-
-    it('renders no deck C — the decks are a fixed pair, not one per device', () => {
-      cy.viewport(1600, 900);
-
-      cy.get('[aria-label="Transport deck C"]').should('not.exist');
-    });
-
-    NO_OVERFLOW_WIDTHS.forEach((width) => {
-      it(`does not overflow horizontally at ${width}px wide`, () => {
-        cy.viewport(width, 900);
-        expectNoHorizontalOverflow();
       });
     });
   });

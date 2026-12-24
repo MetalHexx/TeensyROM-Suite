@@ -1,23 +1,16 @@
 /// <reference types="cypress" />
 
 export {
-  BUSY_DIALOG_SELECTORS,
   DEVICE_CARD_SELECTORS,
   DEVICE_TOOLBAR_SELECTORS,
   DEVICE_VIEW_SELECTORS,
-  BUTTON_SELECTORS,
-  ICON_CLASSES,
-  CSS_CLASSES,
-  DOM_ATTRIBUTES,
-  CONSTANTS,
 } from '../../support/constants/selector.constants';
 
 import {
   DEVICE_CARD_SELECTORS,
   DEVICE_VIEW_SELECTORS,
-  CONSTANTS,
-  DOM_ATTRIBUTES,
   CSS_CLASSES,
+  ICON_CLASSES,
 } from '../../support/constants/selector.constants';
 import { APP_ROUTES } from '../../support/constants/app-routes.constants';
 
@@ -45,36 +38,6 @@ export function getDeviceCard(index: number): Cypress.Chainable<JQuery<HTMLEleme
  */
 export function expectDeviceCardVisible(index: number): void {
   getDeviceCard(index).should('be.visible');
-}
-
-/**
- * Verify device card is visible with expected information
- */
-export function verifyDeviceCard(options: {
-  index: number;
-  name?: string;
-  port?: string;
-  shouldBeConnected?: boolean;
-}): void {
-  const { index, name, port, shouldBeConnected = true } = options;
-
-  getDeviceCard(index)
-    .should('be.visible')
-    .within(() => {
-      if (name) {
-        cy.get(DEVICE_CARD_SELECTORS.idLabel).should('contain.text', name);
-      }
-
-      if (port) {
-        cy.get(DEVICE_CARD_SELECTORS.portLabel).should('contain.text', port);
-      }
-
-      if (shouldBeConnected) {
-        cy.get(DEVICE_CARD_SELECTORS.card).should('not.have.class', CSS_CLASSES.DIMMED);
-      } else {
-        cy.get(DEVICE_CARD_SELECTORS.card).should('have.class', CSS_CLASSES.DIMMED);
-      }
-    });
 }
 
 /**
@@ -108,83 +71,24 @@ export function verifyLoadingState(timeout = 4000): void {
 }
 
 /**
- * Verify device state label displays expected state
+ * Verify the information a card keeps whether or not its device is online
  */
-export function verifyDeviceState(options: { deviceIndex: number; state: string }): void {
-  const { deviceIndex, state } = options;
-
-  getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.stateLabel).should('contain.text', state);
-}
-
-/**
- * Verify storage status for a device
- */
-export function verifyStorageStatus(options: {
-  deviceIndex: number;
-  storageType: 'usb' | 'sd';
-  available: boolean;
-}): void {
-  const { deviceIndex, storageType, available } = options;
-  const selector =
-    storageType === 'usb'
-      ? DEVICE_CARD_SELECTORS.usbStorageStatus
-      : DEVICE_CARD_SELECTORS.sdStorageStatus;
-
-  getDeviceCard(deviceIndex)
-    .find(selector)
-    .should('be.visible')
-    .within(() => {
-      if (available) {
-        cy.get(`[${DOM_ATTRIBUTES.DATA_TESTID}]`).should('not.have.class', CSS_CLASSES.UNAVAILABLE);
-      } else {
-        cy.get(`[${DOM_ATTRIBUTES.DATA_TESTID}]`).should('have.class', CSS_CLASSES.UNAVAILABLE);
-      }
-    });
-}
-
-/**
- * Verify all device information fields are displayed
- */
-export function verifyFullDeviceInfo(deviceIndex: number): void {
+export function verifyDeviceIdentity(deviceIndex: number): void {
   getDeviceCard(deviceIndex)
     .find(DEVICE_CARD_SELECTORS.deviceInfo)
     .within(() => {
       cy.get(DEVICE_CARD_SELECTORS.idLabel).should('be.visible');
       cy.get(DEVICE_CARD_SELECTORS.firmwareLabel).should('be.visible');
-      cy.get(DEVICE_CARD_SELECTORS.portLabel).should('be.visible');
-      cy.get(DEVICE_CARD_SELECTORS.stateLabel).should('be.visible');
       cy.get(DEVICE_CARD_SELECTORS.compatibleLabel).should('be.visible');
     });
 }
 
 /**
- * Click connect button for device at specified index
+ * Verify all the information an online card shows
  */
-export function clickConnectDevice(deviceIndex: number): void {
-  getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.powerButton).click();
-}
-
-/**
- * Click disconnect button for device at specified index
- */
-export function clickDisconnectDevice(deviceIndex: number): void {
-  getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.powerButton).click();
-}
-
-/**
- * Verify error message is displayed in the page
- */
-export function verifyErrorMessage(): void {
-  cy.get(DOM_ATTRIBUTES.BODY_TAG).should(($body) => {
-    const hasErrorText = $body.text().toLowerCase().includes(CONSTANTS.ERROR_TEXT);
-    const hasErrorElement =
-      $body.find(`[role="${DOM_ATTRIBUTES.ROLE_ALERT}"]`).length > 0 ||
-      $body.find(`.${CSS_CLASSES.ERROR_MESSAGE}`).length > 0 ||
-      $body.find(`[${DOM_ATTRIBUTES.DATA_TESTID}*="${CONSTANTS.ERROR_TEXT}"]`).length > 0;
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    expect(hasErrorText || hasErrorElement).to.be.true;
-  });
+export function verifyFullDeviceInfo(deviceIndex: number): void {
+  verifyDeviceIdentity(deviceIndex);
+  getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.portLabel).should('be.visible');
 }
 
 /**
@@ -202,21 +106,54 @@ export function clickPowerButton(deviceIndex: number): void {
 }
 
 /**
- * Verify device is connected (not dimmed with highlighted power button)
+ * Verify a started reconnect has finished. Its power button stays disabled until the app has applied
+ * the device list it re-reads, so only then is the card's state final.
  */
-export function verifyConnected(deviceIndex: number): void {
-  getDeviceCard(deviceIndex).should('not.have.class', CSS_CLASSES.DIMMED);
+export function verifyReconnectFinished(deviceIndex: number): void {
   getDeviceCard(deviceIndex)
-    .find(DEVICE_CARD_SELECTORS.powerButtonIcon)
-    .should('have.class', 'highlight');
+    .find(DEVICE_CARD_SELECTORS.powerButton)
+    .find('button')
+    .should('be.enabled');
 }
 
 /**
- * Verify device is disconnected (dimmed with normal power button)
+ * Verify device is enabled: online, not dimmed, with a highlighted power button
  */
-export function verifyDisconnected(deviceIndex: number): void {
-  getDeviceCard(deviceIndex).should('have.class', CSS_CLASSES.DIMMED);
+export function verifyEnabled(deviceIndex: number): void {
+  verifyCardState(deviceIndex, { dimmed: false, offline: false, icon: ICON_CLASSES.highlighted });
+}
+
+/**
+ * Verify device is disabled: online but dimmed, with a normal power button
+ */
+export function verifyDisabled(deviceIndex: number): void {
+  verifyCardState(deviceIndex, { dimmed: true, offline: false, icon: ICON_CLASSES.normal });
+}
+
+/**
+ * Verify device is offline: not dimmed, marked offline in place of its port, with a normal power
+ * button
+ */
+export function verifyOffline(deviceIndex: number): void {
+  verifyCardState(deviceIndex, { dimmed: false, offline: true, icon: ICON_CLASSES.normal });
+  getDeviceCard(deviceIndex)
+    .find(DEVICE_CARD_SELECTORS.offlineLabel)
+    .should('contain.text', 'Offline');
+  getDeviceCard(deviceIndex).find(DEVICE_CARD_SELECTORS.portLabel).should('not.exist');
+}
+
+function verifyCardState(
+  deviceIndex: number,
+  expected: { dimmed: boolean; offline: boolean; icon: string }
+): void {
+  getDeviceCard(deviceIndex).should(
+    expected.dimmed ? 'have.class' : 'not.have.class',
+    CSS_CLASSES.DIMMED
+  );
+  getDeviceCard(deviceIndex)
+    .find('mat-card')
+    .should(expected.offline ? 'have.class' : 'not.have.class', CSS_CLASSES.OFFLINE);
   getDeviceCard(deviceIndex)
     .find(DEVICE_CARD_SELECTORS.powerButtonIcon)
-    .should('have.class', 'normal');
+    .should('have.class', expected.icon);
 }

@@ -1,6 +1,10 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { logWarn } from '@teensyrom-nx/utils';
+import { vi } from 'vitest';
 import { ContentOverlayContainerComponent } from './content-overlay-container.component';
+
+vi.mock('@teensyrom-nx/utils', () => ({ logWarn: vi.fn() }));
 
 // Test host component for content projection testing
 @Component({
@@ -552,5 +556,45 @@ describe('ContentOverlayContainerComponent (Standalone)', () => {
       component['checkForOpenOverlays'](); // Trigger cleanup
       expect(component.shouldShowOverlays()).toBe(false);
     });
+  });
+});
+
+describe('ContentOverlayContainerComponent fullscreen refusal', () => {
+  let fixture: ComponentFixture<ContentOverlayContainerComponent>;
+  let component: ContentOverlayContainerComponent;
+  const originalExitFullscreen = document.exitFullscreen;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ContentOverlayContainerComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ContentOverlayContainerComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    vi.mocked(logWarn).mockClear();
+  });
+
+  afterEach(() => {
+    document.exitFullscreen = originalExitFullscreen;
+  });
+
+  it('should log a warning when entering fullscreen is refused', async () => {
+    const container: HTMLElement = fixture.nativeElement.querySelector('.overlay-container');
+    container.requestFullscreen = vi.fn().mockRejectedValue(new Error('denied'));
+
+    component.enterFullscreen();
+
+    await vi.waitFor(() => expect(logWarn).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(logWarn).mock.calls[0][0]).toContain('enter fullscreen');
+  });
+
+  it('should log a warning when exiting fullscreen is refused', async () => {
+    document.exitFullscreen = vi.fn().mockRejectedValue(new Error('denied'));
+
+    component.exitFullscreen();
+
+    await vi.waitFor(() => expect(logWarn).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(logWarn).mock.calls[0][0]).toContain('exit fullscreen');
   });
 });
