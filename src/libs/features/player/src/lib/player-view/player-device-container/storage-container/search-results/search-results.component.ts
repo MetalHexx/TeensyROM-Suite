@@ -6,6 +6,8 @@ import {
   computed,
   signal,
   effect,
+  Injector,
+  afterNextRender,
 } from '@angular/core';
 
 import { StorageStore, PLAYER_CONTEXT, IPlayerContext } from '@teensyrom-nx/application';
@@ -30,6 +32,7 @@ export class SearchResultsComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
 
+  private readonly injector = inject(Injector);
   private readonly storageStore = inject(StorageStore);
   private readonly playerContext: IPlayerContext = inject(PLAYER_CONTEXT);
 
@@ -171,19 +174,21 @@ export class SearchResultsComponent {
       return;
     }
 
-    // Use setTimeout to ensure the DOM is updated after the selection change
-    setTimeout(() => {
-      // Find the DOM element for the selected file using the data attribute
-      const targetElement = document.querySelector(
-        `.file-list-item[data-item-path="${CSS.escape(filePath)}"]`
-      );
+    afterNextRender(
+      () => {
+        // Find the DOM element for the selected file using the data attribute
+        const targetElement = document.querySelector(
+          `.file-list-item[data-item-path="${CSS.escape(filePath)}"]`
+        );
 
-      if (targetElement) {
-        targetElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }
-    }, 0);
+        if (targetElement) {
+          targetElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        }
+      },
+      { injector: this.injector }
+    );
   }
 }

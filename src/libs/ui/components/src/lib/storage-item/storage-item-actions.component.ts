@@ -34,7 +34,7 @@ import { TooltipDirective, TooltipConfig, TooltipPosition } from '../tooltip/too
     }
     <ng-content></ng-content>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './storage-item-actions.component.scss',
 })
 export class StorageItemActionsComponent {

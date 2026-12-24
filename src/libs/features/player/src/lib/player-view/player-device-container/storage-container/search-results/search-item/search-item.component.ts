@@ -8,7 +8,7 @@ import { FileItem, getFileIcon, formatFileSize } from '@teensyrom-nx/domain';
   selector: 'lib-search-item',
   imports: [StorageItemComponent, StorageItemActionsComponent, MatIconModule, TooltipDirective],
   templateUrl: './search-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./search-item.component.scss'],
 })
 export class SearchItemComponent {

@@ -48,7 +48,7 @@ const TAP_MOVEMENT_THRESHOLD_PX = 10;
   selector: 'lib-storage-item',
   imports: [IconLabelComponent],
   templateUrl: './storage-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./storage-item.component.scss'],
 })
 export class StorageItemComponent {

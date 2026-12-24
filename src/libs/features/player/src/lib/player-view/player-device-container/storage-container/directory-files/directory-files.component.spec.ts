@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, Subject, type Observable } from 'rxjs';
 import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ScrollingModule } from '@angular/cdk/scrolling';
@@ -12,6 +12,7 @@ import {
   type DirectoryItem,
   type FileItem,
   FileItemType,
+  type StorageDirectory,
 } from '@teensyrom-nx/domain';
 import { StorageItemComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
@@ -35,13 +36,6 @@ describe('DirectoryFilesComponent', () => {
 
   interface RenderOverrides {
     realChildren?: Type<unknown>[];
-    /**
-     * Full real-tree escape hatch, needed only for the auto-select-playing-file effect: it
-     * gates on `this.viewport()`, a viewChild query for the real CdkVirtualScrollViewport, and
-     * that directive needs its full real `*cdkVirtualFor` wiring (not just the class present)
-     * to avoid throwing on its own internal scroll-position timers.
-     */
-    stubChildren?: boolean;
   }
 
   function render(playerContext: Partial<IPlayerContext> = {}, overrides: RenderOverrides = {}) {
@@ -49,7 +43,6 @@ describe('DirectoryFilesComponent', () => {
       inputs: { deviceId },
       playerContext,
       realChildren: overrides.realChildren,
-      stubChildren: overrides.stubChildren,
       providers: [
         { provide: DeviceStore, useValue: { indexStorage: vi.fn() } },
         {
@@ -230,37 +223,6 @@ describe('DirectoryFilesComponent', () => {
     expect(component.isCurrentlyPlaying(file)).toBe(true);
   });
 
-  it('auto-selects the currently playing file once directory context is available', async () => {
-    const currentFile = signal<LaunchedFile | null>(null);
-    const fileContext = signal<PlayerFileContext | null>(null);
-    const { component, fixture } = await renderWithStorageLevelContent(
-      {
-        getCurrentFile: vi.fn(() => currentFile.asReadonly()),
-        getFileContext: vi.fn(() => fileContext.asReadonly()),
-      },
-      { stubChildren: false }
-    );
-    const [, file] = component.directoriesAndFiles() as [unknown, FileItem];
-
-    currentFile.set({
-      storageKey: 'device-1-SD',
-      file,
-      parentPath: '/',
-      launchedAt: Date.now(),
-      isCompatible: true,
-    });
-    fileContext.set({
-      storageKey: 'device-1-SD',
-      directoryPath: '/',
-      files: [file],
-      currentIndex: 0,
-    });
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(component.selectedItem()?.path).toBe(file.path);
-  });
-
   describe('current-file error state', () => {
     it('reports no error by default', async () => {
       const { component } = await renderWithStorageLevelContent();
@@ -327,6 +289,223 @@ describe('DirectoryFilesComponent', () => {
       const { fixture } = await renderAtDeviceLevel();
 
       expect(fixture.nativeElement.querySelector('lib-search-toolbar')).toBeTruthy();
+    });
+  });
+
+  describe('jumping to the playing file', () => {
+    // A 420px list of 42px rows has (420 - 42) / 2 = 189px above a centred row.
+    const centred = (index: number) => index * 42 - 189;
+
+    let scrolls: { top?: number; behavior?: ScrollBehavior; listHeight?: string }[];
+    let originalScrollTo: PropertyDescriptor | undefined;
+    let originalClientHeight: PropertyDescriptor | undefined;
+
+    function restore(property: string, original: PropertyDescriptor | undefined) {
+      if (original) {
+        Object.defineProperty(Element.prototype, property, original);
+      } else {
+        Reflect.deleteProperty(Element.prototype, property);
+      }
+    }
+
+    beforeEach(() => {
+      scrolls = [];
+      originalScrollTo = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTo');
+      originalClientHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+      Object.defineProperty(Element.prototype, 'clientHeight', {
+        configurable: true,
+        get: () => 420,
+      });
+      Object.defineProperty(Element.prototype, 'scrollTo', {
+        configurable: true,
+        writable: true,
+        value(this: Element, { top, behavior }: ScrollToOptions) {
+          const spacer = this.querySelector<HTMLElement>('.cdk-virtual-scroll-spacer');
+          scrolls.push({ top, behavior, listHeight: spacer?.style.height });
+        },
+      });
+    });
+
+    afterEach(() => {
+      restore('scrollTo', originalScrollTo);
+      restore('clientHeight', originalClientHeight);
+    });
+
+    function createFiles(count: number, folder = ''): FileItem[] {
+      return Array.from({ length: count }, (_, index) =>
+        createTestFileItem({
+          name: `tune-${index}.sid`,
+          path: `${folder}/tune-${index}.sid`,
+          storageType: StorageType.Sd,
+        })
+      );
+    }
+
+    const folderOf = (files: FileItem[]) => of(createTestStorageDirectory({ files }));
+
+    /** Renders the real list and rows over the real store, serving `folders` by path. */
+    function renderList(
+      folders: Record<string, Observable<StorageDirectory>>,
+      launchMode = LaunchMode.Directory
+    ) {
+      const currentFile = signal<LaunchedFile | null>(null);
+      const fileContext = signal<PlayerFileContext | null>(null);
+      const rendered = renderPlayerComponent(DirectoryFilesComponent, {
+        inputs: { deviceId },
+        stubChildren: false,
+        playerContext: {
+          getCurrentFile: vi.fn(() => currentFile.asReadonly()),
+          getFileContext: vi.fn(() => fileContext.asReadonly()),
+          getLaunchMode: vi.fn(() => signal(launchMode).asReadonly()),
+        },
+        providers: [
+          { provide: DeviceStore, useValue: { indexStorage: vi.fn() } },
+          {
+            provide: STORAGE_SERVICE,
+            useValue: createMockStorageService({
+              getDirectory: vi.fn((_deviceId, _storageType, path = '/') => folders[path]),
+            }),
+          },
+        ],
+      });
+      const storageStore = TestBed.inject(StorageStore);
+
+      return {
+        ...rendered,
+        storageStore,
+        fileContext,
+        showRoot: () => storageStore.initializeStorage({ deviceId, storageType: StorageType.Sd }),
+        open: (path: string) =>
+          storageStore.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path }),
+        play: (file: FileItem) =>
+          currentFile.set({
+            storageKey: 'device-1-SD',
+            file,
+            parentPath: file.parentPath,
+            launchedAt: Date.now(),
+            isCompatible: true,
+          }),
+        row: (file: FileItem): HTMLElement | null =>
+          rendered.fixture.nativeElement.querySelector(`[data-item-path="${file.path}"]`),
+      };
+    }
+
+    it('scrolls once to a file that starts playing in a list already shown', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play, row } = renderList({ '/': folderOf(files) });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[10])).not.toBeNull());
+      await fixture.whenStable();
+
+      play(files[10]);
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(10), behavior: 'smooth', listHeight: '4200px' }]);
+      expect(row(files[10])?.getAttribute('data-is-playing')).toBe('true');
+      expect(row(files[10])?.querySelector('lib-storage-item')?.classList).toContain('selected');
+    });
+
+    it('scrolls once, at full height, to a file already playing when the list appears', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play } = renderList({ '/': folderOf(files) });
+      play(files[50]);
+
+      await showRoot();
+      await vi.waitFor(() => expect(scrolls).not.toHaveLength(0));
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(50), behavior: 'smooth', listHeight: '4200px' }]);
+    });
+
+    it('waits in shuffle mode for both a large folder and its file context', async () => {
+      const files = createFiles(5000, '/big');
+      const big = new Subject<StorageDirectory>();
+      const { fixture, showRoot, open, play, row, fileContext } = renderList(
+        { '/': folderOf(createFiles(3)), '/big': big },
+        LaunchMode.Shuffle
+      );
+      await showRoot();
+      await fixture.whenStable();
+
+      play(files[4000]);
+      const opened = open('/big');
+      await fixture.whenStable();
+      expect(scrolls).toEqual([]);
+
+      big.next(createTestStorageDirectory({ path: '/big', files }));
+      big.complete();
+      await opened;
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      await fixture.whenStable();
+      expect(scrolls).toEqual([]);
+
+      fileContext.set({
+        storageKey: 'device-1-SD',
+        directoryPath: '/big',
+        files,
+        currentIndex: 4000,
+      });
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '210000px' }]);
+    });
+
+    it('does not scroll while leaving the playing folder for one that loads slowly', async () => {
+      const files = createFiles(100);
+      const next = new Subject<StorageDirectory>();
+      const { fixture, showRoot, open, play } = renderList({ '/': folderOf(files), '/next': next });
+      await showRoot();
+      play(files[10]);
+      await vi.waitFor(() => expect(scrolls).not.toHaveLength(0));
+      await fixture.whenStable();
+      scrolls = [];
+
+      const opened = open('/next');
+      await fixture.whenStable();
+      next.next(createTestStorageDirectory({ path: '/next', files: createFiles(100, '/next') }));
+      next.complete();
+      await opened;
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([]);
+    });
+
+    it('drops a scroll still waiting for a new list when the folder changes', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, open, play, row } = renderList({
+        '/': folderOf(files),
+        '/next': new Subject<StorageDirectory>(),
+      });
+      play(files[50]);
+      await showRoot();
+      // Both redraws run before the new list gets its turn to measure itself.
+      fixture.detectChanges();
+      void open('/next');
+      fixture.detectChanges();
+
+      // Rows on the page mean the list has measured itself, which is what would set off the scroll.
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([]);
+    });
+
+    it('scrolls once, at full height, going from the storage list into a large folder', async () => {
+      const files = createFiles(5000);
+      const { fixture, component, storageStore, showRoot, play } = renderList({
+        '/': folderOf(files),
+      });
+      await showRoot();
+      storageStore.navigateToDeviceLevel({ deviceId });
+      await fixture.whenStable();
+      play(files[4000]);
+      await fixture.whenStable();
+
+      component.onStorageDeviceDoubleClick(component.storageDevices()[0]);
+      await vi.waitFor(() => expect(scrolls).not.toHaveLength(0));
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '210000px' }]);
     });
   });
 

@@ -8,9 +8,12 @@ import {
   effect,
   viewChild,
   DestroyRef,
+  Injector,
+  afterNextRender,
 } from '@angular/core';
 
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { take } from 'rxjs';
 import {
   DirectoryItemComponent,
   ScalingCardComponent,
@@ -29,6 +32,9 @@ import { FileItemComponent } from './file-item/file-item.component';
 import { DirectoryTrailContainerComponent } from '../directory-trail-container/directory-trail-container.component';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
 
+/** Height of one listing row. Must match `itemSize` in the template. */
+const ROW_HEIGHT_PX = 42;
+
 /**
  * Smart container component for displaying and managing directory contents (folders and files).
  *
@@ -38,7 +44,7 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
  *
  * **Key Features**:
  * - Virtual scrolling for optimal performance with large directories (2000+ files)
- * - Auto-positioning to currently playing file (instant, no animation)
+ * - Smooth scroll that centres the currently playing file, however large the directory
  * - Selection highlighting with single-click
  * - Directory navigation on double-click
  * - File playback launch on double-click
@@ -76,12 +82,10 @@ export class DirectoryFilesComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
 
-  /**
-   * Reference to the CDK Virtual Scroll Viewport for programmatic positioning.
-   * Used to instantly position viewport to show the currently playing file.
-   */
-  private readonly viewport = viewChild<CdkVirtualScrollViewport>('viewport');
+  /** The list currently on screen, used to scroll to the currently playing file. */
+  private readonly viewport = viewChild('viewport', { read: CdkVirtualScrollViewport });
 
+  private readonly injector = inject(Injector);
   private readonly storageStore = inject(StorageStore);
   private readonly playerContext: IPlayerContext = inject(PLAYER_CONTEXT);
 
@@ -160,32 +164,25 @@ export class DirectoryFilesComponent {
   // Get file context to know when directory content is available
   readonly playerFileContext = computed(() => this.playerContext.getFileContext(this.deviceId())());
 
-  /**
-   * Pending handle for the auto-select scroll timer below. Tracked so a re-run of the effect
-   * (or component destruction) can cancel a still-pending callback before it fires against a
-   * viewport that's since moved on or torn down.
-   */
-  private pendingScrollTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  /** Cancels the scroll to the playing file that is still waiting for the list to be drawn. */
+  private cancelPendingScroll: () => void = () => undefined;
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    const clearPendingScroll = () => {
-      if (this.pendingScrollTimeoutId !== null) {
-        clearTimeout(this.pendingScrollTimeoutId);
-        this.pendingScrollTimeoutId = null;
-      }
-    };
-    destroyRef.onDestroy(clearPendingScroll);
+    inject(DestroyRef).onDestroy(() => this.cancelPendingScroll());
 
     // Effect to automatically select and position viewport to show the currently playing file
     effect(() => {
       const playingFile = this.currentPlayingFile();
       const fileContext = this.playerFileContext();
+      const isLoading = this.directoryContents().isLoading;
       const items = this.directoriesAndFiles();
       const viewport = this.viewport();
 
-      // Only proceed if we have a playing file and directory content is loaded
-      if (!playingFile || items.length === 0 || !viewport) {
+      // Ahead of every early return, so a waiting scroll never lands in another folder.
+      this.cancelPendingScroll();
+
+      // While the next folder loads, the rows are still the previous folder's.
+      if (!playingFile || items.length === 0 || !viewport || isLoading) {
         return;
       }
 
@@ -207,38 +204,36 @@ export class DirectoryFilesComponent {
       if (playingFileIndex !== -1) {
         // Select the playing file
         this.selectedItem.set(items[playingFileIndex]);
-
-        // Now that we're using *cdkVirtualFor, the viewport properly initializes
-        // Wait for viewport to be ready, then perform a single smooth scroll to centered position
-        clearPendingScroll();
-        this.pendingScrollTimeoutId = setTimeout(() => {
-          this.pendingScrollTimeoutId = null;
-
-          // The component (and its viewport) may have torn down between scheduling this
-          // callback and it firing; bail out rather than calling into a dead viewport.
-          if (typeof viewport.getDataLength !== 'function') {
-            return;
-          }
-
-          const dataLength = viewport.getDataLength();
-
-          if (dataLength === 0) {
-            console.warn('⚠️ Viewport not initialized');
-            return;
-          }
-
-          // Calculate centered position
-          viewport.checkViewportSize();
-          const viewportHeight = viewport.getViewportSize();
-          const itemHeight = 42;
-          const offsetToCenter = Math.max(0, viewportHeight / 2 - itemHeight / 2);
-          const targetOffset = Math.max(0, playingFileIndex * itemHeight - offsetToCenter);
-
-          // Single smooth scroll directly to centered position
-          viewport.scrollToOffset(targetOffset, 'smooth');
-        }, 150);
+        this.centreRowWhenDrawn(viewport, playingFileIndex);
       }
     });
+  }
+
+  /**
+   * Smoothly scrolls the row at `index` to the middle of the list once the list has been drawn.
+   * A list that was only just created has not measured itself and would lose the scroll, so it is
+   * first waited on for its rendered range, then for one more render that gives it its full height.
+   */
+  private centreRowWhenDrawn(viewport: CdkVirtualScrollViewport, index: number): void {
+    const render = afterNextRender(
+      {
+        read: () => {
+          if (viewport.getRenderedRange().end === 0) {
+            const measured = viewport.renderedRangeStream
+              .pipe(take(1))
+              .subscribe(() => this.centreRowWhenDrawn(viewport, index));
+            this.cancelPendingScroll = () => measured.unsubscribe();
+            return;
+          }
+
+          viewport.checkViewportSize();
+          const offset = index * ROW_HEIGHT_PX - (viewport.getViewportSize() - ROW_HEIGHT_PX) / 2;
+          viewport.scrollToOffset(Math.max(0, offset), 'smooth');
+        },
+      },
+      { injector: this.injector }
+    );
+    this.cancelPendingScroll = () => render.destroy();
   }
 
   isDirectory(item: DirectoryItem | FileItem): item is DirectoryItem {

@@ -193,6 +193,27 @@ describe('SearchResultsComponent', () => {
     expect(component.selectedItem()).toEqual(files[0]);
   });
 
+  it('scrolls the playing row into view once it is drawn', async () => {
+    const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
+    const currentFile = signal<LaunchedFile>({
+      storageKey: 'device-1-SD',
+      file: files[1],
+      parentPath: '/',
+      launchedAt: Date.now(),
+      isCompatible: true,
+    });
+
+    const { fixture } = await renderWithResults(files, {
+      getCurrentFile: vi.fn(() => currentFile.asReadonly()),
+      getLaunchMode: vi.fn(() => signal(LaunchMode.Search).asReadonly()),
+    });
+    await fixture.whenStable();
+
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
+      fixture.nativeElement.querySelector('[data-item-path="/b.sid"]'),
+    ]);
+  });
+
   it('resolves a null search state to safe defaults', () => {
     const { component } = render();
 

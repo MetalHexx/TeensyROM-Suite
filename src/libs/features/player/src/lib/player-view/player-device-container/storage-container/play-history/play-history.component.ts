@@ -6,6 +6,8 @@ import {
   computed,
   signal,
   effect,
+  Injector,
+  afterNextRender,
 } from '@angular/core';
 
 import { PLAYER_CONTEXT, IPlayerContext, HistoryEntry } from '@teensyrom-nx/application';
@@ -29,6 +31,7 @@ export class PlayHistoryComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
 
+  private readonly injector = inject(Injector);
   private readonly playerContext: IPlayerContext = inject(PLAYER_CONTEXT);
 
   // Computed signal for play history
@@ -119,17 +122,19 @@ export class PlayHistoryComponent {
       return;
     }
 
-    // Use setTimeout to ensure the DOM is updated after the selection change
-    setTimeout(() => {
-      // Find the DOM element for the selected entry using the data-index attribute
-      const targetElement = document.querySelector(`.history-list-item[data-index="${index}"]`);
+    afterNextRender(
+      () => {
+        // Find the DOM element for the selected entry using the data-index attribute
+        const targetElement = document.querySelector(`.history-list-item[data-index="${index}"]`);
 
-      if (targetElement) {
-        targetElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }
-    }, 0);
+        if (targetElement) {
+          targetElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        }
+      },
+      { injector: this.injector }
+    );
   }
 }
