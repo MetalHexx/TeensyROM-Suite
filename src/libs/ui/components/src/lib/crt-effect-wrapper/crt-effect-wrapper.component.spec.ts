@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { vi, Mock } from 'vitest';
 import { CrtEffectWrapperComponent } from './crt-effect-wrapper.component';
 import { CrtSettings } from './crt-settings.interface';
@@ -400,10 +400,10 @@ describe('CrtEffectWrapperComponent WebGL Video Support (mocked as supported)', 
   imports: [CrtEffectWrapperComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <lib-crt-effect-wrapper #crtWrapper [settings]="settings" [enabled]="enabled">
+    <lib-crt-effect-wrapper #crtWrapper [settings]="settings" [enabled]="enabled()">
       <div class="image-container">
         @if (showImage) {
-          <img class="carousel-image current" [src]="currentImageSrc" alt="Test image" />
+          <img class="carousel-image current" [src]="currentImageSrc()" alt="Test image" />
         }
       </div>
     </lib-crt-effect-wrapper>
@@ -411,9 +411,9 @@ describe('CrtEffectWrapperComponent WebGL Video Support (mocked as supported)', 
 })
 class TestHostWithImageComponent {
   settings: CrtSettings = DEFAULT_CRT_SETTINGS;
-  enabled = true;
+  enabled = signal(true);
   showImage = true;
-  currentImageSrc = 'image1.jpg';
+  currentImageSrc = signal('image1.jpg');
 }
 
 describe('CrtEffectWrapperComponent Image Cycling (refreshImage)', () => {
@@ -509,7 +509,7 @@ describe('CrtEffectWrapperComponent Image Cycling (refreshImage)', () => {
     const initialCallCount = mockRendererInstance.setImageElement.mock.calls.length;
 
     // Change image source and trigger refresh
-    hostComponent.currentImageSrc = 'image2.jpg';
+    hostComponent.currentImageSrc.set('image2.jpg');
     fixture.detectChanges();
     crtWrapper.refreshImage();
     fixture.detectChanges();
@@ -619,7 +619,7 @@ describe('CrtEffectWrapperComponent still image cross-fade', () => {
 
   it('does not fade while effects are off', async () => {
     await showImage('one.png');
-    fixture.componentInstance.enabled = false;
+    fixture.componentInstance.enabled.set(false);
     fixture.detectChanges();
 
     await showImage('two.png');
