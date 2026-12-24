@@ -504,6 +504,40 @@ describe('NavRailComponent', () => {
     });
   });
 
+  describe('Redraw without a manual refresh', () => {
+    let rail: HTMLElement;
+
+    beforeEach(async () => {
+      hostComponent.items.set(mockItems);
+      // Settle on real timers first: a redraw still pending there would block the faked ones.
+      await hostFixture.whenStable();
+      vi.useFakeTimers();
+      rail = hostFixture.debugElement.query(By.directive(NavRailComponent)).nativeElement;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the expanded rail after a hover', async () => {
+      rail.dispatchEvent(new MouseEvent('mouseenter'));
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(rail.querySelector('.nav-rail')?.classList).toContain('expanded');
+    });
+
+    it('passes the new tooltip text to the pin button after a click', async () => {
+      const iconButton = hostFixture.debugElement.query(
+        By.css('.nav-rail__pin-button lib-icon-button')
+      );
+
+      rail.querySelector<HTMLButtonElement>('.nav-rail__pin-button button')?.click();
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(iconButton.componentInstance.tooltip().body).toBe('Unpin navigation');
+    });
+  });
+
   describe('Pin Button Functionality', () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -666,7 +700,7 @@ describe('NavRailComponent', () => {
       component.onPinClick();
       hostFixture.detectChanges();
 
-      expect(component.pinTooltip.body).toBe('Unpin navigation');
+      expect(component.pinTooltip().body).toBe('Unpin navigation');
 
       // Clean up
       component.onMouseLeave();
@@ -676,12 +710,12 @@ describe('NavRailComponent', () => {
     it('should update tooltip to "Pin navigation" when unpinned', () => {
       component.onPinClick();
       hostFixture.detectChanges();
-      expect(component.pinTooltip.body).toBe('Unpin navigation');
+      expect(component.pinTooltip().body).toBe('Unpin navigation');
 
       component.onPinClick();
       hostFixture.detectChanges();
 
-      expect(component.pinTooltip.body).toBe('Pin navigation');
+      expect(component.pinTooltip().body).toBe('Pin navigation');
     });
 
     it('should not expand on mouse enter when already pinned', () => {

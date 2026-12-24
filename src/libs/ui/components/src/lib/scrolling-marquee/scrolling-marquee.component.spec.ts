@@ -138,6 +138,16 @@ describe('ScrollingMarqueeComponent', () => {
       expect(contentElement?.classList.contains('scrolling')).toBe(true);
     });
 
+    it('should re-check scrolling when the text changes', async () => {
+      componentRef.setInput('text', 'Hello World');
+      await fixture.whenStable();
+      expect(component.shouldScroll()).toBe(true);
+
+      componentRef.setInput('text', '');
+      await fixture.whenStable();
+      expect(component.shouldScroll()).toBe(false);
+    });
+
     it('should have marquee-container element', () => {
       const containerElement = fixture.nativeElement.querySelector('.marquee-container');
       expect(containerElement).toBeTruthy();

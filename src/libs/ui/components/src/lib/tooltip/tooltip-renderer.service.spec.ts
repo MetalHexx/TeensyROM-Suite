@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RendererFactory2 } from '@angular/core';
+import { provideAnimations } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TooltipRendererService } from './tooltip-renderer.service';
 import { TooltipConfig, TooltipPosition, TooltipTitleColor } from './tooltip.directive';
@@ -15,7 +16,6 @@ describe('TooltipRendererService', () => {
     removeClass: ReturnType<typeof vi.fn>;
     setStyle: ReturnType<typeof vi.fn>;
     appendChild: ReturnType<typeof vi.fn>;
-    removeChild: ReturnType<typeof vi.fn>;
   };
   let mockTriggerElement: HTMLElement;
   let mockTooltipElement: HTMLElement;
@@ -31,7 +31,6 @@ describe('TooltipRendererService', () => {
       removeClass: vi.fn(),
       setStyle: vi.fn(),
       appendChild: vi.fn(),
-      removeChild: vi.fn(),
     };
 
     // Create mock RendererFactory2
@@ -349,6 +348,7 @@ describe('TooltipRendererService', () => {
 
     it('should remove tooltip element from DOM', () => {
       vi.useFakeTimers();
+      const removeSpy = vi.spyOn(mockTooltipElement, 'remove');
       service.destroyTooltip(mockTooltipElement, mockTriggerElement);
 
       // Should removeClass to trigger fade-out
@@ -356,7 +356,7 @@ describe('TooltipRendererService', () => {
 
       // Should remove from DOM after animation (150ms)
       vi.advanceTimersByTime(150);
-      expect(mockRenderer.removeChild).toHaveBeenCalledWith(document.body, mockTooltipElement);
+      expect(removeSpy).toHaveBeenCalled();
       vi.useRealTimers();
     });
   });
@@ -655,7 +655,6 @@ describe('TooltipRendererService', () => {
       // Reset mock to track calls
       mockRenderer.setAttribute.mockClear();
       mockRenderer.removeAttribute.mockClear();
-      mockRenderer.removeChild.mockClear();
       mockRenderer.removeClass.mockClear();
       
       const trigger = document.createElement('button');
@@ -671,6 +670,7 @@ describe('TooltipRendererService', () => {
       expect(tooltipId).toMatch(/^tooltip-\d+$/);
 
       // Destroy and verify cleanup
+      const removeSpy = vi.spyOn(tooltip, 'remove');
       service.destroyTooltip(tooltip, trigger);
 
       // Verify ARIA relationship was removed
@@ -681,9 +681,27 @@ describe('TooltipRendererService', () => {
       
       // Verify tooltip removal from DOM after animation
       vi.advanceTimersByTime(150);
-      expect(mockRenderer.removeChild).toHaveBeenCalledWith(document.body, tooltip);
+      expect(removeSpy).toHaveBeenCalled();
       
       vi.useRealTimers();
     });
+  });
+});
+
+describe('TooltipRendererService with the real renderer', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('removes a closed tooltip from the page without waiting for a redraw', () => {
+    TestBed.configureTestingModule({ providers: [provideAnimations()] });
+    const service = TestBed.inject(TooltipRendererService);
+    const trigger = document.body.appendChild(document.createElement('button'));
+    vi.useFakeTimers();
+
+    const tooltip = service.createTooltip({ body: 'Test' }, trigger);
+    service.destroyTooltip(tooltip, trigger);
+    vi.advanceTimersByTime(150);
+
+    expect(tooltip.isConnected).toBe(false);
+    trigger.remove();
   });
 });
