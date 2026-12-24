@@ -10,7 +10,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  NgZone,
   inject,
   input,
   output,
@@ -106,7 +105,7 @@ class WaveFeedDriverComponent {
   private restarted = true;
 
   constructor() {
-    const timer = inject(NgZone).runOutsideAngular(() => setInterval(() => this.feed(), TICK_MS));
+    const timer = setInterval(() => this.feed(), TICK_MS);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
       this.renderer.discardFeed(this.bank());

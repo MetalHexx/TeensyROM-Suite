@@ -1,4 +1,4 @@
-import { Injectable, NgZone, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import type { AsidSenderEvent, IAsidSenderLink, SelfTestResult } from '@teensyrom-nx/application';
 import {
   ASID_SENDER_IDENTITY,
@@ -39,7 +39,6 @@ type Settle = (reply: SenderToApp | null) => void;
 @Injectable({ providedIn: 'root' })
 export class AsidSenderLinkService implements IAsidSenderLink {
   private readonly page = inject(SENDER_PAGE);
-  private readonly zone = inject(NgZone);
 
   private listener: ((event: AsidSenderEvent) => void) | null = null;
   private connection: Connection | null = null;
@@ -86,9 +85,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     };
     this.connection = connection;
 
-    this.zone.runOutsideAngular(() => {
-      channel.port1.onmessage = (event) => this.receive(event.data);
-    });
+    channel.port1.onmessage = (event) => this.receive(event.data);
     frame.addEventListener('load', () => {
       if (this.connection !== connection || connection.connected) {
         return;
@@ -238,7 +235,7 @@ export class AsidSenderLinkService implements IAsidSenderLink {
     if (!isSenderToApp(data)) {
       return;
     }
-    this.zone.run(() => this.dispatch(data));
+    this.dispatch(data);
   }
 
   private dispatch(data: SenderToApp): void {
