@@ -263,6 +263,7 @@ describe('Device Generators', () => {
           deviceId: 'custom-id',
           type: TeensyStorageType.Sd,
           available: false,
+          indexExists: false,
         };
         const device = generateDevice({ sdStorage: customStorage });
 
@@ -274,6 +275,7 @@ describe('Device Generators', () => {
           deviceId: 'custom-id',
           type: TeensyStorageType.Usb,
           available: false,
+          indexExists: false,
         };
         const device = generateDevice({ usbStorage: customStorage });
 
@@ -358,11 +360,13 @@ describe('Device Generators', () => {
             deviceId: 'test-id',
             type: TeensyStorageType.Sd,
             available: false,
+            indexExists: false,
           },
           usbStorage: {
             deviceId: 'test-id',
             type: TeensyStorageType.Usb,
             available: false,
+            indexExists: false,
           },
         });
 

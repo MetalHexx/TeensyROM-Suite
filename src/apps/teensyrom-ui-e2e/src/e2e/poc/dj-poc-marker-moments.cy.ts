@@ -162,7 +162,7 @@ describe('DJ Poc marker rows — real-browser tick alignment and reflow', () => 
           const range = Number(maxAttr);
           const expectedPercent = ((expectedOffset + range) / (2 * range)) * 100;
 
-          cy.get('@track').then(($track) => {
+          cy.get<JQuery<HTMLElement>>('@track').then(($track) => {
             const trackRect = $track[0].getBoundingClientRect();
             const expectedLeft = trackRect.left + (expectedPercent / 100) * trackRect.width;
             const distances = [...$track[0].querySelectorAll<HTMLElement>('.marker-tick')].map(
