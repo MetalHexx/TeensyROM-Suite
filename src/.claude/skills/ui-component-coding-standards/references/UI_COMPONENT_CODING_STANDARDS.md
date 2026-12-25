@@ -19,6 +19,10 @@ This document establishes coding standards and best practices for the TeensyROM 
 
 **Rationale**: Signals provide better type safety, reactive ergonomics, and performance. They align with modern Angular patterns and our testing approach.
 
+### Change Detection
+
+**Standard**: Components are `OnPush`. The app has no zone.js, so Angular redraws only when a signal or an input changes: anything on screen lives in a signal or an input. Code that needs the new page waits with `afterNextRender`, not a timer.
+
 ### Input Properties
 
 **Standard**: Use Angular's modern `input()` function with explicit typing and default values
@@ -132,8 +136,8 @@ export class ExampleComponent implements OnInit, OnDestroy {
   itemSelected = output<string>();
 
   // 3. Public properties
-  isLoading = false;
-  items: string[] = [];
+  isLoading = signal(false);
+  items = signal<string[]>([]);
 
   // 4. Private properties
   private subscription = new Subscription();
@@ -544,6 +548,7 @@ When creating new components, ensure:
 - [ ] Class members are ordered according to standards
 - [ ] Imports are organized correctly
 - [ ] Public APIs are documented with JSDoc
+- [ ] Component is `OnPush`; everything on screen is a signal or an input
 - [ ] Component is added to appropriate "Used In" sections
 
 ---
