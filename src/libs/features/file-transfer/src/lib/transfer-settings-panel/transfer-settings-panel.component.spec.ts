@@ -111,10 +111,9 @@ describe('TransferSettingsPanelComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  // The fake fails on a timer that whenStable() no longer waits for, so redraw until it shows.
+  // The fake fails on a timer that whenStable() does not wait for. The panel redraws by itself.
   const awaitSettingsError = () =>
     vi.waitFor(() => {
-      fixture.detectChanges();
       expect(query('settings-error')?.textContent).toContain('Engine offline');
     });
 
