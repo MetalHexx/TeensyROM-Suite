@@ -13,10 +13,11 @@ import { WritableStore } from './index';
 function applyFileTransferSettings(
   state: SettingsState,
   fileTransferSettings: FileTransferSettings
-): Pick<SettingsState, 'settings' | 'storedCurrent' | 'history'> {
+): Pick<SettingsState, 'settings' | 'savedSettings' | 'storedCurrent' | 'history'> {
   const withValues = (settings: Settings): Settings => ({ ...settings, fileTransferSettings });
   return {
     settings: state.settings ? withValues(state.settings) : state.settings,
+    savedSettings: state.savedSettings ? withValues(state.savedSettings) : state.savedSettings,
     storedCurrent: state.storedCurrent ? withValues(state.storedCurrent) : state.storedCurrent,
     history: state.history.map(withValues),
   };

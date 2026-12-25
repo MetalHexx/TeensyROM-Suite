@@ -192,10 +192,11 @@ export class AudioSettingsSectionComponent {
       const fg = this.audioFormGroup();
       if (!fg) return;
 
-      const savedValue = fg.get('useOpusEncoding')?.value;
-      if (savedValue !== null && savedValue !== undefined) {
-        this.useOpusEncoding.set(savedValue);
-        this.audioStreamService.setUseOpusEncoding(savedValue);
+      // Only the screen follows the form here. It can hold what undo brought back and nothing
+      // saved, so the decode mode is left to whatever starts the stream.
+      const formValue = fg.get('useOpusEncoding')?.value;
+      if (formValue !== null && formValue !== undefined) {
+        this.useOpusEncoding.set(formValue);
       }
 
       // Watch for subsequent toggle changes to keep service in sync and prevent
@@ -232,20 +233,14 @@ export class AudioSettingsSectionComponent {
   }
 
   /**
-   * Re-reads the values this component holds copies of. Never writes the form, saves, or starts
-   * or stops a stream; the app's audio bootstrap starts and stops streams from the stored settings.
+   * Re-reads the values this component holds copies of. Never writes the form, saves, touches the
+   * audio service, or starts or stops a stream. The app's audio bootstrap starts and stops streams
+   * from the stored settings.
    */
   private refreshFromForm(fg: FormGroup): void {
     this.isAudioStreamEnabled.set(fg.get('enableAudioStream')?.value === true);
 
-    const useOpus: boolean = fg.get('useOpusEncoding')?.value ?? true;
-    if (useOpus !== this.useOpusEncoding()) {
-      this.useOpusEncoding.set(useOpus);
-      // A live stream keeps its codec: the server still encodes with the saved setting
-      if (!this.audioStore.isStreaming() && !this.audioStore.isConnecting()) {
-        this.audioStreamService.setUseOpusEncoding(useOpus);
-      }
-    }
+    this.useOpusEncoding.set(fg.get('useOpusEncoding')?.value ?? true);
 
     const savedChannels: ChannelConfig[] = fg.get('channels')?.value ?? [];
     if (savedChannels.length > 0) {

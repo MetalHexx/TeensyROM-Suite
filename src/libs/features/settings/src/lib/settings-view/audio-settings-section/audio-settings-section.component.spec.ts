@@ -352,7 +352,7 @@ describe('AudioSettingsSectionComponent', () => {
       await fixture.whenStable();
     };
 
-    it('should re-read the codec and channels without saving or restarting the stream', async () => {
+    it('should re-read the codec and channels without touching the audio service or the stream', async () => {
       mockDevices.set(createMockDevices());
       fixture.detectChanges();
       await fixture.whenStable();
@@ -362,22 +362,10 @@ describe('AudioSettingsSectionComponent', () => {
 
       expect(component.useOpusEncoding()).toBe(false);
       expect(component.channelConfigs()).toEqual(channels);
-      expect(mockAudioStreamService.setUseOpusEncoding).toHaveBeenLastCalledWith(false);
+      expect(mockAudioStreamService.setUseOpusEncoding).not.toHaveBeenCalled();
       expect(mockSettingsFormService.saveSettings).not.toHaveBeenCalled();
       expect(startStreamSpy).not.toHaveBeenCalled();
       expect(stopStreamSpy).not.toHaveBeenCalled();
-    });
-
-    it('should leave the codec of a live stream alone', async () => {
-      mockIsStreaming.set(true);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      vi.mocked(mockAudioStreamService.setUseOpusEncoding!).mockClear();
-
-      await patchSilently({ useOpusEncoding: false }, 1);
-
-      expect(component.useOpusEncoding()).toBe(false);
-      expect(mockAudioStreamService.setUseOpusEncoding).not.toHaveBeenCalled();
     });
   });
 

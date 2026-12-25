@@ -34,6 +34,7 @@ export function loadSettings(writableStore: WritableStore<SettingsState>, settin
           return {
             ...state,
             settings,
+            savedSettings: settings,
             history: [], // Start with empty history
             historyPosition: -1, // At current (end of history)
             isLoading: false,
