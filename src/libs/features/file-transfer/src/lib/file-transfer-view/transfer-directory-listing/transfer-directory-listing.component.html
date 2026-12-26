@@ -37,7 +37,7 @@
       } @else {
       <div class="viewport-wrapper">
         <cdk-virtual-scroll-viewport
-          itemSize="42"
+          [itemSize]="resultHeight"
           class="listing-viewport scroll-edge-end"
           minBufferPx="200"
           maxBufferPx="400"
@@ -73,7 +73,7 @@
     } @else {
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
-        itemSize="42"
+        [itemSize]="rowHeight"
         class="listing-viewport scroll-edge-end"
         minBufferPx="200"
         maxBufferPx="400"

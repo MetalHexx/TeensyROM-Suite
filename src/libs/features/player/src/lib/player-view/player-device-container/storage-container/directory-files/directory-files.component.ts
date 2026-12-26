@@ -16,6 +16,7 @@ import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrollin
 import { take } from 'rxjs';
 import {
   DirectoryItemComponent,
+  STORAGE_ITEM_HEIGHT_PX,
   ScalingCardComponent,
   StorageDeviceItemComponent,
 } from '@teensyrom-nx/ui/components';
@@ -31,9 +32,6 @@ import {
 import { FileItemComponent } from './file-item/file-item.component';
 import { DirectoryTrailContainerComponent } from '../directory-trail-container/directory-trail-container.component';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
-
-/** Height of one listing row. Must match `itemSize` in the template. */
-const ROW_HEIGHT_PX = 42;
 
 /**
  * Smart container component for displaying and managing directory contents (folders and files).
@@ -52,7 +50,7 @@ const ROW_HEIGHT_PX = 42;
  * - Error state visualization
  *
  * **Virtual Scrolling Configuration**:
- * - itemSize: 42px (measured height of .file-list-item)
+ * - itemSize: the height of a storage row, `STORAGE_ITEM_HEIGHT_PX`
  * - minBufferPx: 200px (pre-render buffer above/below viewport)
  * - maxBufferPx: 400px (maximum buffer before recycling)
  *
@@ -84,6 +82,8 @@ export class DirectoryFilesComponent {
 
   /** The list currently on screen, used to scroll to the currently playing file. */
   private readonly viewport = viewChild('viewport', { read: CdkVirtualScrollViewport });
+
+  protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
 
   private readonly injector = inject(Injector);
   private readonly storageStore = inject(StorageStore);
@@ -226,7 +226,7 @@ export class DirectoryFilesComponent {
         }
 
         viewport.checkViewportSize();
-        const offset = index * ROW_HEIGHT_PX - (viewport.getViewportSize() - ROW_HEIGHT_PX) / 2;
+        const offset = index * this.rowHeight - (viewport.getViewportSize() - this.rowHeight) / 2;
         viewport.scrollToOffset(Math.max(0, offset), 'smooth');
       },
       { injector: this.injector }

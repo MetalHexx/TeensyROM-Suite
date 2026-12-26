@@ -25,6 +25,8 @@ import {
   DragChipComponent,
   EmptyStateMessageComponent,
   IconButtonComponent,
+  STORAGE_ITEM_HEIGHT_PX,
+  STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX,
   StorageItemActionsComponent,
   StorageItemComponent,
   TooltipPosition,
@@ -81,6 +83,9 @@ export class DjDirectoryListingComponent {
     const key = activeStorageKey(this.activeStorage());
     return key ? this.storageStore.storageEntries()[key] ?? null : null;
   });
+
+  protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
+  protected readonly resultHeight = STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX;
 
   readonly isLoading = computed(() => this.entry()?.isLoading ?? false);
   readonly error = computed(() => this.entry()?.error ?? null);

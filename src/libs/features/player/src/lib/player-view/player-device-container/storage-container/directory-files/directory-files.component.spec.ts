@@ -2,7 +2,8 @@ import { vi } from 'vitest';
 import { of, Subject, type Observable } from 'rxjs';
 import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkFixedSizeVirtualScroll, ScrollingModule } from '@angular/cdk/scrolling';
+import { By } from '@angular/platform-browser';
 import { DeviceStore, StorageStore } from '@teensyrom-nx/application';
 import type { IPlayerContext, LaunchedFile, PlayerFileContext } from '@teensyrom-nx/application';
 import {
@@ -14,7 +15,7 @@ import {
   FileItemType,
   type StorageDirectory,
 } from '@teensyrom-nx/domain';
-import { StorageItemComponent } from '@teensyrom-nx/ui/components';
+import { STORAGE_ITEM_HEIGHT_PX, StorageItemComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { createMockStorageService, createTestFileItem, createTestStorageDirectory } from '@teensyrom-nx/testing/fixtures';
 import { DirectoryFilesComponent } from './directory-files.component';
@@ -239,11 +240,16 @@ describe('DirectoryFilesComponent', () => {
     });
   });
 
-  it('initializes the virtual scroll viewport with the configured item size', async () => {
-    const { fixture } = await renderWithStorageLevelContent();
-    const viewport = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport');
+  it('tells the virtual scroll viewport the height of a storage row', async () => {
+    const { fixture } = await renderWithStorageLevelContent(
+      {},
+      { realChildren: [ScrollingModule] }
+    );
+    const strategy = fixture.debugElement
+      .query(By.directive(CdkFixedSizeVirtualScroll))
+      .injector.get(CdkFixedSizeVirtualScroll);
 
-    expect(viewport.getAttribute('itemsize')).toBe('42');
+    expect(strategy.itemSize).toBe(STORAGE_ITEM_HEIGHT_PX);
   });
 
   describe('header slot', () => {
@@ -293,8 +299,8 @@ describe('DirectoryFilesComponent', () => {
   });
 
   describe('jumping to the playing file', () => {
-    // A 420px list of 42px rows has (420 - 42) / 2 = 189px above a centred row.
-    const centred = (index: number) => index * 42 - 189;
+    // A 420px list of 40px rows has (420 - 40) / 2 = 190px above a centred row.
+    const centred = (index: number) => index * 40 - 190;
 
     let scrolls: { top?: number; behavior?: ScrollBehavior; listHeight?: string }[];
     let originalScrollTo: PropertyDescriptor | undefined;
@@ -400,7 +406,7 @@ describe('DirectoryFilesComponent', () => {
       play(files[10]);
       await fixture.whenStable();
 
-      expect(scrolls).toEqual([{ top: centred(10), behavior: 'smooth', listHeight: '4200px' }]);
+      expect(scrolls).toEqual([{ top: centred(10), behavior: 'smooth', listHeight: '4000px' }]);
       expect(row(files[10])?.getAttribute('data-is-playing')).toBe('true');
       expect(row(files[10])?.querySelector('lib-storage-item')?.classList).toContain('selected');
     });
@@ -414,7 +420,7 @@ describe('DirectoryFilesComponent', () => {
       await vi.waitFor(() => expect(scrolls).not.toHaveLength(0));
       await fixture.whenStable();
 
-      expect(scrolls).toEqual([{ top: centred(50), behavior: 'smooth', listHeight: '4200px' }]);
+      expect(scrolls).toEqual([{ top: centred(50), behavior: 'smooth', listHeight: '4000px' }]);
     });
 
     it('waits in shuffle mode for both a large folder and its file context', async () => {
@@ -447,7 +453,7 @@ describe('DirectoryFilesComponent', () => {
       });
       await fixture.whenStable();
 
-      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '210000px' }]);
+      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '200000px' }]);
     });
 
     it('does not scroll while leaving the playing folder for one that loads slowly', async () => {
@@ -505,7 +511,7 @@ describe('DirectoryFilesComponent', () => {
       await vi.waitFor(() => expect(scrolls).not.toHaveLength(0));
       await fixture.whenStable();
 
-      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '210000px' }]);
+      expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '200000px' }]);
     });
   });
 

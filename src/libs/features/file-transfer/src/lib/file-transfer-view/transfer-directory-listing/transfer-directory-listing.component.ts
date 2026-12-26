@@ -7,6 +7,8 @@ import {
   DirectoryItemComponent,
   EmptyStateMessageComponent,
   IconButtonComponent,
+  STORAGE_ITEM_HEIGHT_PX,
+  STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX,
   ScalingCardComponent,
   StorageItemActionsComponent,
   StorageItemComponent,
@@ -55,6 +57,9 @@ export class TransferDirectoryListingComponent {
   private readonly selectedDirectoryState = computed(() =>
     this.storageStore.getSelectedDirectoryState(this.deviceId())()
   );
+
+  protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
+  protected readonly resultHeight = STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX;
 
   readonly directories = computed<DirectoryItem[]>(
     () => this.selectedDirectoryState()?.directory?.directories ?? []

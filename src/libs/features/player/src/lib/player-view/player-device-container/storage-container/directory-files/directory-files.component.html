@@ -22,7 +22,7 @@
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
         #viewport
-        itemSize="42"
+        [itemSize]="rowHeight"
         class="files-viewport"
         minBufferPx="200"
         maxBufferPx="400"
@@ -48,7 +48,7 @@
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
         #viewport
-        itemSize="42"
+        [itemSize]="rowHeight"
         class="files-viewport"
         minBufferPx="200"
         maxBufferPx="400"
