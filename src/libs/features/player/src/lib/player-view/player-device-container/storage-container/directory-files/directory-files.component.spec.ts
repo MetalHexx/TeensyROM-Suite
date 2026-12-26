@@ -15,7 +15,11 @@ import {
   FileItemType,
   type StorageDirectory,
 } from '@teensyrom-nx/domain';
-import { STORAGE_ITEM_HEIGHT_PX, StorageItemComponent } from '@teensyrom-nx/ui/components';
+import {
+  KeepDrawnDirective,
+  STORAGE_ITEM_HEIGHT_PX,
+  StorageItemComponent,
+} from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { createMockStorageService, createTestFileItem, createTestStorageDirectory } from '@teensyrom-nx/testing/fixtures';
 import { DirectoryFilesComponent } from './directory-files.component';
@@ -393,6 +397,15 @@ describe('DirectoryFilesComponent', () => {
           }),
         row: (file: FileItem): HTMLElement | null =>
           rendered.fixture.nativeElement.querySelector(`[data-item-path="${file.path}"]`),
+        takeOffThePage: () => rendered.fixture.nativeElement.remove(),
+        /** Puts the list back and has it say it was measured, as a browser's resize would. */
+        putBack: () => {
+          document.body.appendChild(rendered.fixture.nativeElement);
+          rendered.fixture.debugElement
+            .query(By.directive(KeepDrawnDirective))
+            .injector.get(KeepDrawnDirective)
+            .measured.emit();
+        },
       };
     }
 
@@ -512,6 +525,49 @@ describe('DirectoryFilesComponent', () => {
       await fixture.whenStable();
 
       expect(scrolls).toEqual([{ top: centred(4000), behavior: 'smooth', listHeight: '200000px' }]);
+    });
+
+    it('waits for a list off the page to come back, then scrolls to the latest file', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play, row, takeOffThePage, putBack } = renderList({
+        '/': folderOf(files),
+      });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      await fixture.whenStable();
+
+      takeOffThePage();
+      play(files[20]);
+      await fixture.whenStable();
+      play(files[60]);
+      await fixture.whenStable();
+      expect(scrolls).toEqual([]);
+
+      putBack();
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(60), behavior: 'smooth', listHeight: '4000px' }]);
+    });
+
+    it('drops a scroll waiting for a list off the page when the folder changes', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, open, play, row, takeOffThePage, putBack } = renderList({
+        '/': folderOf(files),
+        '/next': folderOf(createFiles(100, '/next')),
+      });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      await fixture.whenStable();
+
+      takeOffThePage();
+      play(files[50]);
+      await fixture.whenStable();
+      await open('/next');
+      await fixture.whenStable();
+      putBack();
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([]);
     });
   });
 

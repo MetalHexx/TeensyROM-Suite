@@ -37,6 +37,7 @@
       } @else {
       <div class="viewport-wrapper">
         <cdk-virtual-scroll-viewport
+          libKeepDrawn
           [itemSize]="resultHeight"
           class="listing-viewport scroll-edge-end"
           minBufferPx="200"
@@ -73,6 +74,7 @@
     } @else {
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
+        [libKeepDrawn]="listing()"
         [itemSize]="rowHeight"
         class="listing-viewport scroll-edge-end"
         minBufferPx="200"

@@ -16,6 +16,7 @@ import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrollin
 import { take } from 'rxjs';
 import {
   DirectoryItemComponent,
+  KeepDrawnDirective,
   STORAGE_ITEM_HEIGHT_PX,
   ScalingCardComponent,
   StorageDeviceItemComponent,
@@ -71,6 +72,7 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
     ScrollingModule,
     DirectoryTrailContainerComponent,
     SearchToolbarComponent,
+    KeepDrawnDirective,
   ],
   templateUrl: './directory-files.component.html',
   styleUrls: ['./directory-files.component.scss'],
@@ -82,6 +84,7 @@ export class DirectoryFilesComponent {
 
   /** The list currently on screen, used to scroll to the currently playing file. */
   private readonly viewport = viewChild('viewport', { read: CdkVirtualScrollViewport });
+  private readonly keepDrawn = viewChild('viewport', { read: KeepDrawnDirective });
 
   protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
 
@@ -118,6 +121,12 @@ export class DirectoryFilesComponent {
   readonly selectedDirectoryState = computed(() =>
     this.storageStore.getSelectedDirectoryState(this.deviceId())()
   );
+
+  /** Names the folder on screen: its list only goes back to where it was left in the same folder. */
+  readonly listing = computed(() => {
+    const state = this.selectedDirectoryState();
+    return `${this.deviceId()}/${state?.storageType}:${state?.currentPath}`;
+  });
 
   readonly directoryContents = computed(() => {
     const state = this.selectedDirectoryState();
@@ -177,12 +186,13 @@ export class DirectoryFilesComponent {
       const isLoading = this.directoryContents().isLoading;
       const items = this.directoriesAndFiles();
       const viewport = this.viewport();
+      const keepDrawn = this.keepDrawn();
 
       // Ahead of every early return, so a waiting scroll never lands in another folder.
       this.cancelPendingScroll();
 
       // While the next folder loads, the rows are still the previous folder's.
-      if (!playingFile || items.length === 0 || !viewport || isLoading) {
+      if (!playingFile || items.length === 0 || !viewport || !keepDrawn || isLoading) {
         return;
       }
 
@@ -204,23 +214,38 @@ export class DirectoryFilesComponent {
       if (playingFileIndex !== -1) {
         // Select the playing file
         this.selectedItem.set(items[playingFileIndex]);
-        this.centreRowWhenDrawn(viewport, playingFileIndex);
+        this.centreRowWhenDrawn(viewport, keepDrawn, playingFileIndex);
       }
     });
   }
 
   /**
-   * Smoothly scrolls the row at `index` to the middle of the list once the list has been drawn.
-   * A list that was only just created has not measured itself and would lose the scroll, so it is
-   * first waited on for its rendered range, then for one more render that gives it its full height.
+   * Smoothly scrolls the row at `index` to the middle of the list once the list can be scrolled.
+   * A list that is off the page, covered by search results or play history, is waited on until it is
+   * back. A list that was only just created has not measured itself and would lose the scroll, so it
+   * is first waited on for its rendered range, then for one more render that gives it its full
+   * height.
    */
-  private centreRowWhenDrawn(viewport: CdkVirtualScrollViewport, index: number): void {
+  private centreRowWhenDrawn(
+    viewport: CdkVirtualScrollViewport,
+    keepDrawn: KeepDrawnDirective,
+    index: number
+  ): void {
     const render = afterNextRender(
       () => {
+        if (!keepDrawn.isOnPage) {
+          const back = keepDrawn.measured.subscribe(() => {
+            back.unsubscribe();
+            this.centreRowWhenDrawn(viewport, keepDrawn, index);
+          });
+          this.cancelPendingScroll = () => back.unsubscribe();
+          return;
+        }
+
         if (viewport.getRenderedRange().end === 0) {
           const measured = viewport.renderedRangeStream
             .pipe(take(1))
-            .subscribe(() => this.centreRowWhenDrawn(viewport, index));
+            .subscribe(() => this.centreRowWhenDrawn(viewport, keepDrawn, index));
           this.cancelPendingScroll = () => measured.unsubscribe();
           return;
         }

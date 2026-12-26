@@ -22,6 +22,7 @@
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
         #viewport
+        libKeepDrawn
         [itemSize]="rowHeight"
         class="files-viewport"
         minBufferPx="200"
@@ -48,6 +49,7 @@
     <div class="viewport-wrapper">
       <cdk-virtual-scroll-viewport
         #viewport
+        [libKeepDrawn]="listing()"
         [itemSize]="rowHeight"
         class="files-viewport"
         minBufferPx="200"
