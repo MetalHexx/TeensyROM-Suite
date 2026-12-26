@@ -5,7 +5,7 @@
         <lib-icon-button
           [icon]="isPinned() ? 'push_pin' : 'push_pin'"
           ariaLabel="Pin navigation rail"
-          [tooltip]="pinTooltip"
+          [tooltip]="pinTooltip()"
           size="small"
           variant="rounded-transparent"
           [color]="isPinned() ? 'highlight' : 'normal'"

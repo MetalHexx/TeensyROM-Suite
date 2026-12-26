@@ -55,7 +55,7 @@ export type PresetNameValidationFn = (name: string, existingNames: string[]) => 
     IconButtonComponent,
   ],
   templateUrl: './preset-name-dialog.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './preset-name-dialog.component.scss',
 })
 export class PresetNameDialogComponent implements OnInit {

@@ -1,4 +1,3 @@
-import '@analogjs/vitest-angular/setup-zone';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentRef } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';

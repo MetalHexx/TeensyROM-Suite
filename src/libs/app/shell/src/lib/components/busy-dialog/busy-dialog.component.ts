@@ -7,7 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
   standalone: true,
   imports: [MatDialogModule, MatProgressBarModule],
   templateUrl: './busy-dialog.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./busy-dialog.component.scss'],
 })
 export class BusyDialogComponent {

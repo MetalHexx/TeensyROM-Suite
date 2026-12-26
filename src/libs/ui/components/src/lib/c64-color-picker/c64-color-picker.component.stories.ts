@@ -10,7 +10,7 @@ import { C64_PALETTE } from '../c64-color/c64-palette';
 @Component({
   selector: 'lib-c64-color-picker-story-host',
   imports: [C64ColorPickerComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<lib-c64-color-picker label="Background" [value]="value()" />`,
 })
 class C64ColorPickerStoryHostComponent {

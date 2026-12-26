@@ -1,7 +1,7 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { TransferSearchToolbarComponent } from './transfer-search-toolbar.component';
 import { StorageStore, StorageDirectoryState, SearchState } from '@teensyrom-nx/application';
@@ -37,6 +37,7 @@ describe('TransferSearchToolbarComponent', () => {
   };
 
   beforeEach(async () => {
+    vi.useFakeTimers();
     mockStorageStore = {
       getSelectedDirectoryState: vi.fn(() => signal(directoryState()).asReadonly()),
       getSearchState: vi.fn(() => signal(null).asReadonly()),
@@ -52,47 +53,51 @@ describe('TransferSearchToolbarComponent', () => {
     createComponent();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('creates', () => {
     expect(component).toBeTruthy();
   });
 
   describe('debounced search', () => {
-    it('triggers searchFiles once after the debounce, not per keystroke', fakeAsync(() => {
+    it('triggers searchFiles once after the debounce, not per keystroke', () => {
       component.onSearchInputChange('i');
       component.onSearchInputChange('ir');
       component.onSearchInputChange('iro');
       component.onSearchInputChange('iron');
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(mockStorageStore.searchFiles).toHaveBeenCalledTimes(1);
       expect(mockStorageStore.searchFiles).toHaveBeenCalledWith({
         deviceId: 'device-1',
         searchText: 'iron',
       });
-    }));
+    });
 
-    it('does not search before the debounce elapses', fakeAsync(() => {
+    it('does not search before the debounce elapses', () => {
       component.onSearchInputChange('iron');
-      tick(10);
+      vi.advanceTimersByTime(10);
 
       expect(mockStorageStore.searchFiles).not.toHaveBeenCalled();
-      tick(5000);
-    }));
+      vi.advanceTimersByTime(5000);
+    });
 
-    it('does not auto-search empty or whitespace-only text', fakeAsync(() => {
+    it('does not auto-search empty or whitespace-only text', () => {
       component.onSearchInputChange('   ');
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(mockStorageStore.searchFiles).not.toHaveBeenCalled();
-    }));
+    });
 
-    it('omits filterType from the search call', fakeAsync(() => {
+    it('omits filterType from the search call', () => {
       component.onSearchInputChange('maiden');
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       const call = mockStorageStore.searchFiles.mock.calls[0][0];
       expect('filterType' in call).toBe(false);
-    }));
+    });
   });
 
   describe('Enter key', () => {
@@ -130,38 +135,38 @@ describe('TransferSearchToolbarComponent', () => {
   });
 
   describe('debounce cleanup', () => {
-    it('does not fire a second search when the original debounce elapses after Enter', fakeAsync(() => {
+    it('does not fire a second search when the original debounce elapses after Enter', () => {
       component.onSearchInputChange('iron maiden');
-      tick(10);
+      vi.advanceTimersByTime(10);
       component.executeSearch();
 
       expect(mockStorageStore.searchFiles).toHaveBeenCalledTimes(1);
 
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(mockStorageStore.searchFiles).toHaveBeenCalledTimes(1);
-    }));
+    });
 
-    it('does not search when the original debounce elapses after clearing', fakeAsync(() => {
+    it('does not search when the original debounce elapses after clearing', () => {
       component.onSearchInputChange('iron maiden');
-      tick(10);
+      vi.advanceTimersByTime(10);
       component.clearSearch();
 
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(mockStorageStore.searchFiles).not.toHaveBeenCalled();
-    }));
+    });
 
-    it('clears the pending debounce on destroy without throwing or calling searchFiles after destroy', fakeAsync(() => {
+    it('clears the pending debounce on destroy without throwing or calling searchFiles after destroy', () => {
       component.onSearchInputChange('iron maiden');
-      tick(10);
+      vi.advanceTimersByTime(10);
 
       expect(() => fixture.destroy()).not.toThrow();
 
-      tick(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(mockStorageStore.searchFiles).not.toHaveBeenCalled();
-    }));
+    });
   });
 
   describe('store-sync effect', () => {
@@ -183,6 +188,27 @@ describe('TransferSearchToolbarComponent', () => {
       createComponent();
 
       expect(component.searchText()).toBe('');
+    });
+
+    it('empties the box on screen when the search is cleared', () => {
+      const searchState = signal<SearchState | null>({
+        searchText: 'iron maiden',
+        filterType: null,
+        results: [],
+        isSearching: false,
+        hasSearched: true,
+        error: null,
+      });
+      mockStorageStore.getSearchState.mockReturnValue(searchState.asReadonly());
+      createComponent();
+      fixture.detectChanges();
+      const box: HTMLInputElement = fixture.nativeElement.querySelector('input');
+      expect(box.value).toBe('iron maiden');
+
+      searchState.set(null);
+      fixture.detectChanges();
+
+      expect(box.value).toBe('');
     });
   });
 });

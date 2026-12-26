@@ -114,11 +114,9 @@ export class TooltipRendererService {
 
     // Wait for animation to complete (150ms transition duration)
     setTimeout(() => {
-      // Remove tooltip from its parent (body or fullscreen element)
-      const parentElement = tooltipElement.parentElement;
-      if (parentElement) {
-        this.renderer.removeChild(parentElement, tooltipElement);
-      }
+      // Not `renderer.removeChild`: with animations on it only queues the removal until the next
+      // redraw, and nothing here asks for one.
+      tooltipElement.remove();
     }, 150);
   }
 

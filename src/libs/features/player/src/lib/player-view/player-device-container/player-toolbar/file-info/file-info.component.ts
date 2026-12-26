@@ -7,7 +7,7 @@ import { CycleImageComponent } from '@teensyrom-nx/ui/components';
   selector: 'lib-file-info',
   imports: [CycleImageComponent],
   templateUrl: './file-info.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-info.component.scss',
 })
 export class FileInfoComponent {

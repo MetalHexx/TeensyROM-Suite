@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
   selector: 'lib-alerts',
   imports: [CommonModule],
   templateUrl: './alerts.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './alerts.component.scss',
 })
 export class AlertsComponent {}

@@ -31,7 +31,7 @@ export class ExampleComponent {
   icon = input<string>('');           // 1. inputs — typed, with defaults
   itemClick = output<string>();       // 2. outputs — typed, descriptive names
 
-  isLoading = false;                  // 3. public properties
+  isLoading = signal(false);          // 3. public state, as signals
   private subscription = new Subscription(); // 4. private properties
 
   constructor(private service: DataService) {} // 5. constructor
@@ -43,6 +43,10 @@ export class ExampleComponent {
   private loadData() { /* ... */ }    // 8. private methods
 }
 ```
+
+## Change Detection
+
+Components are `OnPush`. The app has no zone.js, so Angular redraws only when a signal or an input changes: anything on screen lives in a signal or an input. Code that needs the new page waits with `afterNextRender`, not a timer.
 
 ## Template Syntax
 
@@ -79,6 +83,7 @@ Document all public components with JSDoc — a class-level `@example` block plu
 - [ ] Class members ordered per standard
 - [ ] Imports organized correctly
 - [ ] Public APIs documented with JSDoc
+- [ ] Component is `OnPush`; everything on screen is a signal or an input
 
 See [references/UI_COMPONENT_CODING_STANDARDS.md](references/UI_COMPONENT_CODING_STANDARDS.md) for the full standard, including complete code examples for each rule and additional "Used In" references to concrete components.
 

@@ -23,7 +23,7 @@ import { YouTubeDialogComponent } from './youtube-dialog/youtube-dialog.componen
     ActionLinkComponent,
   ],
   templateUrl: './file-description.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-description.component.scss',
 })
 export class FileDescriptionComponent {

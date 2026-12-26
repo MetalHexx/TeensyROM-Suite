@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CycleImageComponent } from './cycle-image.component';
 import { ComponentRef } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -92,22 +92,22 @@ describe('CycleImageComponent', () => {
       vi.advanceTimersByTime(10000);
       expect(component.currentIndex()).toBe(0);
     });
+
+    it('should handle single image gracefully (no cycling)', () => {
+      const images = ['single-image.png'];
+      componentRef.setInput('images', images);
+      fixture.detectChanges();
+
+      expect(component.currentImage()).toBe('single-image.png');
+      expect(component.hasMultipleImages()).toBe(false);
+
+      const initialIndex = component.currentIndex();
+
+      // Wait for what would be an interval - should not cycle
+      vi.advanceTimersByTime(10000);
+      expect(component.currentIndex()).toBe(initialIndex);
+    });
   });
-
-  it('should handle single image gracefully (no cycling)', fakeAsync(() => {
-    const images = ['single-image.png'];
-    componentRef.setInput('images', images);
-    fixture.detectChanges();
-
-    expect(component.currentImage()).toBe('single-image.png');
-    expect(component.hasMultipleImages()).toBe(false);
-
-    const initialIndex = component.currentIndex();
-
-    // Wait for what would be an interval - should not cycle
-    tick(10000);
-    expect(component.currentIndex()).toBe(initialIndex);
-  }));
 
   it('should show placeholder when empty array provided', () => {
     componentRef.setInput('images', []);

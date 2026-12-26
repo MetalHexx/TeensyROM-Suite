@@ -27,7 +27,7 @@ import { ScalingCardComponent } from '@teensyrom-nx/ui/components';
     ScalingCardComponent,
   ],
   templateUrl: './search-settings-section.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './search-settings-section.component.scss',
 })
 export class SearchSettingsSectionComponent {
@@ -44,6 +44,9 @@ export class SearchSettingsSectionComponent {
    * - bannedFiles: FormControl<string[]>
    */
   formGroup = input.required<FormGroup>();
+
+  /** Not read by the template; a changed input is what makes the section redraw. */
+  readonly formRevision = input(0);
 
   /**
    * Controls whether this section's card is visible via animation

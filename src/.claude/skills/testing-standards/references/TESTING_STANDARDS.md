@@ -203,6 +203,19 @@ npx nx e2e teensyrom-ui-e2e    # E2E tests
 - **Test Environment**: jsdom (DOM testing) or node (pure logic)
 - **Coverage Target**: 80% line coverage for application/utility code
 
+The standard `src/test-setup.ts`:
+
+```typescript
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-snapshots';
+import { provideCheckNoChangesConfig } from '@angular/core';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+
+setupTestBed({ providers: [provideCheckNoChangesConfig({ exhaustive: true })] });
+```
+
+An `NG0100` failure on a shipped component means a value changed without telling Angular. Make it a signal or an input rather than silencing the check.
+
 ## Mock Contract Standards
 
 **All mocks MUST use domain contracts/interfaces** - Never use ad-hoc object literals or inline types.

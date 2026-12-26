@@ -15,7 +15,6 @@
         "outputPath": "dist/apps/teensyrom-ui",
         "index": "apps/teensyrom-ui/src/index.html",
         "browser": "apps/teensyrom-ui/src/main.ts",
-        "polyfills": ["zone.js"],
         "tsConfig": "apps/teensyrom-ui/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
         "assets": [

@@ -8,7 +8,7 @@ import { EmptyStateMessageComponent } from '@teensyrom-nx/ui/components';
   selector: 'lib-player-view',
   imports: [PlayerDeviceContainerComponent, EmptyStateMessageComponent],
   templateUrl: './player-view.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './player-view.component.scss',
 })
 export class PlayerViewComponent {

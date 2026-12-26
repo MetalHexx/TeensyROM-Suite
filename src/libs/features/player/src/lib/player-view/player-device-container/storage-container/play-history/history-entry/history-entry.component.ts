@@ -8,7 +8,7 @@ import { HistoryEntry } from '@teensyrom-nx/application';
   selector: 'lib-history-entry',
   imports: [StorageItemComponent, StorageItemActionsComponent],
   templateUrl: './history-entry.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./history-entry.component.scss'],
 })
 export class HistoryEntryComponent {

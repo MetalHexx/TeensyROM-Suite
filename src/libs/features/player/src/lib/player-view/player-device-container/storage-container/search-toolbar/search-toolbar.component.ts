@@ -22,7 +22,7 @@ const SEARCH_DEBOUNCE_MS = 1000;
   selector: 'lib-search-toolbar',
   imports: [InputFieldComponent],
   templateUrl: './search-toolbar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './search-toolbar.component.scss',
 })
 export class SearchToolbarComponent implements OnDestroy {

@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
@@ -43,7 +44,7 @@ import { TooltipConfig, TooltipPosition } from '../tooltip/tooltip.directive';
   imports: [ScalingCompactCardComponent, NavRailItemComponent, IconButtonComponent],
   templateUrl: './nav-rail.component.html',
   styleUrl: './nav-rail.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(mouseenter)': 'onMouseEnter()',
     '(mouseleave)': 'onMouseLeave()',
@@ -105,11 +106,11 @@ export class NavRailComponent {
   /** Whether the rail is pinned open */
   isPinned = signal<boolean>(false);
 
-  /** Tooltip configuration for pin button */
-  pinTooltip: TooltipConfig = {
-    body: 'Pin navigation',
+  /** Tooltip configuration for pin button, naming the action a click would take. */
+  pinTooltip = computed<TooltipConfig>(() => ({
+    body: this.isPinned() ? 'Unpin navigation' : 'Pin navigation',
     position: TooltipPosition.Right,
-  };
+  }));
 
   // --- Methods ---
 
@@ -201,19 +202,11 @@ export class NavRailComponent {
       // When pinning, expand immediately
       this.clearCollapseTimer();
       this.isExpanded.set(true);
-      this.pinTooltip = {
-        body: 'Unpin navigation',
-        position: TooltipPosition.Right,
-      };
     } else {
       // When unpinning, collapse if not hovering
       if (!this.isHovering()) {
         this.isExpanded.set(false);
       }
-      this.pinTooltip = {
-        body: 'Pin navigation',
-        position: TooltipPosition.Right,
-      };
     }
 
     this.pinClick.emit(newPinnedState);

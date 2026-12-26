@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
@@ -16,16 +16,15 @@ import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation
   selector: 'lib-preset-dialog-test-component',
   standalone: true,
   imports: [DropdownDialogComponent, PresetNameDialogComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dropdownDialog>
       <button class="open-button" (click)="dropdownDialog.open()">Open Preset Dialog</button>
       <div dialog-content>
         <lib-preset-name-dialog #dialog
-          [title]="title"
-          [initialValue]="initialValue"
-          [reservedNames]="reservedNames"
-          [validationFn]="validationFn"
+          [title]="title()"
+          [initialValue]="initialValue()"
+          [reservedNames]="reservedNames()"
+          [validationFn]="validationFn()"
           (confirmed)="onConfirmed($event)"
           (cancelled)="onCancelled()">
         </lib-preset-name-dialog>
@@ -37,15 +36,15 @@ class PresetDialogTestComponent {
   @ViewChild('dropdownDialog') dropdownDialog!: DropdownDialogComponent;
   @ViewChild('dialog') dialog!: PresetNameDialogComponent;
   
-  title = 'Test Preset Dialog';
-  initialValue = '';
-  reservedNames: string[] = [];
-  validationFn: PresetNameValidationFn = (name: string, reserved: string[]) => {
+  title = signal('Test Preset Dialog');
+  initialValue = signal('');
+  reservedNames = signal<string[]>([]);
+  validationFn = signal<PresetNameValidationFn>((name: string, reserved: string[]) => {
     if (name.trim() === '') return 'Name cannot be empty';
     if (reserved.includes(name.trim())) return 'Name already exists';
     if (name.length > 50) return 'Name too long';
     return '';
-  };
+  });
   confirmedValue: string | null = null;
   cancelledCalled = false;
 
@@ -62,16 +61,15 @@ class PresetDialogTestComponent {
   selector: 'lib-confirmation-dialog-test-component',
   standalone: true,
   imports: [DropdownDialogComponent, ConfirmationDialogComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-dropdown-dialog #dropdownDialog>
       <button class="open-button" (click)="dropdownDialog.open()">Open Confirmation</button>
       <div dialog-content>
         <lib-confirmation-dialog #dialog
-          [title]="title"
-          [message]="message"
-          [confirmLabel]="confirmLabel"
-          [cancelLabel]="cancelLabel"
+          [title]="title()"
+          [message]="message()"
+          [confirmLabel]="confirmLabel()"
+          [cancelLabel]="cancelLabel()"
           (confirmed)="onConfirmed()"
           (cancelled)="onCancelled()">
         </lib-confirmation-dialog>
@@ -83,10 +81,10 @@ class ConfirmationDialogTestComponent {
   @ViewChild('dropdownDialog') dropdownDialog!: DropdownDialogComponent;
   @ViewChild('dialog') dialog!: ConfirmationDialogComponent;
   
-  title = 'Confirm Action';
-  message = 'Are you sure?';
-  confirmLabel = 'Delete';
-  cancelLabel = 'Cancel';
+  title = signal('Confirm Action');
+  message = signal('Are you sure?');
+  confirmLabel = signal('Delete');
+  cancelLabel = signal('Cancel');
   confirmedCalled = false;
   cancelledCalled = false;
 
@@ -207,7 +205,7 @@ describe('DropdownDialog Integration Tests', () => {
         
         const newFixture = TestBed.createComponent(PresetDialogTestComponent);
         const newComponent = newFixture.componentInstance;
-        newComponent.initialValue = 'My Custom Preset'; // Set before first change detection
+        newComponent.initialValue.set('My Custom Preset'); // Set before first change detection
         newFixture.detectChanges(); // ngOnInit runs here with initialValue bound
 
         newComponent.dropdownDialog.open();
@@ -217,7 +215,7 @@ describe('DropdownDialog Integration Tests', () => {
       });
 
       it('should project title to dialog', () => {
-        component.title = 'Rename Preset';
+        component.title.set('Rename Preset');
         fixture.detectChanges();
 
         component.dropdownDialog.open();
@@ -265,7 +263,7 @@ describe('DropdownDialog Integration Tests', () => {
 
     describe('Validation Integration', () => {
       it('should reflect validation state from dialog component', () => {
-        component.reservedNames = ['Existing Name'];
+        component.reservedNames.set(['Existing Name']);
         fixture.detectChanges();
 
         component.dropdownDialog.open();
@@ -313,8 +311,8 @@ describe('DropdownDialog Integration Tests', () => {
         standaloneFixture.componentRef.setInput('validationFn', validationFn);
         standaloneFixture.componentRef.setInput('reservedNames', ['Reserved']);
         
-        wrappedFixture.componentInstance.reservedNames = ['Reserved'];
-        wrappedFixture.componentInstance.validationFn = validationFn;
+        wrappedFixture.componentInstance.reservedNames.set(['Reserved']);
+        wrappedFixture.componentInstance.validationFn.set(validationFn);
         
         wrappedFixture.detectChanges();
         standaloneFixture.detectChanges();
@@ -401,8 +399,8 @@ describe('DropdownDialog Integration Tests', () => {
       });
 
       it('should project title and message to dialog', () => {
-        component.title = 'Delete Preset';
-        component.message = 'This action cannot be undone.';
+        component.title.set('Delete Preset');
+        component.message.set('This action cannot be undone.');
         fixture.detectChanges();
 
         component.dropdownDialog.open();
@@ -413,8 +411,8 @@ describe('DropdownDialog Integration Tests', () => {
       });
 
       it('should project button labels to dialog', () => {
-        component.confirmLabel = 'Remove';
-        component.cancelLabel = 'Keep';
+        component.confirmLabel.set('Remove');
+        component.cancelLabel.set('Keep');
         fixture.detectChanges();
 
         component.dropdownDialog.open();

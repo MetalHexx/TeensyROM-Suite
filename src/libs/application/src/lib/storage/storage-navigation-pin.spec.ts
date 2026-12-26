@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { of, type Observable } from 'rxjs';
-import '@analogjs/vitest-angular/setup-zone';
-import { TestBed, getTestBed } from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
+import { TestBed } from '@angular/core/testing';
 
 import {
   StorageStore,
@@ -78,14 +73,6 @@ describe('StorageStore navigation pin and seeding guards', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
-    try {
-      getTestBed().initTestEnvironment(
-        BrowserDynamicTestingModule,
-        platformBrowserDynamicTesting()
-      );
-    } catch {
-      // ignore if already initialized
-    }
     createTestStore();
   });
 

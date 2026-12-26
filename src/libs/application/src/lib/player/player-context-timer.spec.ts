@@ -840,8 +840,8 @@ describe('PlayerContextService - play timer', () => {
         directoryPath: '/music',
         files: [testFile],
       });
-      // Even a synchronous of() launch can pass through a zero-delay macrotask
-      // (RxJS/zone.js scheduling) that a bare await never fires under fake timers.
+      // Even a synchronous of() launch can pass through a zero-delay macrotask (RxJS scheduling)
+      // that a bare await never fires under fake timers; advance the clock asynchronously.
       await advanceTime(0);
       await launchPromise;
 

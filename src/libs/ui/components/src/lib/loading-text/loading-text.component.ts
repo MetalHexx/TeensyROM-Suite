@@ -35,7 +35,7 @@ import { LeetTextContainerComponent } from '../leet-text-container/leet-text-con
   imports: [LeetTextContainerComponent],
   templateUrl: './loading-text.component.html',
   styleUrl: './loading-text.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.visible]': 'visible()',
   },

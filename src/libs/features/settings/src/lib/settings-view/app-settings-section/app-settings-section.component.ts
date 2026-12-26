@@ -19,7 +19,7 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
   selector: 'lib-app-settings-section',
   imports: [CommonModule, ReactiveFormsModule, ScalingCardComponent, SettingsToggleItemComponent],
   templateUrl: './app-settings-section.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-settings-section.component.scss',
 })
 export class AppSettingsSectionComponent {

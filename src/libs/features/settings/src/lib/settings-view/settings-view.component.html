@@ -42,6 +42,7 @@
         <!-- @if (activeSection() === 'player') { -->
           <lib-player-settings-section
             [formGroup]="getPlayerSettings()"
+            [formRevision]="formRevision()"
             [animationTrigger]="activeSection() === 'player'" />
         <!-- } -->
 
@@ -49,10 +50,12 @@
           [knownDevicesArray]="getKnownDevices()"
           [devices]="devices()"
           [createDefaultGroup]="createDefaultDeviceGroup"
+          [formRevision]="formRevision()"
           [animationTrigger]="activeSection() === 'devices'" />
 
         <lib-search-settings-section
           [formGroup]="getSearchSettings()"
+          [formRevision]="formRevision()"
           [animationTrigger]="activeSection() === 'search'" />
       </div>
     </form>

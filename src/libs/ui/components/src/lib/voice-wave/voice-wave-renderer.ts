@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, NgZone, effect, inject, untracked } from '@angular/core';
+import { Injectable, InjectionToken, effect, inject, untracked } from '@angular/core';
 import { ThemeService } from '@teensyrom-nx/ui/styles';
 import { logWarn } from '@teensyrom-nx/utils';
 import { defaultWaveWorkerFactory } from './default-wave-worker';
@@ -70,7 +70,6 @@ const INERT_HANDLE: WaveWindowHandle = { setOverride: () => undefined, release: 
  */
 @Injectable({ providedIn: 'root' })
 export class VoiceWaveRenderer {
-  private readonly zone = inject(NgZone);
   private readonly theme = inject(ThemeService);
   private readonly factory = inject(WAVE_WORKER_FACTORY);
 
@@ -125,7 +124,7 @@ export class VoiceWaveRenderer {
     };
     this.windows.set(win.id, win);
     if (!this.attach(win)) return INERT_HANDLE;
-    this.zone.runOutsideAngular(() => this.observe(win));
+    this.observe(win);
     if (this.suppressed) canvas.style.visibility = 'hidden';
 
     return {
@@ -216,12 +215,9 @@ export class VoiceWaveRenderer {
   private createWorker(): boolean {
     let worker: WaveWorkerPort;
     try {
-      worker = this.zone.runOutsideAngular(() => {
-        const created = this.factory();
-        created.onmessage = (event) => this.onWorkerMessage(event.data);
-        created.onerror = () => this.fail('the wave worker stopped responding');
-        return created;
-      });
+      worker = this.factory();
+      worker.onmessage = (event) => this.onWorkerMessage(event.data);
+      worker.onerror = () => this.fail('the wave worker stopped responding');
     } catch (error) {
       this.fail(`the wave worker could not start: ${reasonOf(error)}`);
       return false;
@@ -233,7 +229,7 @@ export class VoiceWaveRenderer {
     this.post({ type: 'motion', reduced: prefersReducedMotion() });
     if (this.suppressed) this.post({ type: 'suppress', suppressed: true });
     for (const [bank, state] of this.bankStates) this.post({ type: 'state', bank, state });
-    this.zone.runOutsideAngular(() => this.observeGlobals());
+    this.observeGlobals();
     return true;
   }
 

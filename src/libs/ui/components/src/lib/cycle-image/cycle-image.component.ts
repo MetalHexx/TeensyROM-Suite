@@ -68,7 +68,7 @@ function sameUrls(a: string[], b: string[]): boolean {
   imports: [CommonModule],
   templateUrl: './cycle-image.component.html',
   styleUrl: './cycle-image.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('fadeIn', [
       transition(':increment, :decrement', [

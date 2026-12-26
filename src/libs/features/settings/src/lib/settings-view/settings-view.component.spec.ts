@@ -1,4 +1,3 @@
-import '@analogjs/vitest-angular/setup-zone';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { computed, signal, WritableSignal } from '@angular/core';
@@ -231,6 +230,7 @@ describe('SettingsViewComponent', () => {
       isSaving: isSavingSignal.asReadonly(),
       error: errorSignal.asReadonly(),
       settingsForm: settingsFormSignal,
+      formRevision: signal(0),
       autoSaveEnabled: autoSaveEnabledSignal,
       showSaving: showSavingSignal,
       canSave: canSaveSignal.asReadonly(),

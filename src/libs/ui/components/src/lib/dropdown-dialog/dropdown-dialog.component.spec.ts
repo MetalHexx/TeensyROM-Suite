@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { OverlayModule } from '@angular/cdk/overlay';
+import { FlexibleConnectedPositionStrategy, OverlayModule } from '@angular/cdk/overlay';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { DropdownDialogComponent } from './dropdown-dialog.component';
@@ -185,6 +185,48 @@ describe('DropdownDialogComponent', () => {
       component.close();
 
       expect(component.isOpen()).toBe(false);
+    });
+  });
+
+  describe('In fullscreen', () => {
+    let fullscreenElement: HTMLElement;
+
+    beforeEach(() => {
+      fullscreenElement = document.body.appendChild(document.createElement('div'));
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => fullscreenElement,
+      });
+    });
+
+    afterEach(() => {
+      component.close();
+      Reflect.deleteProperty(document, 'fullscreenElement');
+      fullscreenElement.remove();
+      vi.restoreAllMocks();
+    });
+
+    it('positions the popup before moving it into the fullscreen element', async () => {
+      const position = vi.spyOn(FlexibleConnectedPositionStrategy.prototype, 'apply');
+      const append = vi.spyOn(fullscreenElement, 'appendChild');
+
+      component.open();
+      const pane = component['overlayRef']()?.overlayElement;
+      await fixture.whenStable();
+
+      const paneAppend = append.mock.calls.findIndex(([node]) => node === pane);
+      expect(paneAppend).toBeGreaterThanOrEqual(0);
+      expect(position.mock.invocationCallOrder[0]).toBeLessThan(
+        append.mock.invocationCallOrder[paneAppend]
+      );
+    });
+
+    it('moves nothing when the dialog is closed before it is drawn', async () => {
+      component.open();
+      component.close();
+      await fixture.whenStable();
+
+      expect(fullscreenElement.childElementCount).toBe(0);
     });
   });
 

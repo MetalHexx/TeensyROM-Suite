@@ -31,6 +31,7 @@ graph TD
 
 - Pass `FormGroup` to children via `input()` signals; use the generic `FormGroup` type (not `FormGroup<T>`) to avoid FormBuilder inference mismatches
 - Initialize form values from the store using `effect()` + `patchValue(data, { emitEvent: false })` to avoid circular updates
+- A `patchValue(..., { emitEvent: false })` tells nobody, so a section that shows form state needs a signal or input that changes with it
 - Debounce `valueChanges` (500ms) for auto-save, filter by `form.valid`, and always use `takeUntilDestroyed()`
 - Keep section/field components free of service injection and store access
 - Validate at the appropriate layer: field-level format/range validators, section-level error display, container-level cross-field/submit validation

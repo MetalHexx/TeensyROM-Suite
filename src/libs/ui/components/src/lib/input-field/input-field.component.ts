@@ -1,4 +1,11 @@
-import { Component, input, output, forwardRef, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  forwardRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,7 +35,7 @@ import { TooltipDirective, TooltipConfig } from '../tooltip/tooltip.directive';
   imports: [MatIconModule, TooltipDirective],
   templateUrl: './input-field.component.html',
   styleUrl: './input-field.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -69,7 +76,7 @@ export class InputFieldComponent implements ControlValueAccessor {
   cleared = output<void>();
 
   /** Current input value, kept in sync with the native `<input>` and the bound form control. */
-  value = '';
+  readonly value = signal('');
 
   /** Registered `ControlValueAccessor` change callback, invoked with the new value on every keystroke. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -83,7 +90,7 @@ export class InputFieldComponent implements ControlValueAccessor {
 
   /** `ControlValueAccessor`: sets `value` from the bound form control (e.g. on `patchValue`/`reset`). */
   writeValue(value: string): void {
-    this.value = value || '';
+    this.value.set(value || '');
   }
 
   /** `ControlValueAccessor`: registers the callback invoked with the new value on every keystroke. */
@@ -106,9 +113,9 @@ export class InputFieldComponent implements ControlValueAccessor {
   /** Updates `value`, notifies the form control, and emits `valueChange` on every keystroke. */
   onInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    this.value = target.value;
-    this.onChange(this.value);
-    this.valueChange.emit(this.value);
+    this.value.set(target.value);
+    this.onChange(target.value);
+    this.valueChange.emit(target.value);
   }
 
   /** Emits `inputFocus` when the native input receives focus. */
@@ -124,9 +131,9 @@ export class InputFieldComponent implements ControlValueAccessor {
 
   /** Resets `value` to empty, notifies the form control, and emits `valueChange` then `cleared`. */
   onClear(): void {
-    this.value = '';
-    this.onChange(this.value);
-    this.valueChange.emit(this.value);
+    this.value.set('');
+    this.onChange('');
+    this.valueChange.emit('');
     this.cleared.emit();
   }
 }

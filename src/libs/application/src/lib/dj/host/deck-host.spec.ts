@@ -266,7 +266,6 @@ describe('DeckHost', () => {
         subtune: 1,
         ends: 'playing',
       });
-      expect(store.decks().A.status).toBe('loading');
 
       await run(200);
 

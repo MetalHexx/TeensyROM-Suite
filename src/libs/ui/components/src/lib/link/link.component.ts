@@ -23,7 +23,7 @@ import { StyledIconColor } from '../styled-icon/styled-icon.component';
   standalone: true,
   imports: [IconLabelComponent],
   templateUrl: './link.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './link.component.scss',
 })
 export class LinkComponent {

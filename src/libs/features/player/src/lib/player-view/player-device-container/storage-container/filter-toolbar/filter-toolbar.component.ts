@@ -33,7 +33,7 @@ import { RandomRollButtonComponent } from './random-roll-button';
   ],
   templateUrl: './filter-toolbar.component.html',
   styleUrl: './filter-toolbar.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.disabled-state]': 'disabled()',
   },

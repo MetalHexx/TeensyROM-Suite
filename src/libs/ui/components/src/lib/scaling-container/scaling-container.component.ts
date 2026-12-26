@@ -60,7 +60,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
       deps: [[new Self(), ScalingContainerComponent]],
     },
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('scaleIn', [
       transition(

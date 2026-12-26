@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of, throwError, Observable } from 'rxjs';
-import '@analogjs/vitest-angular/setup-zone';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {

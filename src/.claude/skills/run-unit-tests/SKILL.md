@@ -241,9 +241,9 @@ When analyzing test failures, categorize them into these common patterns:
    - Document skip reasons and conditions
 
 6. **Async/Timing Issues**
-   - fakeAsync zone errors
    - Unresolved promises
-   - Missing `flush()` or `tick()` calls
+   - Timer-driven code: use Vitest fake timers (`vi.useFakeTimers()`, `vi.advanceTimersByTime()`)
+   - Redraw not shown: `await fixture.whenStable()`; for a fake that answers after a timer, `vi.waitFor`
 
 ### Priority Classification
 

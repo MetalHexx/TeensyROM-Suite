@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { NEVER, Subject } from 'rxjs';
 import { By } from '@angular/platform-browser';
@@ -157,15 +157,18 @@ describe('SearchToolbarComponent', () => {
   });
 
   describe('debounced auto-search', () => {
-    it('does not fire for empty text', fakeAsync(() => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('does not fire for empty text', () => {
       const { component, storageStore } = render();
       const searchFiles = vi.spyOn(storageStore, 'searchFiles').mockResolvedValue(undefined);
 
       component.onSearchInputChange('');
-      tick(1000);
+      vi.advanceTimersByTime(1000);
 
       expect(searchFiles).not.toHaveBeenCalled();
-    }));
+    });
   });
 
   describe('clearSearch', () => {
@@ -185,6 +188,21 @@ describe('SearchToolbarComponent', () => {
       component.clearSearch();
 
       expect(clearSearch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('store sync', () => {
+    it('empties the box on screen when the search is cleared', async () => {
+      const { fixture, storageStore } = render();
+      await storageStore.searchFiles({ deviceId, searchText: 'iron maiden' });
+      fixture.detectChanges();
+      const box: HTMLInputElement = fixture.nativeElement.querySelector('input');
+      expect(box.value).toBe('iron maiden');
+
+      storageStore.clearSearch({ deviceId });
+      fixture.detectChanges();
+
+      expect(box.value).toBe('');
     });
   });
 
@@ -255,8 +273,7 @@ describe('SearchToolbarComponent', () => {
   });
 
   describe('one request per search', () => {
-    // Vitest's clock rather than fakeAsync: the store's native `await`s only settle when the
-    // microtask queue is really drained, which advanceTimersByTimeAsync does.
+    // The store's native `await`s and RxJS need Vitest's clock advanced asynchronously.
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 

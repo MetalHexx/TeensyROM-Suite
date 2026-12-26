@@ -1,5 +1,10 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  runInInjectionContext,
+  type Signal,
+} from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { animationFrameSignal } from './animation-frame';
 
@@ -47,42 +52,47 @@ function fireVisibilityChange(): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-@Component({
-  selector: 'lib-test-host',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: '',
-})
-class TestHostComponent {
-  private next = 0;
-  readonly value = animationFrameSignal(() => this.next++);
-}
-
 describe('animationFrameSignal', () => {
   let raf: ReturnType<typeof installFakeRaf>;
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  let disposers: Array<() => void>;
+  let next: number;
+  let frame: { value: Signal<number>; destroy: () => void };
+
+  const createFrameSignal = (): { value: Signal<number>; destroy: () => void } => {
+    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const value = runInInjectionContext(injector, () => animationFrameSignal(() => next++));
+    let destroyed = false;
+    const destroy = (): void => {
+      if (!destroyed) {
+        destroyed = true;
+        injector.destroy();
+      }
+    };
+    disposers.push(destroy);
+    return { value, destroy };
+  };
 
   beforeEach(() => {
     setDocumentHidden(false);
     raf = installFakeRaf();
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    fixture.detectChanges();
+    next = 0;
+    disposers = [];
+    frame = createFrameSignal();
   });
 
   afterEach(() => {
+    disposers.forEach((destroy) => destroy());
     vi.unstubAllGlobals();
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
   });
 
   it('polls the read function once per driven frame', () => {
-    const initial = host.value();
+    const initial = frame.value();
 
     raf.fire();
-    const afterOne = host.value();
+    const afterOne = frame.value();
     raf.fire();
-    const afterTwo = host.value();
+    const afterTwo = frame.value();
 
     expect(afterOne).toBe(initial + 1);
     expect(afterTwo).toBe(initial + 2);
@@ -93,14 +103,13 @@ describe('animationFrameSignal', () => {
     setDocumentHidden(true);
     raf = installFakeRaf();
 
-    const hiddenFixture = TestBed.createComponent(TestHostComponent);
-    hiddenFixture.detectChanges();
+    createFrameSignal();
 
     expect(raf.pending()).toBeNull();
   });
 
   it('stops polling and resumes when visibility changes', () => {
-    const beforeHide = host.value();
+    const beforeHide = frame.value();
 
     setDocumentHidden(true);
     fireVisibilityChange();
@@ -113,18 +122,18 @@ describe('animationFrameSignal', () => {
     expect(raf.pending()).not.toBeNull();
 
     raf.fire();
-    expect(host.value()).toBe(beforeHide + 1);
+    expect(frame.value()).toBe(beforeHide + 1);
   });
 
   it('cancels the pending frame and stops listening for visibility changes on destroy', () => {
     const pendingBeforeDestroy = raf.pending();
     expect(pendingBeforeDestroy).not.toBeNull();
 
-    fixture.destroy();
+    frame.destroy();
 
     expect(raf.cancelled).toContain(pendingBeforeDestroy);
 
-    const valueAtDestroy = host.value();
+    const valueAtDestroy = frame.value();
     setDocumentHidden(true);
     fireVisibilityChange();
     setDocumentHidden(false);
@@ -132,6 +141,6 @@ describe('animationFrameSignal', () => {
 
     // No new frame was scheduled after destroy, so nothing is left to fire.
     expect(raf.pending()).toBeNull();
-    expect(host.value()).toBe(valueAtDestroy);
+    expect(frame.value()).toBe(valueAtDestroy);
   });
 });
