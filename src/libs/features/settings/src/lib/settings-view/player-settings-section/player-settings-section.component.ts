@@ -27,7 +27,7 @@ import { SettingsToggleItemComponent } from '../settings-toggle-item/settings-to
     SettingsToggleItemComponent,
   ],
   templateUrl: './player-settings-section.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './player-settings-section.component.scss',
 })
 export class PlayerSettingsSectionComponent {
@@ -42,6 +42,9 @@ export class PlayerSettingsSectionComponent {
    * - startupLaunchRandom: FormControl<boolean>
    */
   formGroup = input.required<FormGroup>();
+
+  /** Not read by the template; a changed input is what makes the section redraw. */
+  readonly formRevision = input(0);
 
   /**
    * Controls whether this section's card is visible via animation

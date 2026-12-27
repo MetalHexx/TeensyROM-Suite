@@ -1,5 +1,8 @@
 import type MockFilesystem from '../../support/test-data/mock-filesystem/mock-filesystem';
-import { createMockFilesystem } from '../../support/test-data/generators/storage.generators';
+import {
+  createMockFilesystem,
+  generateFileItem,
+} from '../../support/test-data/generators/storage.generators';
 import { singleDevice } from '../../support/test-data/fixtures';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import {
@@ -113,6 +116,44 @@ describe('Deep Linking', () => {
       });
     });
 
+    it('auto-launches a file whose name holds an apostrophe, an exclamation mark and brackets', () => {
+      const fileName = "Who's Next! [Demo] (J1).crt";
+      const title = "Who's Next!";
+      const gamesDirectory = filesystem.getDirectory(TEST_PATHS.GAMES).storageItem;
+
+      filesystem.addDirectory(TEST_PATHS.GAMES, {
+        path: TEST_PATHS.GAMES,
+        files: [
+          ...(gamesDirectory.files ?? []),
+          generateFileItem({
+            name: fileName,
+            title,
+            path: `${TEST_PATHS.GAMES}/${fileName}`,
+            parentPath: TEST_PATHS.GAMES,
+          }),
+        ],
+        subdirectories: gamesDirectory.directories.map((directory) => directory.name),
+      });
+
+      navigateToPlayer({
+        device: testDeviceId,
+        storage: TeensyStorageType.Sd,
+        path: TEST_PATHS.GAMES,
+        file: fileName,
+      });
+
+      waitForGetDirectory();
+      waitForLaunchFile();
+      expectFileIsLaunched(title);
+
+      expectUrlContainsParams({
+        device: testDeviceId,
+        storage: TeensyStorageType.Sd,
+        path: TEST_PATHS.GAMES,
+        file: fileName,
+      });
+    });
+
     it('displays default view when no parameters provided', () => {
       navigateToPlayer();
 
@@ -145,9 +186,9 @@ describe('Deep Linking', () => {
       doubleClickFileInDirectory(TEST_FILES.GAMES.PAC_MAN.filePath);
       waitForLaunchFile();
 
-      cy.location('search', { timeout: TIMEOUTS.DEFAULT }).should(
-        'include',
-        `file=${encodeURIComponent(TEST_FILES.GAMES.PAC_MAN.fileName)}`
+      expectUrlContainsParams(
+        { file: TEST_FILES.GAMES.PAC_MAN.fileName },
+        { timeout: TIMEOUTS.DEFAULT }
       );
 
       waitForFileInfoToAppear();

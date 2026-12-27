@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FileItemType } from '@teensyrom-nx/data-access/api-client';
+import { FileItemType, TeensyStorageType } from '@teensyrom-nx/data-access/api-client';
 import MockFilesystem from './mock-filesystem';
 import type { MockDirectory, MockFile } from './filesystem.types';
 
@@ -7,6 +7,7 @@ const createMockFile = (overrides: Partial<MockFile> = {}): MockFile => ({
   name: 'Sample.sid',
   path: '/music/Sample.sid',
   size: 1024,
+  storageType: TeensyStorageType.Sd,
   isFavorite: false,
   isCompatible: true,
   title: 'Sample Title',

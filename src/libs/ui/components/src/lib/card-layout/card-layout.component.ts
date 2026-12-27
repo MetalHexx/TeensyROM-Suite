@@ -48,7 +48,7 @@ import type { GlassyIntensity } from '../shared/glassy.types';
   templateUrl: './card-layout.component.html',
   styleUrl: './card-layout.component.scss',
   encapsulation: ViewEncapsulation.None,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.no-overflow]': 'enableOverflow() === false',
     '[style.--card-layout-corner-reserve.px]': 'cornerReservePx()',

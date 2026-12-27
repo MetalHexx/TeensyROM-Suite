@@ -25,7 +25,7 @@ import { YouTubeDialogComponent } from './youtube-dialog/youtube-dialog.componen
     ActionLinkComponent,
   ],
   templateUrl: './file-other.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-other.component.scss',
 })
 export class FileOtherComponent {

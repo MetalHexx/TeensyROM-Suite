@@ -25,6 +25,9 @@ import {
   DragChipComponent,
   EmptyStateMessageComponent,
   IconButtonComponent,
+  KeepDrawnDirective,
+  STORAGE_ITEM_HEIGHT_PX,
+  STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX,
   StorageItemActionsComponent,
   StorageItemComponent,
   TooltipPosition,
@@ -58,6 +61,7 @@ type ListingRow = DirectoryRow | FileRow;
     EmptyStateMessageComponent,
     IconButtonComponent,
     DragChipComponent,
+    KeepDrawnDirective,
   ],
   templateUrl: './dj-directory-listing.component.html',
   styleUrl: './dj-directory-listing.component.scss',
@@ -81,6 +85,14 @@ export class DjDirectoryListingComponent {
     const key = activeStorageKey(this.activeStorage());
     return key ? this.storageStore.storageEntries()[key] ?? null : null;
   });
+
+  /** Names the folder on screen: its list only goes back to where it was left in the same folder. */
+  readonly listing = computed(
+    () => `${activeStorageKey(this.activeStorage())}:${this.entry()?.currentPath}`
+  );
+
+  protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
+  protected readonly resultHeight = STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX;
 
   readonly isLoading = computed(() => this.entry()?.isLoading ?? false);
   readonly error = computed(() => this.entry()?.error ?? null);

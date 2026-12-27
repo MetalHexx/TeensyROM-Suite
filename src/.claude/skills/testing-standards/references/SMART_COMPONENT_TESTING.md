@@ -173,6 +173,7 @@ Use this checklist to design comprehensive smart component tests:
 - Use TestBed for realistic component instantiation
 - Test error scenarios and edge cases in UI behavior
 - Use injection tokens when providing mocked services
+- Set inputs with `componentRef.setInput(name, value)`
 
 ### Don't
 
@@ -184,6 +185,7 @@ Use this checklist to design comprehensive smart component tests:
 - Mock Angular framework features unnecessarily
 - Ignore accessibility in component tests
 - Create mocks without implementing the full interface contract
+- Assign a component's fields and expect a redraw: components are `OnPush` and there is no zone.js, so only a signal or an input change redraws
 - **Assert exact user-facing copy or DOM structure** — these are brittle and don't reflect behavior. Test that the right state drives the right elements, not what text those elements hold.
 
 ## Quick Checklist

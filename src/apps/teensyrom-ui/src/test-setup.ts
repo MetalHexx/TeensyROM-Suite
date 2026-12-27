@@ -1,16 +1,7 @@
-import '@analogjs/vitest-angular/setup-zone';
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-snapshots';
+import { provideCheckNoChangesConfig } from '@angular/core';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
-import { NgModule, provideZoneChangeDetection } from '@angular/core';
-import { getTestBed } from '@angular/core/testing';
-
-@NgModule({ providers: [provideZoneChangeDetection()] })
-export class ZoneChangeDetectionModule {}
-
-getTestBed().initTestEnvironment(
-  [ZoneChangeDetectionModule, BrowserDynamicTestingModule],
-  platformBrowserDynamicTesting()
-);
+// Exhaustive: also fails when an OnPush component shows a value that changed without telling Angular.
+setupTestBed({ providers: [provideCheckNoChangesConfig({ exhaustive: true })] });

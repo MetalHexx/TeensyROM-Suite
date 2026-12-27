@@ -1,4 +1,4 @@
-import { Injectable, NgZone, effect, inject } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 import type { Playable } from '@sidablist/tunes';
 import { logWarn } from '@teensyrom-nx/utils';
 import { DeckBindings } from './deck-bindings';
@@ -62,7 +62,6 @@ export class DeckService {
   private readonly panelPainter = inject(SidPanelPainter);
   private readonly playheadPainter = inject(PlayheadPainter);
   private readonly waveFeed = inject(SidWaveFeed);
-  private readonly zone = inject(NgZone);
   private readonly clock = inject(LIVE_PAINT_CLOCK);
 
   /** This service's own per-slot command counter: bumped by every load and subtune switch, so a
@@ -598,12 +597,9 @@ export class DeckService {
       }
     };
 
-    // Outside Angular's zone: inside it, every animation frame would end in an app-wide change
-    // detection pass, on the main thread the decks' frame clocks share. Both painters write
-    // straight to the DOM, so nothing here needs the zone.
     const start = (): void => {
       if (frameId === null && wakeId === null && !document.hidden) {
-        this.zone.runOutsideAngular(requestFrame);
+        requestFrame();
       }
     };
 

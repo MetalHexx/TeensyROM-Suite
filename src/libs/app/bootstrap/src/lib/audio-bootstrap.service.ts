@@ -7,7 +7,7 @@ import {
   untracked,
 } from '@angular/core';
 import { AudioStore, DeviceStore, SettingsStore } from '@teensyrom-nx/application';
-import { AudioStreamState, DeviceState } from '@teensyrom-nx/domain';
+import { AUDIO_STREAM_SERVICE, AudioStreamState, DeviceState } from '@teensyrom-nx/domain';
 import { logInfo, LogType } from '@teensyrom-nx/utils';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +15,7 @@ export class AudioBootstrapService {
   private readonly audioStore = inject(AudioStore);
   private readonly settingsStore = inject(SettingsStore);
   private readonly deviceStore = inject(DeviceStore);
+  private readonly audioStreamService = inject(AUDIO_STREAM_SERVICE);
   private readonly injector = inject(Injector);
 
   init(): void {
@@ -97,6 +98,12 @@ export class AudioBootstrapService {
     if (audioSettings.channels && audioSettings.channels.length > 0) {
       this.audioStore.loadChannelConfigs(audioSettings.channels);
     }
+
+    // The engine encodes with the saved setting, which undo can leave behind `settings`
+    const saved = this.settingsStore
+      .savedSettings()
+      ?.knownDevices?.find((d) => d.deviceId === teensyDeviceId);
+    this.audioStreamService.setUseOpusEncoding(saved?.audioSettings?.useOpusEncoding ?? true);
 
     await this.audioStore.startStream(teensyDeviceId);
   }

@@ -134,10 +134,9 @@ describe('DjDirectoryListingComponent', () => {
     fixture.componentRef.setInput('activeStorage', activeStorage);
     fixture.detectChanges();
     // The cdk virtual-scroll viewport attaches its scroll strategy from a microtask queued in
-    // its own ngOnInit (deferred so it measures the viewport after it has a real size), so a
-    // microtask flush is needed before a second `detectChanges()` renders its initial range.
+    // its own ngOnInit, and it asks for its redraw one step later; `whenStable()` alone misses it.
     await Promise.resolve();
-    fixture.detectChanges();
+    await fixture.whenStable();
   };
 
   it('shows the "select a storage" empty state with no active storage', async () => {
@@ -380,7 +379,7 @@ describe('DjDirectoryListingComponent', () => {
     const render = async () => {
       fixture.detectChanges();
       await Promise.resolve();
-      fixture.detectChanges();
+      await fixture.whenStable();
     };
 
     const withSearch = async (state: ReturnType<typeof searchStateWith>) => {

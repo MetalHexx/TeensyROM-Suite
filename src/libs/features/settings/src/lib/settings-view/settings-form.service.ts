@@ -40,6 +40,14 @@ export class SettingsFormService {
    */
   private readonly isSyncingFromStore = signal<boolean>(false);
 
+  private readonly revision = signal(0);
+
+  /**
+   * Rises on every event of the settings form, and when undo or redo patches the form silently.
+   * Sections take it as an input so that they redraw.
+   */
+  readonly formRevision = this.revision.asReadonly();
+
   /**
    * Timer for delayed saving indicator
    */
@@ -102,6 +110,7 @@ export class SettingsFormService {
     this.setupStoreSync();
     this.setupSavingIndicator();
     this.setupFormValidityTracking();
+    this.setupFormRevision();
   }
 
   /**
@@ -159,6 +168,19 @@ export class SettingsFormService {
   }
 
   /**
+   * Raises `formRevision` on every event of the current settings form
+   */
+  private setupFormRevision(): void {
+    effect((onCleanup) => {
+      const form = this.settingsForm();
+      if (!form) return;
+
+      const subscription = form.events.subscribe(() => this.revision.update((n) => n + 1));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
+  /**
    * Setup form sync from store (for undo/redo)
    */
   private setupStoreSync(): void {
@@ -169,11 +191,20 @@ export class SettingsFormService {
 
       // Only sync if form exists and we're navigating history
       if (settings && form && position !== -1) {
-        this.isSyncingFromStore.set(true);
-        form.patchValue(this.settingsToFormValue(settings), { emitEvent: false });
-        this.isSyncingFromStore.set(false);
+        this.patchFormSilently(form, settings);
       }
     });
+  }
+
+  /**
+   * Copies `settings` into the form without emitting, so that it is not saved
+   */
+  private patchFormSilently(form: FormGroup, settings: Settings): void {
+    this.isSyncingFromStore.set(true);
+    form.patchValue(this.settingsToFormValue(settings), { emitEvent: false });
+    this.isSyncingFromStore.set(false);
+    // The silent patch raises no form event
+    this.revision.update((n) => n + 1);
   }
 
   /**
@@ -471,8 +502,16 @@ export class SettingsFormService {
    * Redo to next settings state
    */
   redo(): void {
-    if (this.canRedo()) {
-      this.settingsStore.redo();
+    if (!this.canRedo()) return;
+
+    this.settingsStore.redo();
+
+    // The last step leaves history, where the store sync no longer patches. It cannot patch on
+    // every return from history: a save made there also returns, and would rewrite typed text.
+    const settings = this.settings();
+    const form = this.settingsForm();
+    if (settings && form && this.settingsStore.historyPosition() === -1) {
+      this.patchFormSilently(form, settings);
     }
   }
 

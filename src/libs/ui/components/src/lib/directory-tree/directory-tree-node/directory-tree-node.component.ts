@@ -29,7 +29,7 @@ import type { StyledIconColor } from '../../styled-icon/styled-icon.component';
   imports: [IconLabelComponent],
   host: { '[class.truncating]': 'truncate()' },
   templateUrl: './directory-tree-node.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './directory-tree-node.component.scss',
 })
 export class DirectoryTreeNodeComponent {

@@ -113,6 +113,29 @@ it('should hide search icon when value is present', () => {
     expect(searchIcon).toBeFalsy();
   });
 
+  it('should redraw when a value is written and cleared from code', () => {
+    componentRef.setInput('placeholder', 'Test');
+    componentRef.setInput('clearable', true);
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector('input') as HTMLInputElement;
+
+    component.writeValue('iron maiden');
+    fixture.detectChanges();
+
+    expect(input.value).toBe('iron maiden');
+    expect(element.querySelector('.search-icon')).toBeFalsy();
+    expect(element.querySelector('.clear-button')).toBeTruthy();
+
+    component.writeValue('');
+    fixture.detectChanges();
+
+    expect(input.value).toBe('');
+    expect(element.querySelector('.search-icon')).toBeTruthy();
+    expect(element.querySelector('.clear-button')).toBeFalsy();
+  });
+
   describe('Clear button functionality', () => {
     it('should not show clear button when clearable is false', () => {
       componentRef.setInput('placeholder', 'Test');
@@ -172,7 +195,7 @@ it('should hide search icon when value is present', () => {
 
       expect(clearedSpy).toHaveBeenCalled();
       expect(valueChangeSpy).toHaveBeenCalledWith('');
-      expect(component.value).toBe('');
+      expect(component.value()).toBe('');
     });
 
     it('should hide clear button after clearing', () => {

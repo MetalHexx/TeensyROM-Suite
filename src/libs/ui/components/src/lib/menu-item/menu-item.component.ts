@@ -28,7 +28,7 @@ import { MenuItem } from './menu-item.model';
   standalone: true,
   imports: [MatIconModule, MatListModule],
   templateUrl: './menu-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./menu-item.component.scss'],
 })
 export class MenuItemComponent<T = unknown> {

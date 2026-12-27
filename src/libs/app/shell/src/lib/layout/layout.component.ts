@@ -45,7 +45,7 @@ import {
     BottomBarComponent,
   ],
   templateUrl: './layout.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./layout.component.scss'],
 })
 export class LayoutComponent {

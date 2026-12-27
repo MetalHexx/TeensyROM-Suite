@@ -61,7 +61,7 @@ import { DropdownMenuComponent } from './dropdown-menu.component';
       </div>
     </button>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dropdown-menu-item.component.scss'
 })
 export class DropdownMenuItemComponent {

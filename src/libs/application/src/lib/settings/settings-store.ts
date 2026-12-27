@@ -7,6 +7,7 @@ import { withSettingsActions } from './actions';
 
 const initialState: SettingsState = {
   settings: null,
+  savedSettings: null,
   history: [],
   historyPosition: -1,
   storedCurrent: null,

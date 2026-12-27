@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import '@analogjs/vitest-angular/setup-zone';
 import { TestBed } from '@angular/core/testing';
 import {
   IWatchFolderService,

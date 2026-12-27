@@ -25,7 +25,7 @@ import { BottomBarItem } from './bottom-bar.model';
   standalone: true,
   imports: [MatIconModule],
   templateUrl: './bottom-bar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bottom-bar.component.scss',
 })
 export class BottomBarComponent {

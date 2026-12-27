@@ -114,20 +114,20 @@ describe('DJ Mixer — responsive layout', () => {
     it('stacks the bottom band into a single column at phone width', () => {
       cy.viewport(400, 900);
 
-      cy.get('.browse-card')
-        .then(([browse]) => browse.getBoundingClientRect())
-        .then((browseRect) => {
-          cy.get('.directory-listing-card')
-            .then(([directoryListing]) => directoryListing.getBoundingClientRect())
-            .then((directoryListingRect) => {
-              expect(browseRect.left, 'Browse and Directory Listing share the same left').to.equal(
-                directoryListingRect.left
-              );
-              expect(browseRect.top, 'Browse sits above Directory Listing').to.be.lessThan(
-                directoryListingRect.top
-              );
-            });
-        });
+      // Both rects in one pass, retried via `.should()`: the band is still filling in after load, so
+      // two one-shot reads can catch it at different moments.
+      cy.get('.bottom-band').should(($band) => {
+        const rectOf = (card: string) => $band.find(card)[0].getBoundingClientRect();
+        const browseRect = rectOf('.browse-card');
+        const directoryListingRect = rectOf('.directory-listing-card');
+
+        expect(browseRect.left, 'Browse and Directory Listing share the same left').to.equal(
+          directoryListingRect.left
+        );
+        expect(browseRect.top, 'Browse sits above Directory Listing').to.be.lessThan(
+          directoryListingRect.top
+        );
+      });
     });
 
     STACKED_WIDTHS.forEach((width) => {

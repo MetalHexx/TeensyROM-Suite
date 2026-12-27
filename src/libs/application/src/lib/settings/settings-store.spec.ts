@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of, throwError, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
-import '@analogjs/vitest-angular/setup-zone';
 import { TestBed } from '@angular/core/testing';
 import { Settings, FileTransferSettings, ISettingsService, SETTINGS_SERVICE, PlayerFilterType } from '@teensyrom-nx/domain';
 import { SettingsStore } from './settings-store';
@@ -12,6 +11,7 @@ import { SettingsStore } from './settings-store';
 
 type SettingsStoreInstance = {
   settings: () => Settings | null;
+  savedSettings: () => Settings | null;
   history: () => Settings[];
   historyPosition: () => number;
   storedCurrent: () => Settings | null;
@@ -93,6 +93,68 @@ describe('SettingsStore (NgRx Signal Store)', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
     createTestStore();
+  });
+
+  // --------------------------------------------------------------------------
+  // SAVED SETTINGS TESTS
+  // --------------------------------------------------------------------------
+
+  describe('savedSettings', () => {
+    const loaded = createMockSettings();
+    const completed = { appSettings: { setupCompleted: true } };
+
+    beforeEach(async () => {
+      vi.mocked(mockSettingsService.getSettings).mockReturnValue(of(loaded));
+      await store.loadSettings();
+    });
+
+    it('should record what was loaded', () => {
+      expect(store.savedSettings()).toEqual(loaded);
+    });
+
+    it('should move only when a save is accepted, not on update, undo or redo', async () => {
+      vi.mocked(mockSettingsService.saveSettings).mockReturnValue(of(loaded));
+
+      store.updateSettings({ settings: completed });
+      expect(store.savedSettings()).toEqual(loaded);
+
+      await store.saveSettings();
+      expect(store.savedSettings()?.appSettings.setupCompleted).toBe(true);
+
+      store.undo();
+      expect(store.settings()?.appSettings.setupCompleted).toBe(false);
+      expect(store.savedSettings()?.appSettings.setupCompleted).toBe(true);
+
+      await store.saveSettings();
+      store.redo();
+      expect(store.settings()?.appSettings.setupCompleted).toBe(true);
+      expect(store.savedSettings()?.appSettings.setupCompleted).toBe(false);
+    });
+
+    it('should keep the previous value when a save fails', async () => {
+      vi.mocked(mockSettingsService.saveSettings).mockReturnValue(
+        throwError(() => new Error('offline'))
+      );
+      store.updateSettings({ settings: completed });
+
+      await store.saveSettings();
+
+      expect(store.savedSettings()).toEqual(loaded);
+    });
+
+    it('should take the upload settings the engine returns', async () => {
+      const fileTransferSettings = {
+        ...loaded.fileTransferSettings,
+        autoLaunchOnCopyEnabled: true,
+      };
+      vi.mocked(mockSettingsService.saveFileTransferSettings).mockReturnValue(
+        of(fileTransferSettings)
+      );
+
+      await store.saveFileTransferSettings({ autoLaunchOnCopyEnabled: true });
+
+      expect(store.savedSettings()?.fileTransferSettings).toEqual(fileTransferSettings);
+    });
   });
 
   // --------------------------------------------------------------------------

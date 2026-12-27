@@ -21,7 +21,7 @@ const COMPONENT_CONSTANTS = {
   standalone: true,
   imports: [IconButtonComponent],
   templateUrl: './random-roll-button.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './random-roll-button.component.scss',
 })
 export class RandomRollButtonComponent {

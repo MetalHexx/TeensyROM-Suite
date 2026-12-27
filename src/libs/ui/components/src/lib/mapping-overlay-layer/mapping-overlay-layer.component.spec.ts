@@ -203,12 +203,14 @@ describe('MappingOverlayLayerComponent', () => {
     it('coalesces several triggers into one measure per frame', () => {
       addAnchor('stop', { left: 100, top: 50, width: 80, height: 30 });
       show([stop]);
+      const measure = vi.spyOn(fixture.nativeElement as HTMLElement, 'getBoundingClientRect');
 
       window.dispatchEvent(new Event('resize'));
       window.dispatchEvent(new Event('resize'));
       resizeObserver().callback([], resizeObserver() as unknown as ResizeObserver);
+      flushFrames();
 
-      expect(frames.filter(Boolean)).toHaveLength(1);
+      expect(measure).toHaveBeenCalledTimes(1);
     });
 
     it('follows a change of targets', () => {

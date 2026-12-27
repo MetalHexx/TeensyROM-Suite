@@ -8,6 +8,7 @@ import {
   viewChild,
   afterNextRender,
   Injector,
+  untracked,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -47,7 +48,7 @@ export type MarqueeEffect =
   standalone: true,
   imports: [CommonModule],
   templateUrl: './scrolling-marquee.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './scrolling-marquee.component.scss',
 })
 export class ScrollingMarqueeComponent {
@@ -134,24 +135,21 @@ export class ScrollingMarqueeComponent {
       },
       { injector: this.injector }
     );
-    // Check overflow after render
-    afterNextRender(
-      () => {
-        this.checkOverflow();
-        this.calculateDuration();
-      },
-      { injector: this.injector }
-    );
-
-    // Re-check when text changes
+    // Measure once the DOM shows the current text, on creation and on every change
     effect(
       () => {
         this.text(); // Track text changes
-        // Use setTimeout to ensure DOM has updated
-        setTimeout(() => {
-          this.checkOverflow();
-          this.calculateDuration();
-        }, 0);
+        untracked(() => {
+          afterNextRender(
+            {
+              read: () => {
+                this.checkOverflow();
+                this.calculateDuration();
+              },
+            },
+            { injector: this.injector }
+          );
+        });
       },
       { injector: this.injector }
     );

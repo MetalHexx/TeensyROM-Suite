@@ -51,7 +51,7 @@ const HARDWARE_LABELS: Partial<Record<DeviceHardwareVariant, string>> = {
     StorageItemComponent,
   ],
   templateUrl: './device-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './device-item.component.scss',
 })
 export class DeviceItemComponent {

@@ -19,7 +19,7 @@ import { DropdownDialogComponent } from './dropdown-dialog.component';
   selector: 'lib-dropdown-dialog-story-host',
   standalone: true,
   imports: [DropdownDialogComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <lib-dropdown-dialog #dialog [centered]="centered()">
       <button class="trigger-button" type="button">Open menu</button>

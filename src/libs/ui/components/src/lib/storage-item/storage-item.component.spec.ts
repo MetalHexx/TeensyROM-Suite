@@ -423,67 +423,67 @@ describe('StorageItemComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('My File Name');
     });
   });
+});
 
-  describe('Content Projection', () => {
-    @Component({
-      template: `
-        <lib-storage-item icon="music_note" label="Test Song">
-          <lib-storage-item-actions label="1.5 KB">
-            <button class="test-button">Play</button>
-          </lib-storage-item-actions>
-        </lib-storage-item>
-      `,
-      changeDetection: ChangeDetectionStrategy.Eager,
-      imports: [StorageItemComponent, StorageItemActionsComponent],
-    })
-    class TestHostComponent {}
+describe('Content Projection', () => {
+  @Component({
+    template: `
+      <lib-storage-item icon="music_note" label="Test Song">
+        <lib-storage-item-actions label="1.5 KB">
+          <button class="test-button">Play</button>
+        </lib-storage-item-actions>
+      </lib-storage-item>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [StorageItemComponent, StorageItemActionsComponent],
+  })
+  class TestHostComponent {}
 
-    @Component({
-      template: `
-        <lib-storage-item icon="music_note" label="Test Song">
-          <span storageItemIncompatibleIcon class="test-icon">⚠️</span>
-        </lib-storage-item>
-      `,
-      changeDetection: ChangeDetectionStrategy.Eager,
-      imports: [StorageItemComponent],
-    })
-    class TestIconProjectionComponent {}
+  @Component({
+    template: `
+      <lib-storage-item icon="music_note" label="Test Song">
+        <span storageItemIncompatibleIcon class="test-icon">⚠️</span>
+      </lib-storage-item>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [StorageItemComponent],
+  })
+  class TestIconProjectionComponent {}
 
-    it('should project lib-storage-item-actions content', async () => {
-      const hostFixture = TestBed.createComponent(TestHostComponent);
-      hostFixture.detectChanges();
+  it('should project lib-storage-item-actions content', async () => {
+    const hostFixture = TestBed.createComponent(TestHostComponent);
+    hostFixture.detectChanges();
 
-      const button = hostFixture.nativeElement.querySelector('.test-button');
-      expect(button).toBeTruthy();
-      expect(button.textContent).toContain('Play');
-    });
+    const button = hostFixture.nativeElement.querySelector('.test-button');
+    expect(button).toBeTruthy();
+    expect(button.textContent).toContain('Play');
+  });
 
-    it('should render lib-storage-item-actions label', async () => {
-      const hostFixture = TestBed.createComponent(TestHostComponent);
-      hostFixture.detectChanges();
+  it('should render lib-storage-item-actions label', async () => {
+    const hostFixture = TestBed.createComponent(TestHostComponent);
+    hostFixture.detectChanges();
 
-      expect(hostFixture.nativeElement.textContent).toContain('1.5 KB');
-    });
+    expect(hostFixture.nativeElement.textContent).toContain('1.5 KB');
+  });
 
-    it('should project incompatible icon content when provided', async () => {
-      const hostFixture = TestBed.createComponent(TestIconProjectionComponent);
-      hostFixture.detectChanges();
+  it('should project incompatible icon content when provided', async () => {
+    const hostFixture = TestBed.createComponent(TestIconProjectionComponent);
+    hostFixture.detectChanges();
 
-      const icon = hostFixture.nativeElement.querySelector('[storageItemIncompatibleIcon]');
-      expect(icon).toBeTruthy();
-      expect(icon.classList.contains('test-icon')).toBe(true);
-      expect(icon.textContent).toContain('⚠️');
-    });
+    const icon = hostFixture.nativeElement.querySelector('[storageItemIncompatibleIcon]');
+    expect(icon).toBeTruthy();
+    expect(icon.classList.contains('test-icon')).toBe(true);
+    expect(icon.textContent).toContain('⚠️');
+  });
 
-    it('should position incompatible icon after label', async () => {
-      const hostFixture = TestBed.createComponent(TestIconProjectionComponent);
-      hostFixture.detectChanges();
+  it('should position incompatible icon after label', async () => {
+    const hostFixture = TestBed.createComponent(TestIconProjectionComponent);
+    hostFixture.detectChanges();
 
-      const labelArea = hostFixture.nativeElement.querySelector('.storage-item-label-area');
-      expect(labelArea).toBeTruthy();
-      
-      const icon = labelArea.querySelector('[storageItemIncompatibleIcon]');
-      expect(icon).toBeTruthy();
-    });
+    const labelArea = hostFixture.nativeElement.querySelector('.storage-item-label-area');
+    expect(labelArea).toBeTruthy();
+    
+    const icon = labelArea.querySelector('[storageItemIncompatibleIcon]');
+    expect(icon).toBeTruthy();
   });
 });

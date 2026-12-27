@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { of, type Observable } from 'rxjs';
-import '@analogjs/vitest-angular/setup-zone';
-import { TestBed, getTestBed } from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
+import { TestBed } from '@angular/core/testing';
 
 import { StorageStore, StorageDirectoryState } from '../storage-store';
 import {
@@ -113,15 +108,6 @@ describe('updateFileCompatibility action', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
-    // Ensure Angular testing environment is initialized (idempotent)
-    try {
-      getTestBed().initTestEnvironment(
-        BrowserDynamicTestingModule,
-        platformBrowserDynamicTesting()
-      );
-    } catch {
-      // ignore if already initialized
-    }
     createTestStore();
   });
 

@@ -111,6 +111,11 @@ describe('TransferSettingsPanelComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
+  // The fake fails on a timer that whenStable() does not wait for. The panel redraws by itself.
+  const awaitSettingsError = () =>
+    vi.waitFor(() => {
+      expect(query('settings-error')?.textContent).toContain('Engine offline');
+    });
 
   const added = (watchFolder: WatchFolder, created = true) => ({ watchFolder, created });
 
@@ -209,7 +214,7 @@ describe('TransferSettingsPanelComponent', () => {
       await settle();
       await settle();
 
-      expect(query('settings-error')?.textContent).toContain('Engine offline');
+      await awaitSettingsError();
       expect(settingsStore.getSettings()()?.fileTransferSettings.allFileTypesInFolders).toBe(false);
       expect(isOn('all-types-in-folders-switch')).toBe('false');
     });
@@ -237,7 +242,7 @@ describe('TransferSettingsPanelComponent', () => {
       for (const { testId } of switches) {
         expect(query(testId)?.querySelector('button')?.disabled).toBe(true);
       }
-      expect(query('settings-error')?.textContent).toContain('Engine offline');
+      await awaitSettingsError();
     });
 
     it('loads the full settings on open after a failed startup load, which enables the switches', async () => {

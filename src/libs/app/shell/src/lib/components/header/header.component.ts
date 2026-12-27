@@ -35,7 +35,7 @@ import { TooltipConfig, TooltipTitleColor, TooltipPosition } from '@teensyrom-nx
     IconButtonComponent,
   ],
   templateUrl: './header.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./header.component.scss'],
 })
 export class HeaderComponent implements OnInit {

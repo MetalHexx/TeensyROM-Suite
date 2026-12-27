@@ -46,7 +46,7 @@ import { DeviceStore, SettingsStore } from '@teensyrom-nx/application';
   ],
   templateUrl: './video-capture.component.html',
   styleUrl: './video-capture.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [VideoCaptureSession],
 })
 export class VideoCaptureComponent {

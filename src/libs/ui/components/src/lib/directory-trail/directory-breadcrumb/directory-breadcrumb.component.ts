@@ -45,7 +45,7 @@ interface PathSegment {
   standalone: true,
   imports: [MatChipsModule, DropdownMenuComponent, DropdownMenuItemComponent, IconButtonComponent],
   templateUrl: './directory-breadcrumb.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './directory-breadcrumb.component.scss',
 })
 export class DirectoryBreadcrumbComponent implements AfterViewInit, OnDestroy {

@@ -62,16 +62,11 @@ export function expectUrlContainsParams(
   const timeout = options?.timeout || 10000;
 
   cy.location('search', { timeout }).should((search) => {
-    if (params.device) expect(search).to.include(`device=${params.device}`);
-    if (params.storage) expect(search).to.include(`storage=${params.storage}`);
-    // The app writes the path encoded but keeps "/"; a visited link it has not rewritten has "%2F"
-    if (params.path) {
-      const encoded = encodeURIComponent(params.path);
-      const visited = `path=${encoded}`;
-      const written = `path=${encoded.replace(/%2F/g, '/')}`;
-      expect(search).to.satisfy((s: string) => s.includes(visited) || s.includes(written));
-    }
-    if (params.file) expect(search).to.include(`file=${encodeURIComponent(params.file)}`);
+    const query = new URLSearchParams(search);
+    if (params.device) expect(query.get('device')).to.equal(params.device);
+    if (params.storage) expect(query.get('storage')).to.equal(params.storage);
+    if (params.path) expect(query.get('path')).to.equal(params.path);
+    if (params.file) expect(query.get('file')).to.equal(params.file);
   });
 }
 

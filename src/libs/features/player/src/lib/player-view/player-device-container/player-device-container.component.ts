@@ -60,7 +60,7 @@ const TOUCH_DEVICE_QUERY = '(hover: none)';
     EmptyStateMessageComponent,
   ],
   templateUrl: './player-device-container.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './player-device-container.component.scss',
 })
 export class PlayerDeviceContainerComponent {

@@ -86,6 +86,10 @@ export function updateDeviceVideoDeviceId(
       // Persist immediately
       try {
         await firstValueFrom(settingsService.saveSettings(updatedSettings));
+        updateState(writableStore, actionMessage, (state) => ({
+          ...state,
+          savedSettings: updatedSettings,
+        }));
         logInfo(LogType.Finish, 'UpdateDeviceVideoDeviceId: Settings persisted successfully');
       } catch (error) {
         logError('UpdateDeviceVideoDeviceId: Failed to persist settings:', error);

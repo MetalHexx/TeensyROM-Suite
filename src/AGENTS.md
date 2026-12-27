@@ -101,6 +101,7 @@ Style:
 - EditorConfig: 2 spaces. Prettier: single quotes, width 100, trailing commas `es5`.
 - Standalone components, `input()`/`output()` (not `@Input`/`@Output`), `@if`/`@for`/`@switch` (not `*ngIf`/`*ngFor`/`*ngSwitch`).
 - Prefer NgRx Signal Store, SCSS modules, Angular Material.
+- Components are `OnPush` and the app has no zone.js: anything on screen lives in a signal or an input; code that needs the new page waits with `afterNextRender`, not a timer.
 - Kebab-case files, PascalCase classes, barrel exports (`index.ts`).
 
 ### SIDablist (sibling repo)

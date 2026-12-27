@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { logWarn } from '@teensyrom-nx/utils';
 import { vi } from 'vitest';
@@ -13,8 +13,8 @@ vi.mock('@teensyrom-nx/utils', () => ({ logWarn: vi.fn() }));
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <lib-content-overlay-container
-      [showOverlaysOnHover]="showOverlaysOnHover"
-      [overlayTransitionMs]="transitionMs"
+      [showOverlaysOnHover]="showOverlaysOnHover()"
+      [overlayTransitionMs]="transitionMs()"
       (fullscreenChange)="onFullscreenChange($event)"
     >
       <div content data-testid="main-content">Main Content</div>
@@ -30,8 +30,8 @@ vi.mock('@teensyrom-nx/utils', () => ({ logWarn: vi.fn() }));
   `,
 })
 class TestHostComponent {
-  showOverlaysOnHover = true;
-  transitionMs = 300;
+  showOverlaysOnHover = signal(true);
+  transitionMs = signal(300);
   fullscreenState: boolean | null = null;
 
   onFullscreenChange(isFullscreen: boolean): void {
@@ -65,7 +65,7 @@ describe('ContentOverlayContainerComponent', () => {
     });
 
     it('should not have hover-reveal class when showOverlaysOnHover is false', () => {
-      hostComponent.showOverlaysOnHover = false;
+      hostComponent.showOverlaysOnHover.set(false);
       fixture.detectChanges();
       expect(containerElement.classList.contains('hover-reveal')).toBe(false);
     });
@@ -76,7 +76,7 @@ describe('ContentOverlayContainerComponent', () => {
     });
 
     it('should update transition duration when input changes', () => {
-      hostComponent.transitionMs = 500;
+      hostComponent.transitionMs.set(500);
       fixture.detectChanges();
       expect(containerElement.style.getPropertyValue('--transition-ms')).toBe('500ms');
     });
@@ -282,11 +282,11 @@ describe('ContentOverlayContainerComponent', () => {
     });
 
     it('should toggle hover-reveal class based on input', () => {
-      hostComponent.showOverlaysOnHover = false;
+      hostComponent.showOverlaysOnHover.set(false);
       fixture.detectChanges();
       expect(containerElement.classList.contains('hover-reveal')).toBe(false);
 
-      hostComponent.showOverlaysOnHover = true;
+      hostComponent.showOverlaysOnHover.set(true);
       fixture.detectChanges();
       expect(containerElement.classList.contains('hover-reveal')).toBe(true);
     });

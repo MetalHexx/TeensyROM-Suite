@@ -228,7 +228,7 @@ libs/domain/[domain]/state/
 ├── vite.config.mts                # Vite configuration for testing
 └── src/
     ├── index.ts                   # Barrel exports
-    ├── test-setup.ts              # Test setup configuration
+    ├── test-setup.ts              # Zoneless TestBed setup from the generator; the exhaustive check is added
     └── lib/
         ├── [domain]-store.ts           # NgRx Signal Store (includes state types, initial state, store)
         ├── [domain]-store.spec.ts      # Store unit tests

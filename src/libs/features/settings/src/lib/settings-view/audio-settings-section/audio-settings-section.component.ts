@@ -7,6 +7,7 @@ import {
   computed,
   ChangeDetectionStrategy,
   DestroyRef,
+  untracked,
 } from '@angular/core';
 
 import { MatSliderModule } from '@angular/material/slider';
@@ -73,6 +74,9 @@ export class AudioSettingsSectionComponent {
 
   /** Whether to load devices on component init (default: true) */
   loadOnInit = input<boolean>(true);
+
+  /** Changes whenever the form may have moved, including the silent patch of undo and redo */
+  readonly formRevision = input(0);
 
   /** Whether devices have been loaded at least once */
   private readonly devicesLoaded = signal(false);
@@ -188,10 +192,11 @@ export class AudioSettingsSectionComponent {
       const fg = this.audioFormGroup();
       if (!fg) return;
 
-      const savedValue = fg.get('useOpusEncoding')?.value;
-      if (savedValue !== null && savedValue !== undefined) {
-        this.useOpusEncoding.set(savedValue);
-        this.audioStreamService.setUseOpusEncoding(savedValue);
+      // Only the screen follows the form here. It can hold what undo brought back and nothing
+      // saved, so the decode mode is left to whatever starts the stream.
+      const formValue = fg.get('useOpusEncoding')?.value;
+      if (formValue !== null && formValue !== undefined) {
+        this.useOpusEncoding.set(formValue);
       }
 
       // Watch for subsequent toggle changes to keep service in sync and prevent
@@ -214,8 +219,41 @@ export class AudioSettingsSectionComponent {
         });
     });
 
+    // Undo and redo patch the form without emitting, so the copies above are re-read here
+    effect(() => {
+      this.formRevision();
+      const fg = this.audioFormGroup();
+      if (fg) {
+        untracked(() => this.refreshFromForm(fg));
+      }
+    });
+
     this.subscribeToAudioMeters();
     this.destroyRef.onDestroy(() => this.cleanupMeterSubscriptions());
+  }
+
+  /**
+   * Re-reads the values this component holds copies of. Never writes the form, saves, touches the
+   * audio service, or starts or stops a stream. The app's audio bootstrap starts and stops streams
+   * from the stored settings.
+   */
+  private refreshFromForm(fg: FormGroup): void {
+    this.isAudioStreamEnabled.set(fg.get('enableAudioStream')?.value === true);
+
+    this.useOpusEncoding.set(fg.get('useOpusEncoding')?.value ?? true);
+
+    const savedChannels: ChannelConfig[] = fg.get('channels')?.value ?? [];
+    if (savedChannels.length > 0) {
+      this.channelConfigs.set(savedChannels);
+      return;
+    }
+    const savedIndex = fg.get('audioDeviceIndex')?.value;
+    const device = this.audioStore.devices().find((d) => d.index === savedIndex);
+    this.channelConfigs.set(
+      device && device.maxInputChannels > 1
+        ? this.defaultChannelConfigs(device.maxInputChannels)
+        : []
+    );
   }
 
   /**
@@ -266,18 +304,16 @@ export class AudioSettingsSectionComponent {
    * @param channelCount - Number of input channels on the device
    */
   private generateDefaultChannelConfigs(channelCount: number): void {
-    const configs: ChannelConfig[] = [];
-    for (let i = 0; i < channelCount; i++) {
-      configs.push({
-        sourceChannel: i,
-        enabled: true,
-      });
-    }
+    const configs = this.defaultChannelConfigs(channelCount);
     this.channelConfigs.set(configs);
     this.patchFormGroup({
       channels: configs,
       captureChannelCount: channelCount,
     });
+  }
+
+  private defaultChannelConfigs(channelCount: number): ChannelConfig[] {
+    return Array.from({ length: channelCount }, (_, i) => ({ sourceChannel: i, enabled: true }));
   }
 
   /**

@@ -7,6 +7,9 @@ import {
   DirectoryItemComponent,
   EmptyStateMessageComponent,
   IconButtonComponent,
+  KeepDrawnDirective,
+  STORAGE_ITEM_HEIGHT_PX,
+  STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX,
   ScalingCardComponent,
   StorageItemActionsComponent,
   StorageItemComponent,
@@ -38,6 +41,7 @@ type ListingRow = DirectoryRow | FileRow;
     EmptyStateMessageComponent,
     DirectoryTrailContainerComponent,
     TransferSearchToolbarComponent,
+    KeepDrawnDirective,
   ],
   templateUrl: './transfer-directory-listing.component.html',
   styleUrl: './transfer-directory-listing.component.scss',
@@ -55,6 +59,15 @@ export class TransferDirectoryListingComponent {
   private readonly selectedDirectoryState = computed(() =>
     this.storageStore.getSelectedDirectoryState(this.deviceId())()
   );
+
+  /** Names the folder on screen: its list only goes back to where it was left in the same folder. */
+  readonly listing = computed(() => {
+    const state = this.selectedDirectoryState();
+    return `${this.deviceId()}/${state?.storageType}:${state?.currentPath}`;
+  });
+
+  protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
+  protected readonly resultHeight = STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX;
 
   readonly directories = computed<DirectoryItem[]>(
     () => this.selectedDirectoryState()?.directory?.directories ?? []

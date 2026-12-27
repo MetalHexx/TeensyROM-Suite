@@ -8,6 +8,12 @@ export interface SettingsState {
   /** Current settings configuration */
   settings: Settings | null;
 
+  /**
+   * What the engine last loaded or accepted. Undo and redo move `settings` without saving, so
+   * anything that has to match the engine reads this instead.
+   */
+  savedSettings: Settings | null;
+
   /** History of settings snapshots for undo/redo (max 50 entries) */
   history: Settings[];
 

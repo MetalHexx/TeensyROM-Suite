@@ -95,12 +95,13 @@ Forms are initialized when the container component loads data from the store.
 1. Container detects store changes via signals or observables
 2. Container builds or updates FormGroup structure
 3. Container patches initial values with `patchValue()` using `{ emitEvent: false }`
-4. Child components receive FormGroup input and render current state
+4. Child components receive the FormGroup input, plus a value that changes with each silent patch, and render current state
 
 **Pattern Details:**
 - Use `emitEvent: false` to prevent circular updates from valueChanges subscriptions
 - Initialize before subscription to valueChanges to avoid auto-save on load
 - Use `effect()` for reactive updates when store data changes
+- A silent patch raises no form event, and the `FormGroup` input keeps the same reference, so an `OnPush` section given only the group goes on showing the old values. Bump a revision signal after the patch, pass it as an input and have the section read it (Settings uses `formRevision`)
 
 #### User Interaction and Updates
 

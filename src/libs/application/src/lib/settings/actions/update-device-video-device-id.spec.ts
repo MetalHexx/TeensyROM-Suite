@@ -125,6 +125,30 @@ describe('updateDeviceVideoDeviceId', () => {
     expect(savedSettings.knownDevices[0].videoSettings.videoDeviceId).toBe('new-cam');
   });
 
+  it('should record the new video device as saved once the engine accepts it', async () => {
+    const mockSettings = createMockSettings([createMockDevice('device-1', 'old-cam')]);
+    vi.mocked(mockSettingsService.getSettings).mockReturnValue(of(mockSettings));
+    vi.mocked(mockSettingsService.saveSettings).mockReturnValue(of(mockSettings));
+    await store.loadSettings();
+
+    await store.updateDeviceVideoDeviceId({ deviceId: 'device-1', videoDeviceId: 'new-cam' });
+
+    expect(store.savedSettings()?.knownDevices[0].videoSettings.videoDeviceId).toBe('new-cam');
+  });
+
+  it('should keep the saved record when the engine rejects the new video device', async () => {
+    const mockSettings = createMockSettings([createMockDevice('device-1', 'old-cam')]);
+    vi.mocked(mockSettingsService.getSettings).mockReturnValue(of(mockSettings));
+    vi.mocked(mockSettingsService.saveSettings).mockReturnValue(
+      throwError(() => new Error('offline'))
+    );
+    await store.loadSettings();
+
+    await store.updateDeviceVideoDeviceId({ deviceId: 'device-1', videoDeviceId: 'new-cam' });
+
+    expect(store.savedSettings()?.knownDevices[0].videoSettings.videoDeviceId).toBe('old-cam');
+  });
+
   it('should handle device not found gracefully (no error, just log)', async () => {
     const device = createMockDevice('device-1', 'cam-1');
     const mockSettings = createMockSettings([device]);

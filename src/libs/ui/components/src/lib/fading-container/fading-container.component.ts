@@ -58,7 +58,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
       deps: [[new Self(), FadingContainerComponent]],
     },
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('fadeIn', [
       transition(

@@ -24,7 +24,7 @@ import { MatCardModule } from '@angular/material/card';
   standalone: true,
   imports: [MatIconModule, IconLabelComponent, MatCardModule],
   templateUrl: './status-icon-label.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './status-icon-label.component.scss',
 })
 export class StatusIconLabelComponent {

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { VideoStreamComponent } from './video-stream.component';
 import { ComponentRef } from '@angular/core';
 
@@ -49,7 +49,7 @@ describe('VideoStreamComponent', () => {
     expect(loadingOverlay).toBeFalsy();
   });
 
-  it('should bind stream to video element srcObject', fakeAsync(() => {
+  it('should bind stream to video element srcObject', async () => {
     const mockStream = createMockStream();
     fixture.detectChanges();
 
@@ -59,10 +59,10 @@ describe('VideoStreamComponent', () => {
 
     componentRef.setInput('stream', mockStream);
     fixture.detectChanges();
-    tick();
+    await fixture.whenStable();
 
     expect(videoElement.srcObject).toBe(mockStream);
-  }));
+  });
 
   it('should apply objectFit style to video element', () => {
     componentRef.setInput('objectFit', 'cover');
@@ -99,7 +99,7 @@ describe('VideoStreamComponent', () => {
     expect(component.isPlaying()).toBe(false);
   });
 
-  it('should clear srcObject when stream input becomes null', fakeAsync(() => {
+  it('should clear srcObject when stream input becomes null', async () => {
     const mockStream = createMockStream();
     fixture.detectChanges();
 
@@ -109,15 +109,15 @@ describe('VideoStreamComponent', () => {
     // Set stream
     componentRef.setInput('stream', mockStream);
     fixture.detectChanges();
-    tick();
+    await fixture.whenStable();
     expect(videoElement.srcObject).toBe(mockStream);
 
     // Clear stream
     componentRef.setInput('stream', null);
     fixture.detectChanges();
-    tick();
+    await fixture.whenStable();
     expect(videoElement.srcObject).toBeNull();
-  }));
+  });
 
   it('should have video element with autoplay, muted, and playsinline attributes', () => {
     fixture.detectChanges();

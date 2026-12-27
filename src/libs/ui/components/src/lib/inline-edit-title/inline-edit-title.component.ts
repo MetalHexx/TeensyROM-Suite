@@ -58,7 +58,7 @@ let nextInstanceId = 0;
   selector: 'lib-inline-edit-title',
   imports: [MatIconModule],
   templateUrl: './inline-edit-title.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './inline-edit-title.component.scss',
 })
 export class InlineEditTitleComponent {

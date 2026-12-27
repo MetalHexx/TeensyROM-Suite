@@ -33,7 +33,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
   selector: 'lib-scaling-card',
   imports: [ScalingContainerComponent, CardLayoutComponent],
   templateUrl: './scaling-card.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './scaling-card.component.scss',
 })
 export class ScalingCardComponent {

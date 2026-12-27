@@ -37,7 +37,7 @@ import { TooltipConfig, TooltipPosition } from '../../tooltip/tooltip.directive'
   standalone: true,
   imports: [IconButtonComponent],
   templateUrl: './directory-navigate.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './directory-navigate.component.scss',
 })
 export class DirectoryNavigateComponent {

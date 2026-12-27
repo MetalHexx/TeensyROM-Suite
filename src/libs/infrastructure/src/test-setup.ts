@@ -1,10 +1,7 @@
-import 'zone.js';
-import { NgModule, provideZoneChangeDetection } from '@angular/core';
-import { getTestBed } from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
+import '@angular/compiler';
+import '@analogjs/vitest-angular/setup-snapshots';
+import { provideCheckNoChangesConfig } from '@angular/core';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 
 // Polyfills for MSW v2 - web streams are not available in jsdom
 if (!globalThis.TransformStream) {
@@ -22,11 +19,5 @@ if (!globalThis.ReadableStream) {
   globalThis.ReadableStream = ReadableStream as unknown as typeof globalThis.ReadableStream;
 }
 
-// Initialize Angular testing environment
-@NgModule({ providers: [provideZoneChangeDetection()] })
-export class ZoneChangeDetectionModule {}
-
-getTestBed().initTestEnvironment(
-  [ZoneChangeDetectionModule, BrowserDynamicTestingModule],
-  platformBrowserDynamicTesting()
-);
+// Exhaustive: also fails when an OnPush component shows a value that changed without telling Angular.
+setupTestBed({ providers: [provideCheckNoChangesConfig({ exhaustive: true })] });

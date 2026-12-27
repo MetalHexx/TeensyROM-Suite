@@ -1,6 +1,6 @@
 <div class="input-wrapper">
   <div class="input-area" [libTooltip]="tooltip()">
-    @if (!value) {
+    @if (!value()) {
     <mat-icon class="search-icon">search</mat-icon>
     }
     <input
@@ -8,14 +8,14 @@
       [type]="inputType()"
       [placeholder]="placeholder()"
       [disabled]="disabled()"
-      [value]="value"
+      [value]="value()"
       [attr.aria-label]="placeholder()"
       (input)="onInput($event)"
       (focus)="onFocus()"
       (blur)="onBlur()"
     />
   </div>
-  @if (clearable() && value) {
+  @if (clearable() && value()) {
   <button 
     type="button"
     class="clear-button" 

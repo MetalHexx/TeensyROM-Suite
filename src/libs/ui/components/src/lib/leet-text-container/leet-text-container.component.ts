@@ -39,7 +39,7 @@ import { PARENT_ANIMATION_COMPLETE } from '../shared/animation-tokens';
   host: {
     '[class.animating]': 'isAnimating()',
   },
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: PARENT_ANIMATION_COMPLETE,

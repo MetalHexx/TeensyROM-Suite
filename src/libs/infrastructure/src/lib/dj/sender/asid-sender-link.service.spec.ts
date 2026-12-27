@@ -1,5 +1,4 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AsidSenderEvent } from '@teensyrom-nx/application';
 import {
@@ -16,7 +15,6 @@ const PACKET = new Uint8Array([0xf0, 0x7d, 0xf7]);
 
 interface FakeSetup {
   readonly service: AsidSenderLinkService;
-  readonly zone: NgZone;
   readonly events: AsidSenderEvent[];
   readonly frames: FakeFrame[];
   /** The sender channel's near end for each open, and the transferred far ends. */
@@ -96,7 +94,6 @@ function setup(hostname = 'localhost'): FakeSetup {
   const lastPort = () => ports[ports.length - 1];
   return {
     service,
-    zone: TestBed.inject(NgZone),
     events,
     frames,
     ports,
@@ -449,38 +446,6 @@ describe('AsidSenderLinkService', () => {
       env.service.clearTiming();
 
       expect(env.sent()).toEqual([{ k: 'timing-clear' }]);
-    });
-  });
-
-  describe('the zone', () => {
-    it('installs the port handler inside runOutsideAngular', () => {
-      const env = setup();
-      const seen: { before: unknown; after: unknown }[] = [];
-      vi.spyOn(env.zone, 'runOutsideAngular').mockImplementation((fn) => {
-        const port = env.ports[env.ports.length - 1];
-        const before = port.onmessage;
-        const result = fn();
-        seen.push({ before, after: port.onmessage });
-        return result;
-      });
-
-      env.service.open();
-
-      expect(seen).toHaveLength(1);
-      expect(seen[0].before).toBeNull();
-      expect(seen[0].after).not.toBeNull();
-    });
-
-    it('runs a message from the sender inside the zone', () => {
-      const env = setup();
-      env.service.open();
-      env.loadFrame();
-      const run = vi.spyOn(env.zone, 'run');
-
-      env.fromSender({ k: 'pong', seq: 1 });
-
-      expect(run).toHaveBeenCalled();
-      expect(env.events).toContainEqual({ kind: 'pong' });
     });
   });
 });

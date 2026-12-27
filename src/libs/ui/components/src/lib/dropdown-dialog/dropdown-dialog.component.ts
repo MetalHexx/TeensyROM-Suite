@@ -8,6 +8,8 @@ import {
   ElementRef,
   ViewContainerRef,
   inject,
+  Injector,
+  afterNextRender,
   ChangeDetectionStrategy,
 } from '@angular/core';
 
@@ -54,7 +56,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
   imports: [OverlayModule],
   templateUrl: './dropdown-dialog.component.html',
   styleUrl: './dropdown-dialog.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('fadeInOut', [
       transition(':enter', [
@@ -78,6 +80,8 @@ export class DropdownDialogComponent {
   private trigger = viewChild<ElementRef>('trigger');
   /** Creates the focus trap that keeps Tab inside the open overlay. */
   private focusTrapFactory = inject(FocusTrapFactory);
+  /** Ties the render callback registered by `open()` to this component's lifetime. */
+  private injector = inject(Injector);
   /** Traps Tab inside the open overlay; `null` when closed. */
   private focusTrap: FocusTrap | null = null;
   /** The element that had focus when the dialog opened, refocused on close. */
@@ -197,7 +201,11 @@ export class DropdownDialogComponent {
 
     // Move individual overlay elements to fullscreen element if needed
     if (fullscreenElement) {
-      setTimeout(() => {
+      // The pane must be positioned before it moves. CDK does that in a render callback registered
+      // by `attach()` above; this one is queued behind it.
+      afterNextRender(() => {
+        if (!overlayRef.hasAttached()) return;
+
         const overlayPane = overlayRef.overlayElement;
         const backdrop = overlayRef.backdropElement;
 
@@ -218,7 +226,7 @@ export class DropdownDialogComponent {
         if (backdrop && !fullscreenElement.contains(backdrop)) {
           fullscreenElement.appendChild(backdrop);
         }
-      }, 0);
+      }, { injector: this.injector });
     }
 
     overlayRef.backdropClick().subscribe(() => this.close());

@@ -27,7 +27,7 @@ import { StorageItemComponent } from '../storage-item/storage-item.component';
   selector: 'lib-storage-device-item',
   imports: [StorageItemComponent],
   templateUrl: './storage-device-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './storage-device-item.component.scss',
 })
 export class StorageDeviceItemComponent {

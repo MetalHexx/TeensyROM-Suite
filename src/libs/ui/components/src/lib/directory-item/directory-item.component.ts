@@ -26,7 +26,7 @@ import { StorageItemComponent } from '../storage-item/storage-item.component';
   selector: 'lib-directory-item',
   imports: [StorageItemComponent],
   templateUrl: './directory-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './directory-item.component.scss',
 })
 export class DirectoryItemComponent {

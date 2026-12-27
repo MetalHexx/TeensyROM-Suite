@@ -9,4 +9,5 @@ export const APP_ROUTES = {
   devices: '/devices',
   player: '/player',
   djMixer: '/dj-mixer',
+  fileTransfer: '/file-transfer',
 } as const;

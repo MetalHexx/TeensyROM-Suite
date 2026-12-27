@@ -24,7 +24,7 @@ import { NavRailItem } from './nav-rail.model';
   standalone: true,
   imports: [MatIconModule],
   templateUrl: './nav-rail-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './nav-rail-item.component.scss',
 })
 export class NavRailItemComponent {

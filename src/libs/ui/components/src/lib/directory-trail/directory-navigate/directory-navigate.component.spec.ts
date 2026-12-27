@@ -137,22 +137,24 @@ describe('DirectoryNavigateComponent', () => {
       expect(emitted).toBe(0);
     });
 
-    it('emits and closes on confirm, leaving the preference alone without the toggle', () => {
+    it('emits and closes on confirm, leaving the preference alone without the toggle', async () => {
       component.onRefreshClick();
       fixture.detectChanges();
 
       dialogButtons()[1].click();
+      await fixture.whenStable();
 
       expect(emitted).toBe(1);
       expect(preferences.setConfirmReindex).not.toHaveBeenCalled();
       expect(TestBed.inject(MatDialog).openDialogs.length).toBe(0);
     });
 
-    it('emits nothing and closes on cancel', () => {
+    it('emits nothing and closes on cancel', async () => {
       component.onRefreshClick();
       fixture.detectChanges();
 
       dialogButtons()[0].click();
+      await fixture.whenStable();
 
       expect(emitted).toBe(0);
       expect(preferences.setConfirmReindex).not.toHaveBeenCalled();

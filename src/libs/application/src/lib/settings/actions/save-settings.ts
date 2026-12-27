@@ -37,6 +37,7 @@ export function saveSettings(writableStore: WritableStore<SettingsState>, settin
         // Clear saving flag on success (don't modify history)
         updateState(writableStore, actionMessage, (state) => ({
           ...state,
+          savedSettings: currentSettings,
           isSaving: false,
           error: null,
         }));

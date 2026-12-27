@@ -65,7 +65,7 @@ const SIZE_PRESETS: Record<IconLabelSize, IconLabelSizePreset> = {
   standalone: true,
   imports: [StyledIconComponent],
   templateUrl: './icon-label.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './icon-label.component.scss',
 })
 export class IconLabelComponent {

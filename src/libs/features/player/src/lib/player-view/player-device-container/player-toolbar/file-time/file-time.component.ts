@@ -4,7 +4,7 @@ import { Component, input, computed, ChangeDetectionStrategy } from '@angular/co
   selector: 'lib-file-time',
   imports: [],
   templateUrl: './file-time.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-time.component.scss',
 })
 export class FileTimeComponent {

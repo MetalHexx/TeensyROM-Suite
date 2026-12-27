@@ -6,6 +6,7 @@
     "baseUrl": "../..",
     "ignoreDeprecations": "6.0",
     "allowJs": true,
+    "lib": ["dom", "es2022"],
     "outDir": "../../dist/out-tsc",
     "module": "esnext",
     "types": ["cypress", "node"],

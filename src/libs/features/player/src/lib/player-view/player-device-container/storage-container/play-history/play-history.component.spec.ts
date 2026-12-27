@@ -121,6 +121,33 @@ describe('PlayHistoryComponent', () => {
     expect(item.getAttribute('data-has-error')).toBe('true');
   });
 
+  it('scrolls the playing row into view once it is drawn', async () => {
+    const entries = [
+      createTestHistoryEntry({ timestamp: 1000 }),
+      createTestHistoryEntry({ timestamp: 2000 }),
+    ];
+    const { fixture } = render({
+      getPlayHistory: vi
+        .fn()
+        .mockReturnValue(signal<PlayHistory>({ entries, currentPosition: 0 }).asReadonly()),
+      getCurrentFile: vi.fn().mockReturnValue(
+        signal<LaunchedFile>({
+          storageKey: entries[0].storageKey,
+          file: entries[0].file,
+          parentPath: entries[0].parentPath,
+          launchedAt: entries[0].timestamp,
+          isCompatible: true,
+        }).asReadonly()
+      ),
+    });
+    await fixture.whenStable();
+
+    // Newest is drawn first, so the older entry is the second row.
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
+      fixture.nativeElement.querySelector('.history-list-item[data-index="1"]'),
+    ]);
+  });
+
   it('selects an entry on single-click', () => {
     const entries = [createTestHistoryEntry({ timestamp: 1000 }), createTestHistoryEntry({ timestamp: 2000 })];
     const { component } = render();

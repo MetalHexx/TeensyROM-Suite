@@ -11,7 +11,7 @@ import { MenuItem } from '@teensyrom-nx/ui/components';
   standalone: true,
   imports: [MatIconModule, MatListModule, MatSidenavModule, MenuItemComponent],
   templateUrl: './nav-menu.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './nav-menu.component.scss',
 })
 export class NavMenuComponent {

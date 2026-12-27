@@ -1,4 +1,3 @@
-import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ThemeService } from '@teensyrom-nx/ui/styles';
 import { logWarn } from '@teensyrom-nx/utils';
@@ -16,24 +15,8 @@ interface Sent {
 class FakeWorker implements WaveWorkerPort {
   readonly sent: Sent[] = [];
   terminated = false;
-  readonly assignedInZone: Record<string, boolean> = {};
-  private messageHandler: ((event: { data: WorkerToMain }) => void) | null = null;
-  private errorHandler: ((event: unknown) => void) | null = null;
-
-  get onmessage(): ((event: { data: WorkerToMain }) => void) | null {
-    return this.messageHandler;
-  }
-  set onmessage(handler: ((event: { data: WorkerToMain }) => void) | null) {
-    this.assignedInZone['onmessage'] = NgZone.isInAngularZone();
-    this.messageHandler = handler;
-  }
-  get onerror(): ((event: unknown) => void) | null {
-    return this.errorHandler;
-  }
-  set onerror(handler: ((event: unknown) => void) | null) {
-    this.assignedInZone['onerror'] = NgZone.isInAngularZone();
-    this.errorHandler = handler;
-  }
+  onmessage: ((event: { data: WorkerToMain }) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
 
   postMessage(message: MainToWorker, transfer?: Transferable[]): void {
     this.sent.push({ message, transfer });
@@ -78,7 +61,6 @@ function fakeCanvas(): HTMLCanvasElement {
 class FakeObserver {
   static instances: FakeObserver[] = [];
   disconnected = false;
-  readonly builtInZone = NgZone.isInAngularZone();
   constructor(readonly callback: (entries: unknown[]) => void) {
     FakeObserver.instances.push(this);
   }
@@ -189,59 +171,6 @@ describe('VoiceWaveRenderer', () => {
       const request = workers[0].of('stats')[0].request;
       workers[0].say({ type: 'stats', request, values: { draws: 4 } });
       await expect(pending).resolves.toEqual({ draws: 4 });
-    });
-  });
-
-  describe('outside the zone', () => {
-    it('builds the worker and arms its handlers, observers and listeners outside Angular', () => {
-      vi.stubGlobal('ResizeObserver', FakeObserver);
-      vi.stubGlobal('IntersectionObserver', FakeObserver);
-      const armedInZone: Record<string, boolean> = {};
-      const addWindow = window.addEventListener.bind(window);
-      vi.spyOn(window, 'addEventListener').mockImplementation(((type: string, listener: EventListenerOrEventListenerObject) => {
-        armedInZone[`window:${type}`] = NgZone.isInAngularZone();
-        return addWindow(type, listener);
-      }) as typeof window.addEventListener);
-      const addDocument = document.addEventListener.bind(document);
-      vi.spyOn(document, 'addEventListener').mockImplementation(((type: string, listener: EventListenerOrEventListenerObject) => {
-        armedInZone[`document:${type}`] = NgZone.isInAngularZone();
-        return addDocument(type, listener);
-      }) as typeof document.addEventListener);
-      vi.stubGlobal('matchMedia', () => {
-        armedInZone['matchMedia'] = NgZone.isInAngularZone();
-        return { matches: false, addEventListener: () => undefined, removeEventListener: () => undefined };
-      });
-      let factoryInZone: boolean | null = null;
-      factory = () => {
-        factoryInZone = NgZone.isInAngularZone();
-        const worker = new FakeWorker();
-        workers.push(worker);
-        return worker;
-      };
-      const zone = TestBed.inject(NgZone);
-      const inside = vi.spyOn(zone, 'run');
-      const wave = renderer();
-
-      zone.run(() => {
-        expect(NgZone.isInAngularZone()).toBe(true);
-        wave.register(fakeCanvas(), 'a', 0);
-      });
-
-      expect(factoryInZone).toBe(false);
-      expect(workers[0].assignedInZone).toEqual({ onmessage: false, onerror: false });
-      expect(FakeObserver.instances).toHaveLength(2);
-      expect(FakeObserver.instances.map((observer) => observer.builtInZone)).toEqual([false, false]);
-      expect(armedInZone).toMatchObject({
-        'window:resize': false,
-        'document:visibilitychange': false,
-        matchMedia: false,
-      });
-
-      inside.mockClear();
-      wave.acquireFeed('a');
-      wave.submitFeed('a');
-      workers[0].say({ type: 'recycle', bank: 'a', buffer: new Float64Array(WAVE_FEED_LENGTH) });
-      expect(inside).not.toHaveBeenCalled();
     });
   });
 

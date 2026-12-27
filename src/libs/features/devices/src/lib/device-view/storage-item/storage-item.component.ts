@@ -18,7 +18,7 @@ import { MatButtonModule } from '@angular/material/button';
     IconButtonComponent,
   ],
   templateUrl: './storage-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './storage-item.component.scss',
 })
 export class StorageStatusComponent {

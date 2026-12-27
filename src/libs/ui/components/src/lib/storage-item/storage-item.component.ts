@@ -13,6 +13,15 @@ import { StyledIconColor } from '../styled-icon/styled-icon.component';
 const TAP_MOVEMENT_THRESHOLD_PX = 10;
 
 /**
+ * Height of one row: 8px of padding above and below a 24px line. A virtual-scrolled list must be
+ * told it, and a list told more than its rows are tall ends in blank space.
+ */
+export const STORAGE_ITEM_HEIGHT_PX = 40;
+
+/** Height of a row ending in a small icon button: the button sits on a text line, which adds 3px. */
+export const STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX = 43;
+
+/**
  * A single row for storage entries — files, folders, devices — with an icon, a label,
  * selection/active/disabled visual states, and full keyboard and touch support. Owns row
  * selection: it is the host that listens for click/tap/keyboard input and emits
@@ -48,7 +57,7 @@ const TAP_MOVEMENT_THRESHOLD_PX = 10;
   selector: 'lib-storage-item',
   imports: [IconLabelComponent],
   templateUrl: './storage-item.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./storage-item.component.scss'],
 })
 export class StorageItemComponent {

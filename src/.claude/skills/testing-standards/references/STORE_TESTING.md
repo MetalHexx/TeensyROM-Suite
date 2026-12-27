@@ -28,7 +28,7 @@ This document describes the standard methodology for testing application layer s
 
 - **Test Runner**: Vitest, run by the `test` target that the `@nx/vitest` plugin infers from `nx.json`
 - **Environment**: jsdom for Angular TestBed support
-- **Setup File**: `src/test-setup.ts` initializes Angular TestBed and Zones
+- **Setup File**: `src/test-setup.ts` initializes Angular TestBed without zone.js
 - **TestBed Configuration**: Provide facade under test, real stores, mocked infrastructure services
 
 ## Mocking Strategy

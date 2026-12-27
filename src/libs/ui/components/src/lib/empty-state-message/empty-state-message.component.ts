@@ -43,7 +43,7 @@ export type EmptyStateMessageSize = 'small' | 'medium' | 'large';
   standalone: true,
   imports: [MatIconModule],
   templateUrl: './empty-state-message.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './empty-state-message.component.scss',
 })
 export class EmptyStateMessageComponent {
