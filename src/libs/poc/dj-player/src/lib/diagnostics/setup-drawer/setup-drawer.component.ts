@@ -75,9 +75,11 @@ function buildSmokeTune(): SidFile {
     author: '',
     released: '',
     clock: 'pal',
-    model: 'unknown',
-    secondSidAddress: null,
-    thirdSidAddress: null,
+    chips: [{ address: 0xd400, model: 'unknown' }],
+    fm: false,
+    panning: { layout: 'standard', mode: 'direct' },
+    songLengthsMs: null,
+    musPlayer: false,
     data,
   };
 }
@@ -206,12 +208,11 @@ export class SetupDrawerComponent {
     return deck.tuneLoader.currentTune();
   }
 
-  protected anyTuneHasSecondSid(): boolean {
-    return this.decks().some((deck) => (this.tuneFor(deck)?.secondSidAddress ?? null) !== null);
-  }
-
-  protected anyTuneHasThirdSid(): boolean {
-    return this.decks().some((deck) => (this.tuneFor(deck)?.thirdSidAddress ?? null) !== null);
+  protected anyTuneHasExtraChips(): boolean {
+    return this.decks().some((deck) => {
+      const tune = this.tuneFor(deck);
+      return tune !== null && (tune.chips.length > 1 || tune.fm);
+    });
   }
 
   protected formatLabelFor(deck: DeckHandle): string {
@@ -226,7 +227,7 @@ export class SetupDrawerComponent {
 
   protected clockModelLabelFor(deck: DeckHandle): string {
     const tune = this.tuneFor(deck);
-    return tune === null ? EM_DASH : `${tune.clock} / ${tune.model}`;
+    return tune === null ? EM_DASH : `${tune.clock} / ${tune.chips[0].model}`;
   }
 
   protected loadInitPlayLabelFor(deck: DeckHandle): string {
@@ -238,14 +239,15 @@ export class SetupDrawerComponent {
         )} / $${tune.playAddress.toString(16)}`;
   }
 
-  protected secondSidLabelFor(deck: DeckHandle): string {
-    const address = this.tuneFor(deck)?.secondSidAddress ?? null;
-    return address === null ? EM_DASH : `$${address.toString(16)}`;
-  }
-
-  protected thirdSidLabelFor(deck: DeckHandle): string {
-    const address = this.tuneFor(deck)?.thirdSidAddress ?? null;
-    return address === null ? EM_DASH : `$${address.toString(16)}`;
+  protected extraChipsLabelFor(deck: DeckHandle): string {
+    const tune = this.tuneFor(deck);
+    if (tune === null) return EM_DASH;
+    const addresses = tune.chips
+      .slice(1)
+      .map((chip) => `$${chip.address.toString(16)}`)
+      .join(' ');
+    if (!tune.fm) return addresses === '' ? EM_DASH : addresses;
+    return addresses === '' ? 'FM' : `${addresses} · FM`;
   }
 
   protected dataSizeLabelFor(deck: DeckHandle): string {

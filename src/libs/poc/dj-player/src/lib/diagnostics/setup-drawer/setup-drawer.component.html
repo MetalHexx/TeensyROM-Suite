@@ -115,18 +115,11 @@
         <td>{{ loadInitPlayLabelFor(deck) }}</td>
         }
       </tr>
-      @if (anyTuneHasSecondSid()) {
+      @if (anyTuneHasExtraChips()) {
       <tr>
-        <th scope="row">Second SID</th>
+        <th scope="row">Extra chips</th>
         @for (deck of decks(); track deck.descriptor.id) {
-        <td>{{ secondSidLabelFor(deck) }}</td>
-        }
-      </tr>
-      } @if (anyTuneHasThirdSid()) {
-      <tr>
-        <th scope="row">Third SID</th>
-        @for (deck of decks(); track deck.descriptor.id) {
-        <td>{{ thirdSidLabelFor(deck) }}</td>
+        <td>{{ extraChipsLabelFor(deck) }}</td>
         }
       </tr>
       }
