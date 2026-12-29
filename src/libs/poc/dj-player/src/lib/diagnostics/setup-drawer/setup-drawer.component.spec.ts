@@ -31,6 +31,7 @@ import {
   createFakeAsidSink,
   createFakeDeckPlayer,
   fakeDeckHandle,
+  fakeSidFile,
 } from '../../../testing/player-doubles';
 import type { FakeAsidSink, FakeDeckPlayer } from '../../../testing/player-doubles';
 
@@ -273,6 +274,54 @@ describe('SetupDrawerComponent', () => {
 
     const label = singleDeckFixture.nativeElement.querySelector('.cross-deck-drift') as HTMLElement;
     expect(label.textContent?.trim()).toBe('—');
+  });
+
+  describe('extra chips row', () => {
+    const CHIP_D400 = { address: 0xd400, model: 'mos6581' as const };
+    const CHIP_D420 = { address: 0xd420, model: 'mos8580' as const };
+    const CHIP_D440 = { address: 0xd440, model: 'mos6581' as const };
+
+    function extraChipsRow(): HTMLTableRowElement | null {
+      const header = Array.from(
+        fixture.nativeElement.querySelectorAll<HTMLElement>('th[scope="row"]')
+      ).find((th) => th.textContent?.trim() === 'Extra chips');
+      return (header?.closest('tr') as HTMLTableRowElement | null) ?? null;
+    }
+
+    /** The row's cell texts in deck order, or null when the row is not rendered. */
+    function extraChipsCells(): string[] | null {
+      const row = extraChipsRow();
+      if (row === null) return null;
+      return Array.from(row.querySelectorAll('td'), (td) => td.textContent?.trim() ?? '');
+    }
+
+    it('hides the row when the loaded tune has one chip and no FM', () => {
+      tuneLoaderA.currentTune.set(fakeSidFile({ chips: [CHIP_D400] }));
+      fixture.detectChanges();
+
+      expect(extraChipsCells()).toBeNull();
+    });
+
+    it('lists every extra chip address in header order', () => {
+      tuneLoaderA.currentTune.set(fakeSidFile({ chips: [CHIP_D400, CHIP_D420, CHIP_D440] }));
+      fixture.detectChanges();
+
+      expect(extraChipsCells()).toEqual(['$d420 $d440', '—']);
+    });
+
+    it('shows FM alone for a one-SID FM tune', () => {
+      tuneLoaderA.currentTune.set(fakeSidFile({ chips: [CHIP_D400], fm: true }));
+      fixture.detectChanges();
+
+      expect(extraChipsCells()).toEqual(['FM', '—']);
+    });
+
+    it('shows the extra chip address with FM for a two-SID FM tune', () => {
+      tuneLoaderA.currentTune.set(fakeSidFile({ chips: [CHIP_D400, CHIP_D420], fm: true }));
+      fixture.detectChanges();
+
+      expect(extraChipsCells()).toEqual(['$d420 · FM', '—']);
+    });
   });
 
   it('switches the Key knob display format via a single page-level select', () => {

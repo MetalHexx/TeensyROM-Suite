@@ -22,7 +22,7 @@
       "!{projectRoot}/.storybook/**/*",
       "!{projectRoot}/tsconfig.storybook.json"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [{ "runtime": "node scripts/hash-sidablist.mjs" }]
   },
   "targetDefaults": {
     "@angular-devkit/build-angular:application": {

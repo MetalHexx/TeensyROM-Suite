@@ -112,6 +112,7 @@ Style:
   2. Here, in `src/`: `pnpm install`.
 - `Could not resolve "@sidablist/core"` or `TS2307: Cannot find module '@sidablist/core'` means no bootstrap, not a code bug.
 - After editing SIDablist: rebuild it, then reinstall here (a `file:` dependency is snapshotted at install). `prestart` clears `.angular/cache` and `.nx/cache` on each `pnpm start`.
+- Nx's task cache is not only in `.nx/cache`: all checkouts of this repo can share one outside it, and Nx does not see files outside the workspace. So `scripts/hash-sidablist.mjs` hashes the built libraries, and `sharedGlobals` in `nx.json` makes that hash an input of every task, so a rebuilt library is never answered with output from the old one.
 
 ## Commands
 
