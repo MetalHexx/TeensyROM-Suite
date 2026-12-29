@@ -12,7 +12,7 @@ namespace TeensyRom.Api.Services
     public class LoggingService : IQueuedChannelLogger, ILogFileLocator
     {
         private readonly ConcurrentQueue<string> _channelQueue = new();
-        private readonly ConcurrentQueue<string> _fileQueue = new();
+        private readonly BlockingCollection<string> _fileQueue = new();
         private CancellationTokenSource? _fileLoggingCancellationSource;
         private CancellationTokenSource? _clientLoggingCancellationSource;
         private Task? _logStreamTask;
@@ -113,14 +113,21 @@ namespace TeensyRom.Api.Services
             {
                 while (!_fileLoggingCancellationSource.Token.IsCancellationRequested)
                 {
-                    bool dequeued = false;
-                    
-                    while (logBatch.Count < batchSize && _fileQueue.TryDequeue(out var message))
+                    // Sleep until a line arrives, or until the lines already held are due: polling here kept an idle engine busy.
+                    var waitMs = logBatch.Count == 0
+                        ? Timeout.Infinite
+                        : (int)Math.Max(0, maxIntervalMs - stopwatch.ElapsedMilliseconds);
+
+                    if (_fileQueue.TryTake(out var message, waitMs, _fileLoggingCancellationSource.Token))
                     {
                         logBatch.Add(message);
-                        dequeued = true;
+
+                        while (logBatch.Count < batchSize && _fileQueue.TryTake(out message))
+                        {
+                            logBatch.Add(message);
+                        }
                     }
-                    
+
                     bool reachedBatchSize = logBatch.Count >= batchSize;
                     bool reachedTimeThreshold = stopwatch.ElapsedMilliseconds >= maxIntervalMs && logBatch.Count > 0;
                     
@@ -129,12 +136,6 @@ namespace TeensyRom.Api.Services
                         WriteLogsToFile(logBatch);
                         logBatch.Clear();
                         stopwatch.Restart();
-                    }
-                    
-                    if (!dequeued)
-                    {
-                        Task.Delay(10, _fileLoggingCancellationSource.Token)
-                            .Wait(_fileLoggingCancellationSource.Token);
                     }
                 }
             }
@@ -182,7 +183,7 @@ namespace TeensyRom.Api.Services
             {
                 _channelQueue.Enqueue(message);
             }
-            _fileQueue.Enqueue(message);
+            _fileQueue.Add(message);
         }
 
         /// <summary>
