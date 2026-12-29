@@ -14,13 +14,21 @@
   <span storageItemAfterLabel class="result-path">{{ fileItem().parentPath }}</span>
 
   <lib-storage-item-actions [label]="formattedSize()" [storageType]="storageType()">
-    <lib-icon-button
-      icon="folder_open"
-      ariaLabel="Go to containing folder"
-      [tooltip]="jumpTooltip"
-      variant="rounded-transparent"
-      size="small"
-      (buttonClick)="onJumpToFolder()"
-    ></lib-icon-button>
+    <!-- Every result is drawn, up to a thousand: a row makes its button when it comes into view,
+         so that the buttons do not make a long list slower to appear. -->
+    <span class="jump-slot">
+      @defer (on viewport) {
+        <lib-icon-button
+          icon="folder_open"
+          ariaLabel="Go to containing folder"
+          [tooltip]="jumpTooltip"
+          variant="rounded-transparent"
+          size="small"
+          (buttonClick)="onJumpToFolder()"
+        ></lib-icon-button>
+      } @placeholder {
+        <span class="jump-placeholder"></span>
+      }
+    </span>
   </lib-storage-item-actions>
 </lib-storage-item>

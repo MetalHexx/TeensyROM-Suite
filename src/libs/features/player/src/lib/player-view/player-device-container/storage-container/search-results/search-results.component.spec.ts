@@ -113,9 +113,15 @@ describe('SearchResultsComponent', () => {
       }),
     ];
     const launchFileWithContext = vi.fn();
-    const { component, fixture, storageStore } = await renderWithResults(files, {
-      launchFileWithContext,
-    });
+    const { component, fixture, storageStore } = render(
+      { search: vi.fn().mockReturnValue(of(files)) },
+      { launchFileWithContext }
+    );
+    // SD is being viewed, and the result is on USB.
+    await storageStore.initializeStorage({ deviceId, storageType: StorageType.Sd });
+    await storageStore.searchFiles({ deviceId, searchText: 'test' });
+    fixture.detectChanges();
+    expect(storageStore.selectedDirectories()[deviceId].storageType).toBe(StorageType.Sd);
     const folderOpened = vi.fn();
     component.folderOpened.subscribe(folderOpened);
 

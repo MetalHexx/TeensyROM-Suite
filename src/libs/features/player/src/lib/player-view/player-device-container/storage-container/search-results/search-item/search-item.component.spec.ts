@@ -1,3 +1,4 @@
+import { DeferBlockState } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { renderPlayerComponent } from '../../../../../../testing/render-player-component';
@@ -13,6 +14,28 @@ import {
 import { SearchItemComponent } from './search-item.component';
 
 describe('SearchItemComponent', () => {
+  // The folder button waits for its row to be in view, which jsdom cannot tell: this observer never
+  // says so, and `showButton` renders the button by hand.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function showButton(fixture: ReturnType<typeof render>['fixture']): Promise<void> {
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Complete);
+  }
+
   function render(inputs: Record<string, unknown>) {
     // The selected class (a @HostBinding on StorageItemComponent) and the tooltip (a directive
     // that must actually be attached) are facts only the real children can produce.
@@ -138,8 +161,20 @@ describe('SearchItemComponent', () => {
       );
     });
 
-    it('has a button named and tooltipped "Go to containing folder"', () => {
+    it('makes its button only once the row is in view, holding its place until then', async () => {
       const { fixture } = render({ fileItem: file() });
+      expect(folderButton(fixture)).toBeNull();
+      expect(fixture.nativeElement.querySelector('.jump-placeholder')).toBeTruthy();
+
+      await showButton(fixture);
+
+      expect(folderButton(fixture)).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.jump-placeholder')).toBeNull();
+    });
+
+    it('has a button named and tooltipped "Go to containing folder"', async () => {
+      const { fixture } = render({ fileItem: file() });
+      await showButton(fixture);
       const button = folderButton(fixture);
 
       expect(button.nativeElement.querySelector('button').getAttribute('aria-label')).toBe(
@@ -148,9 +183,10 @@ describe('SearchItemComponent', () => {
       expect(button.componentInstance.tooltip()?.body).toBe('Go to containing folder');
     });
 
-    it('asks for the folder, and neither selects nor launches, when the button is used', () => {
+    it('asks for the folder, and neither selects nor launches, when the button is used', async () => {
       const result = file();
       const { component, fixture } = render({ fileItem: result });
+      await showButton(fixture);
       const emitted: unknown[] = [];
       const other = vi.fn();
       component.jumpToFolder.subscribe((item) => emitted.push(item));

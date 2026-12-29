@@ -72,7 +72,8 @@ describe('Side menu', () => {
   it('is left as it is by the pointer and by choosing an item', () => {
     visitWithMenuSaved(true);
 
-    cy.get(RAIL).trigger('mouseenter').trigger('mouseleave');
+    cy.get(RAIL).trigger('mouseenter');
+    cy.get(RAIL).trigger('mouseleave');
     cy.get(ITEM).click();
     cy.location('pathname').should('contain', 'settings');
     cy.get(RAIL).should('have.css', 'width', OPEN_WIDTH);
@@ -80,6 +81,7 @@ describe('Side menu', () => {
     cy.get(TOGGLE).click();
     cy.get(RAIL).should('have.css', 'width', CLOSED_WIDTH);
     cy.get(ITEM).trigger('mouseenter');
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- nothing should happen, so only time shows it
     cy.wait(1000);
     cy.get(RAIL).should('have.css', 'width', CLOSED_WIDTH);
   });
@@ -95,6 +97,7 @@ describe('Side menu', () => {
     cy.get(TOGGLE).click();
     cy.get(TOGGLE).trigger('mouseleave');
     cy.get(ITEM).trigger('mouseenter');
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- nothing should happen, so only time shows it
     cy.wait(1000);
     cy.get(TOOLTIP).should('not.exist');
   });

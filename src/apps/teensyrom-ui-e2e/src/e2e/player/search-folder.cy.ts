@@ -8,7 +8,12 @@ import { PLAYER_TOOLBAR_SELECTORS } from '../../support/constants/selector.const
 import { TeensyStorageType } from '../../support/constants/storage.constants';
 import { TIMEOUTS, VIEWPORT } from '../../support/constants/test.constants';
 import { clearDjBindingsDatabase } from '../../support/dj-mixer.helpers';
-import { realPress, realTap, setTouchEmulation } from '../../support/helpers/real-input.helpers';
+import {
+  realPress,
+  realTap,
+  setTouchEmulation,
+  waitUntilStill,
+} from '../../support/helpers/real-input.helpers';
 import { interceptFindDevices } from '../../support/interceptors/findDevices.interceptors';
 import { interceptGetDirectory } from '../../support/interceptors/getDirectory.interceptors';
 import { interceptLaunchFile } from '../../support/interceptors/launchFile.interceptors';
@@ -30,7 +35,8 @@ function filesIn(folder: string, prefix: string, count: number) {
     return generateFileItem({
       name: `${title}.sid`,
       title,
-      parentPath: folder,
+      // As the API sends it: a folder path ends in `/`.
+      parentPath: `${folder}/`,
       type: FileItemType.Song,
     });
   });
@@ -67,6 +73,21 @@ function expectInView(path: string): void {
   });
 }
 
+/** The element is wholly in view: nothing that scrolls or clips it hides any of it. */
+function expectOnScreen(selector: string): void {
+  cy.get(selector).should(($element) => {
+    const element = $element[0];
+    const view = element.ownerDocument.defaultView as Window;
+    const box = element.getBoundingClientRect();
+    const middle = box.x + box.width / 2;
+
+    for (const y of [box.top + 2, box.bottom - 2]) {
+      const hit = view.document.elementFromPoint(middle, y);
+      expect(element.contains(hit), `row visible at ${Math.round(y)}px`).to.equal(true);
+    }
+  });
+}
+
 function search(first = wanted.path): void {
   cy.get(SEARCH_BOX).type('tune{enter}');
   cy.get(row('lib-search-results', first), wait).should('be.visible');
@@ -98,13 +119,13 @@ describe('Go to a search result folder', () => {
       path,
       file,
     });
-    cy.get(`${PLAYER_LIST} [data-item-path^="${path}/"]`, wait).should('exist');
+    cy.get(`${PLAYER_LIST} [data-item-path^="${path.replace(/\/$/, '')}/"]`, wait).should('exist');
   }
 
   it('shows the folder path and goes to the folder, and Back returns to the one before', () => {
     openPlayer('/games');
     search();
-    cy.get(`${result} .result-path`).should('have.text', '/music');
+    cy.get(`${result} .result-path`).should('have.text', '/music/');
 
     cy.get(`${result} ${JUMP}`).click();
 
@@ -116,9 +137,9 @@ describe('Go to a search result folder', () => {
   });
 
   it('scrolls to the playing file in the folder that was already shown', () => {
-    openPlayer('/music', wanted.name);
+    openPlayer('/music/', wanted.name);
     expectInView(wanted.path);
-    cy.wait(1000); // Let the first scroll finish before moving the list away.
+    waitUntilStill(PLAYER_LIST); // Let the first scroll finish before moving the list away.
     cy.get(PLAYER_LIST).then(($list) => {
       $list[0].scrollTop = 0;
     });
@@ -158,31 +179,53 @@ describe('Go to a search result folder', () => {
     expectInView(wanted.path);
   });
 
-  it('still scrolls a long result list to the playing result', () => {
-    interceptSearch({ files: music });
-    openPlayer('/games');
-    search(music[0].path);
-
-    // Rows out of view are not laid out, so this is the list finding one of them.
-    cy.get(`${row('lib-search-results', music[0].path)} lib-storage-item`).dblclick();
-    cy.get('@launchFile.all').should('have.length', 1);
-    cy.get(`${PLAYER_TOOLBAR_SELECTORS.toolbar}:visible`)
-      .find('button[aria-label^="In shuffle mode, It will launch the previous file"]')
-      .click();
-
-    cy.get(row('lib-search-results', music[59].path), wait)
-      .should('have.attr', 'data-is-playing', 'true')
-      .and(($row) => {
-        const box = $row[0].getBoundingClientRect();
-        expect(box.top, 'top of the row').to.be.at.least(0);
-        expect(box.bottom, 'bottom of the row').to.be.at.most(VIEWPORT.STANDARD.height + 1);
+  it('finds the playing result far down a long list of rows of differing heights', () => {
+    // Every fourth name is long enough to wrap at tablet width, so the rows are not all one height.
+    const many = Array.from({ length: 300 }, (_, index) => {
+      const long = index % 4 === 0 ? ' with a very long subtitle that has to wrap'.repeat(3) : '';
+      const title = `Tune ${String(index).padStart(3, '0')}${long}`;
+      return generateFileItem({
+        name: `${title}.sid`,
+        title,
+        parentPath: '/music/',
+        type: FileItemType.Song,
       });
+    });
+    const playing = row('lib-search-results', many[222].path);
+    interceptSearch({ files: many });
+    cy.viewport(1000, 800);
+    openPlayer('/games');
+    search(many[0].path);
+    // The card scales up as it arrives, and a scroll measured while it does falls short.
+    waitUntilStill(row('lib-search-results', many[0].path));
+    // A row makes its button when it comes into view, in the room already held for it.
+    cy.get(`${playing} ${JUMP}`).should('not.exist');
+    cy.get(`${playing} lib-storage-item`)
+      .invoke('outerHeight')
+      .then((height) => {
+        cy.get(`${playing} lib-storage-item`).scrollIntoView();
+        cy.get(`${playing} ${JUMP}`).should('exist');
+        cy.get(`${playing} lib-storage-item`).invoke('outerHeight').should('equal', height);
+      });
+    // So Tab from a row reaches its button, however far down the row is.
+    realPress(`${playing} lib-storage-item`, 'Tab');
+    cy.get(`${playing} ${JUMP}`).should('have.focus');
+    cy.get(`${playing} lib-storage-item`).dblclick();
+    cy.get('@launchFile.all').should('have.length', 1);
+
+    // Leaving and coming back rebuilds the list at its top, with the result still playing.
+    cy.get('lib-nav-rail .nav-rail-item[aria-label="Devices"]').click();
+    cy.location('pathname').should('contain', 'devices');
+    cy.get('lib-nav-rail .nav-rail-item[aria-label="Player"]').click();
+
+    cy.get(playing, wait).should('have.attr', 'data-is-playing', 'true');
+    expectOnScreen(playing);
   });
 
   it('keeps a long unbroken name clear of the button at phone width', () => {
     const long = generateFileItem({
       name: 'International_Karate_Plus_Extended_Loader_Theme.sid',
-      parentPath: '/music',
+      parentPath: '/music/',
       type: FileItemType.Song,
     });
     interceptSearch({ files: [long] });
@@ -215,7 +258,6 @@ describe('Go to a search result folder', () => {
       setTouchEmulation(true);
       openPlayer('/games');
       search();
-      cy.wait(1000); // A tap goes to a point, so the results have to have stopped moving.
     });
 
     afterEach(() => {
@@ -250,7 +292,6 @@ describe('DJ Mixer folder button on a touch screen', () => {
     cy.visit(APP_ROUTES.djMixer);
     cy.get(SEARCH_BOX, wait).type('tune{enter}');
     cy.get(row(LIST, wanted.path), wait).should('be.visible');
-    cy.wait(1000);
   });
 
   afterEach(() => {

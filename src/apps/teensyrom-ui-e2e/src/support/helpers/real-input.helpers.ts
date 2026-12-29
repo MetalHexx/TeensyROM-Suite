@@ -9,6 +9,7 @@
 const KEYS = {
   Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
   Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
 } as const;
 
 function cdp(command: string, params: object): Promise<unknown> {
@@ -25,8 +26,31 @@ export function setTouchEmulation(enabled: boolean): void {
   );
 }
 
-/** Taps the middle of the element with a finger. It has to be still: the tap goes to a point. */
+/** Waits until the element has stopped moving, and stopped scrolling, for a few frames. */
+export function waitUntilStill(selector: string): void {
+  cy.get(selector).then(
+    ($element) =>
+      new Cypress.Promise<void>((resolve) => {
+        const element = $element[0];
+        const view = element.ownerDocument.defaultView as Window;
+        let last = '';
+        let unchanged = 0;
+        const look = () => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const now = [x, y, width, height, element.scrollTop].join();
+          unchanged = now === last ? unchanged + 1 : 0;
+          last = now;
+          if (unchanged < 10) view.requestAnimationFrame(look);
+          else resolve();
+        };
+        look();
+      })
+  );
+}
+
+/** Taps the middle of the element with a finger, once it is still: the tap goes to a point. */
 export function realTap(selector: string): void {
+  waitUntilStill(selector);
   cy.get(selector)
     .should('be.visible')
     .then(($element) => {

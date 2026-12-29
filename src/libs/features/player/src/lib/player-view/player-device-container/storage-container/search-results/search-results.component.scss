@@ -31,14 +31,6 @@
   width: 100%;
 }
 
-// Every result is drawn, up to a thousand of them, so the ones out of view are not laid out or
-// painted: without this their folder buttons make a long list visibly slower to appear. 43px is the
-// height of a row with a button, `STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX`.
-.file-list-item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 43px;
-}
-
 .header-toolbar {
   display: flex;
   flex-direction: row;
