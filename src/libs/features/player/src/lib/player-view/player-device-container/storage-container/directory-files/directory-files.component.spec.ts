@@ -436,6 +436,20 @@ describe('DirectoryFilesComponent', () => {
       expect(scrolls).toEqual([{ top: centred(50), behavior: 'smooth', listHeight: '4000px' }]);
     });
 
+    it("leaves the other storage's copy of the playing file unmarked and where it is", async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play, row } = renderList({ '/': folderOf(files) });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[10])).not.toBeNull());
+      await fixture.whenStable();
+
+      play({ ...files[10], storageType: StorageType.Usb });
+      await fixture.whenStable();
+
+      expect(row(files[10])?.getAttribute('data-is-playing')).toBe('false');
+      expect(scrolls).toEqual([]);
+    });
+
     it('brings the playing file back into view when asked, in an unchanged folder', async () => {
       const files = createFiles(100);
       const { fixture, showRoot, play, row, setInput } = renderList({ '/': folderOf(files) });

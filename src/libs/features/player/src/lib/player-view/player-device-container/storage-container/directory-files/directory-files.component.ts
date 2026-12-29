@@ -212,7 +212,7 @@ export class DirectoryFilesComponent {
       }
 
       // Find the playing file in the current directory
-      const playingFileIndex = items.findIndex((item) => item.path === playingFile.file.path);
+      const playingFileIndex = items.findIndex((item) => this.isSameFile(item, playingFile.file));
 
       if (playingFileIndex !== -1) {
         // Select the playing file
@@ -283,7 +283,13 @@ export class DirectoryFilesComponent {
 
   isCurrentlyPlaying(item: DirectoryItem | FileItem): boolean {
     const playingFile = this.currentPlayingFile();
-    return playingFile !== null && playingFile.file.path === item.path;
+    return playingFile !== null && this.isSameFile(item, playingFile.file);
+  }
+
+  /** SD and USB can hold the same paths, so the storage shown has to be the file's own too. */
+  private isSameFile(item: DirectoryItem | FileItem, file: FileItem): boolean {
+    if (item.path !== file.path) return false;
+    return !file.storageType || file.storageType === this.selectedDirectoryState()?.storageType;
   }
 
   hasCurrentFileError = computed(() => this.playerContext.getError(this.deviceId())() !== null);
