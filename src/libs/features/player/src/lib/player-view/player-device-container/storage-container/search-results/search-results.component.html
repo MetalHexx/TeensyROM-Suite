@@ -42,6 +42,7 @@
           [isPlaying]="isCurrentlyPlaying(file)"
           (itemSelected)="onFileSelected(file)"
           (itemDoubleClick)="onFileDoubleClick(file)"
+          (jumpToFolder)="onJumpToFolder($event)"
         >
         </lib-search-item>
       </div>

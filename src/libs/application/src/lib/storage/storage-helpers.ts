@@ -348,8 +348,48 @@ export function clearSearchState(
 }
 
 /**
+ * Records a folder as the newest entry of a device's navigation history, dropping any entries ahead
+ * of the current one.
+ */
+function appendNavigationHistory(
+  store: WritableStore<StorageState>,
+  deviceId: string,
+  visited: { path: string; storageType: StorageType },
+  actionMessage: string
+): void {
+  const currentHistory = store.navigationHistory()[deviceId] || new NavigationHistory();
+  const updatedHistory = new NavigationHistory(currentHistory.maxHistorySize);
+
+  updatedHistory.history = [
+    ...currentHistory.history.slice(0, currentHistory.currentIndex + 1),
+    visited,
+  ];
+  updatedHistory.currentIndex = updatedHistory.history.length - 1;
+  updatedHistory.maxHistorySize = currentHistory.maxHistorySize;
+
+  if (updatedHistory.history.length > updatedHistory.maxHistorySize) {
+    const excess = updatedHistory.history.length - updatedHistory.maxHistorySize;
+    updatedHistory.history = updatedHistory.history.slice(excess);
+    updatedHistory.currentIndex -= excess;
+  }
+
+  updateState(store, actionMessage, (state) => ({
+    navigationHistory: {
+      ...state.navigationHistory,
+      [deviceId]: updatedHistory,
+    },
+  }));
+
+  logInfo(
+    LogType.Info,
+    `Added directory to navigation history for device: ${deviceId}, path: ${visited.path}`
+  );
+}
+
+/**
  * Shared body for a directory navigation: clears search, selects the path, short-circuits when
- * already loaded there, loads via the service, marks loaded, and appends navigation history.
+ * already loaded there, loads via the service, marks loaded, and appends navigation history (also
+ * when the folder was already loaded but was not the one selected).
  * Used by both user-intent navigation and playback-driven alignment.
  */
 export async function performDirectoryNavigation(
@@ -366,7 +406,8 @@ export async function performDirectoryNavigation(
   // Clear any active search when navigating (search is device-level, not storage-specific)
   clearSearchState(store, deviceId, actionMessage);
 
-  if (!isSelectedDirectory(store, deviceId, storageType, path)) {
+  const changesFolder = !isSelectedDirectory(store, deviceId, storageType, path);
+  if (changesFolder) {
     setDeviceSelectedDirectory(store, deviceId, storageType, path, actionMessage);
   }
 
@@ -374,6 +415,10 @@ export async function performDirectoryNavigation(
 
   if (isDirectoryLoadedAtPath(existingEntry, path)) {
     logInfo(LogType.Info, `Directory already loaded for ${key} at path: ${path}`);
+    // The other storage can already hold this folder; going to it is still a move Back undoes.
+    if (changesFolder) {
+      appendNavigationHistory(store, deviceId, { path, storageType }, actionMessage);
+    }
     return;
   }
 
@@ -398,33 +443,7 @@ export async function performDirectoryNavigation(
       actionMessage
     );
 
-    const currentHistory = store.navigationHistory()[deviceId] || new NavigationHistory();
-    const updatedHistory = new NavigationHistory(currentHistory.maxHistorySize);
-
-    updatedHistory.history = [
-      ...currentHistory.history.slice(0, currentHistory.currentIndex + 1),
-      { path, storageType },
-    ];
-    updatedHistory.currentIndex = updatedHistory.history.length - 1;
-    updatedHistory.maxHistorySize = currentHistory.maxHistorySize;
-
-    if (updatedHistory.history.length > updatedHistory.maxHistorySize) {
-      const excess = updatedHistory.history.length - updatedHistory.maxHistorySize;
-      updatedHistory.history = updatedHistory.history.slice(excess);
-      updatedHistory.currentIndex -= excess;
-    }
-
-    updateState(store, actionMessage, (state) => ({
-      navigationHistory: {
-        ...state.navigationHistory,
-        [deviceId]: updatedHistory,
-      },
-    }));
-
-    logInfo(
-      LogType.Info,
-      `Added directory to navigation history for device: ${deviceId}, path: ${path}`
-    );
+    appendNavigationHistory(store, deviceId, { path, storageType }, actionMessage);
     logInfo(LogType.Finish, `Navigation completed for ${key} at path: ${path}`);
   } catch (error) {
     logError(`Directory navigation failed for ${key} at path ${path}:`, error);

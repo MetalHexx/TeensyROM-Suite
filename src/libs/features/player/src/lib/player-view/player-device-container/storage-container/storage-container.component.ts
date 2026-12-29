@@ -3,6 +3,7 @@ import {
   input,
   inject,
   computed,
+  signal,
   effect,
   untracked,
   ChangeDetectionStrategy,
@@ -56,6 +57,9 @@ export class StorageContainerComponent {
     () => this.historyViewVisible() && !this.hasActiveSearch() && this.hasPlayHistory()
   );
 
+  /** Counts the times the file list has been asked to bring the playing file into view. */
+  readonly revealPlayingRequest = signal(0);
+
   private readonly initializationRecoveryEffect = effect(() => {
     const entries = this.deviceEntries();
     const deviceId = this.deviceId();
@@ -81,5 +85,10 @@ export class StorageContainerComponent {
     if (this.playerContext.isHistoryViewVisible(deviceId)()) {
       this.playerContext.toggleHistoryView(deviceId);
     }
+  }
+
+  onFolderOpened(): void {
+    this.onDirectoryNavigated();
+    this.revealPlayingRequest.update((count) => count + 1);
   }
 }

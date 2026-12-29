@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { signal, type WritableSignal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { renderPlayerComponent } from '../../../../testing/render-player-component';
 import { createMockStorageService, createTestFileItem } from '@teensyrom-nx/testing/fixtures';
 import { STORAGE_SERVICE } from '@teensyrom-nx/domain';
@@ -88,5 +89,15 @@ describe('StorageContainerComponent', () => {
     component.onDirectoryNavigated();
 
     expect(toggleHistoryView).not.toHaveBeenCalled();
+  });
+
+  it('closes play history and asks for the playing file when a result folder is opened', () => {
+    const { component, fixture } = render();
+    historyVisible.set(true);
+
+    fixture.debugElement.query(By.css('lib-search-results')).triggerEventHandler('folderOpened');
+
+    expect(toggleHistoryView).toHaveBeenCalledWith('device-1');
+    expect(component.revealPlayingRequest()).toBe(1);
   });
 });

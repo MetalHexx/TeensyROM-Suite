@@ -436,6 +436,43 @@ describe('DirectoryFilesComponent', () => {
       expect(scrolls).toEqual([{ top: centred(50), behavior: 'smooth', listHeight: '4000px' }]);
     });
 
+    it('brings the playing file back into view when asked, in an unchanged folder', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play, row, setInput } = renderList({ '/': folderOf(files) });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      play(files[10]);
+      await fixture.whenStable();
+      scrolls = [];
+
+      setInput('revealPlayingRequest', 1);
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(10), behavior: 'smooth', listHeight: '4000px' }]);
+    });
+
+    it('holds a request made while the list is off the page until it is back', async () => {
+      const files = createFiles(100);
+      const { fixture, showRoot, play, row, setInput, takeOffThePage, putBack } = renderList({
+        '/': folderOf(files),
+      });
+      await showRoot();
+      await vi.waitFor(() => expect(row(files[0])).not.toBeNull());
+      play(files[10]);
+      await fixture.whenStable();
+      takeOffThePage();
+      scrolls = [];
+
+      setInput('revealPlayingRequest', 1);
+      await fixture.whenStable();
+      expect(scrolls).toEqual([]);
+
+      putBack();
+      await fixture.whenStable();
+
+      expect(scrolls).toEqual([{ top: centred(10), behavior: 'smooth', listHeight: '4000px' }]);
+    });
+
     it('waits in shuffle mode for both a large folder and its file context', async () => {
       const files = createFiles(5000, '/big');
       const big = new Subject<StorageDirectory>();

@@ -7,15 +7,20 @@
   (activated)="onItemDoubleClick()"
 >
   @if (isIncompatible()) {
-    <mat-icon 
-      storageItemIncompatibleIcon
-      class="incompatible-icon"
-      [libTooltip]="incompatibleTooltip"
-    >
+    <mat-icon storageItemAfterLabel class="incompatible-icon" [libTooltip]="incompatibleTooltip">
       sentiment_very_dissatisfied
     </mat-icon>
   }
-  
+  <span storageItemAfterLabel class="result-path">{{ fileItem().parentPath }}</span>
+
   <lib-storage-item-actions [label]="formattedSize()" [storageType]="storageType()">
+    <lib-icon-button
+      icon="folder_open"
+      ariaLabel="Go to containing folder"
+      [tooltip]="jumpTooltip"
+      variant="rounded-transparent"
+      size="small"
+      (buttonClick)="onJumpToFolder()"
+    ></lib-icon-button>
   </lib-storage-item-actions>
 </lib-storage-item>

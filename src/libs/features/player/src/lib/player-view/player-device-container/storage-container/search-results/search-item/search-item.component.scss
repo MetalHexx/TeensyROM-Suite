@@ -1,6 +1,10 @@
+@use '../../../../../../../../../ui/styles/src/lib/theme/mixins' as mixins;
+
 :host {
   display: block;
   width: 100%;
+  // A long name with nowhere to break wraps, rather than running under the folder button.
+  overflow-wrap: anywhere;
 }
 
 .incompatible-icon {
@@ -14,4 +18,10 @@
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
+}
+
+// Takes only the room the name leaves, so it is what gives way in a narrow row.
+.result-path {
+  @include mixins.result-path;
+  flex: 1 1 0;
 }

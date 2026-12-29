@@ -1716,6 +1716,42 @@ describe('StorageStore (NgRx Signal Store)', () => {
       expect(store.selectedDirectories()[deviceId].path).toBe('/sdgames');
     });
 
+    it('Going to a folder the other storage already holds is recorded, so Back undoes it', async () => {
+      const deviceId = 'revisit-test';
+
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/')));
+      await store.initializeStorage({ deviceId, storageType: StorageType.Sd });
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/sdfiles')));
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/sdfiles' });
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/usbfiles')));
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Usb, path: '/usbfiles' });
+      getDirectoryMock.mockClear();
+
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/sdfiles' });
+
+      expect(getDirectoryMock).not.toHaveBeenCalled();
+      await store.navigateDirectoryBackward({ deviceId });
+      expect(store.selectedDirectories()[deviceId]).toEqual({
+        deviceId,
+        storageType: StorageType.Usb,
+        path: '/usbfiles',
+      });
+    });
+
+    it('Going to the folder already shown adds nothing to the history', async () => {
+      const deviceId = 'same-folder-test';
+
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/')));
+      await store.initializeStorage({ deviceId, storageType: StorageType.Sd });
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/games')));
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/games' });
+      const before = store.navigationHistory()[deviceId].history;
+
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/games' });
+
+      expect(store.navigationHistory()[deviceId].history).toEqual(before);
+    });
+
     it('Cross-storage navigation: forward works across storage types', async () => {
       const deviceId = 'forward-cross-test';
 

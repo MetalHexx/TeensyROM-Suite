@@ -89,11 +89,5 @@
 }
 
 .result-path {
-  color: var(--color-dimmed-light);
-  font-size: 0.85em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  margin-left: var(--spacing-sm);
+  @include mixins.result-path;
 }

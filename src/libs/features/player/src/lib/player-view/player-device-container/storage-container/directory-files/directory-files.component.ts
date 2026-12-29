@@ -81,6 +81,8 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
 export class DirectoryFilesComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
+  /** Changes to bring the playing file into view again, though the folder may be the same. */
+  revealPlayingRequest = input<number>(0);
 
   /** The list currently on screen, used to scroll to the currently playing file. */
   private readonly viewport = viewChild('viewport', { read: CdkVirtualScrollViewport });
@@ -181,6 +183,7 @@ export class DirectoryFilesComponent {
 
     // Effect to automatically select and position viewport to show the currently playing file
     effect(() => {
+      this.revealPlayingRequest();
       const playingFile = this.currentPlayingFile();
       const fileContext = this.playerFileContext();
       const isLoading = this.directoryContents().isLoading;

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   input,
+  output,
   inject,
   computed,
   signal,
@@ -31,6 +32,9 @@ import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/
 export class SearchResultsComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
+
+  /** Emitted once the view has been sent to a result's folder. */
+  folderOpened = output<void>();
 
   private readonly injector = inject(Injector);
   private readonly storageStore = inject(StorageStore);
@@ -153,6 +157,19 @@ export class SearchResultsComponent {
       files: searchState.results,
       launchMode: LaunchMode.Search,
     });
+  }
+
+  /** Shows a result's folder on the storage it was found on; navigating also clears the search. */
+  onJumpToFolder(file: FileItem): void {
+    const storageType = file.storageType ?? this.currentStorageType();
+    if (!storageType) return;
+
+    void this.storageStore.navigateToDirectory({
+      deviceId: this.deviceId(),
+      storageType,
+      path: file.parentPath,
+    });
+    this.folderOpened.emit();
   }
 
   isSelected(file: FileItem): boolean {

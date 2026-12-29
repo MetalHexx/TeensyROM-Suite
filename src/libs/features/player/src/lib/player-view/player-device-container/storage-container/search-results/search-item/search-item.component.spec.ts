@@ -1,8 +1,15 @@
 import { By } from '@angular/platform-browser';
+import { vi } from 'vitest';
 import { renderPlayerComponent } from '../../../../../../testing/render-player-component';
 import { createTestFileItem } from '@teensyrom-nx/testing/fixtures';
 import { FileItemType } from '@teensyrom-nx/domain';
-import { StorageItemComponent, TooltipDirective, TooltipPosition } from '@teensyrom-nx/ui/components';
+import {
+  IconButtonComponent,
+  StorageItemActionsComponent,
+  StorageItemComponent,
+  TooltipDirective,
+  TooltipPosition,
+} from '@teensyrom-nx/ui/components';
 import { SearchItemComponent } from './search-item.component';
 
 describe('SearchItemComponent', () => {
@@ -11,7 +18,12 @@ describe('SearchItemComponent', () => {
     // that must actually be attached) are facts only the real children can produce.
     return renderPlayerComponent(SearchItemComponent, {
       inputs,
-      realChildren: [StorageItemComponent, TooltipDirective],
+      realChildren: [
+        StorageItemComponent,
+        StorageItemActionsComponent,
+        IconButtonComponent,
+        TooltipDirective,
+      ],
     });
   }
 
@@ -110,6 +122,56 @@ describe('SearchItemComponent', () => {
     const file = createTestFileItem({ name: 'test-file.sid' });
     const { fixture } = render({ fileItem: file });
     expect(fixture.nativeElement.textContent).toContain('test-file');
+  });
+
+  describe('containing folder', () => {
+    const file = () => createTestFileItem({ parentPath: '/music/hubbard/' });
+
+    function folderButton(fixture: ReturnType<typeof render>['fixture']) {
+      return fixture.debugElement.query(By.directive(IconButtonComponent));
+    }
+
+    it("shows the folder's path beside the name", () => {
+      const { fixture } = render({ fileItem: file() });
+      expect(fixture.nativeElement.querySelector('.result-path').textContent.trim()).toBe(
+        '/music/hubbard/'
+      );
+    });
+
+    it('has a button named and tooltipped "Go to containing folder"', () => {
+      const { fixture } = render({ fileItem: file() });
+      const button = folderButton(fixture);
+
+      expect(button.nativeElement.querySelector('button').getAttribute('aria-label')).toBe(
+        'Go to containing folder'
+      );
+      expect(button.componentInstance.tooltip()?.body).toBe('Go to containing folder');
+    });
+
+    it('asks for the folder, and neither selects nor launches, when the button is used', () => {
+      const result = file();
+      const { component, fixture } = render({ fileItem: result });
+      const emitted: unknown[] = [];
+      const other = vi.fn();
+      component.jumpToFolder.subscribe((item) => emitted.push(item));
+      component.itemSelected.subscribe(other);
+      component.itemDoubleClick.subscribe(other);
+
+      const button: HTMLButtonElement = folderButton(fixture).nativeElement.querySelector('button');
+      button.click();
+      button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+      expect(emitted).toEqual([result]);
+      expect(other).not.toHaveBeenCalled();
+    });
+
+    it('puts the incompatibility icon ahead of the path', () => {
+      const { fixture } = render({ fileItem: createTestFileItem({ isCompatible: false }) });
+      const icon = fixture.nativeElement.querySelector('.incompatible-icon');
+      const path = fixture.nativeElement.querySelector('.result-path');
+
+      expect(icon.compareDocumentPosition(path) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 
   describe('incompatibility indicator', () => {

@@ -1,10 +1,17 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { of, throwError, NEVER } from 'rxjs';
 import { StorageStore, type IPlayerContext, type LaunchedFile } from '@teensyrom-nx/application';
 import { createMockStorageService, createTestFileItem } from '@teensyrom-nx/testing/fixtures';
-import { STORAGE_SERVICE, LaunchMode, type FileItem, type IStorageService } from '@teensyrom-nx/domain';
+import {
+  STORAGE_SERVICE,
+  LaunchMode,
+  StorageType,
+  type FileItem,
+  type IStorageService,
+} from '@teensyrom-nx/domain';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { SearchResultsComponent } from './search-results.component';
 
@@ -95,6 +102,35 @@ describe('SearchResultsComponent', () => {
     component.onFileSelected(files[0]);
 
     expect(component.selectedItem()).toEqual(files[0]);
+  });
+
+  it("goes to a result's folder on the result's own storage, without launching it", async () => {
+    const files = [
+      createTestFileItem({
+        path: '/music/a.sid',
+        parentPath: '/music/',
+        storageType: StorageType.Usb,
+      }),
+    ];
+    const launchFileWithContext = vi.fn();
+    const { component, fixture, storageStore } = await renderWithResults(files, {
+      launchFileWithContext,
+    });
+    const folderOpened = vi.fn();
+    component.folderOpened.subscribe(folderOpened);
+
+    fixture.debugElement
+      .query(By.css('lib-search-item'))
+      .triggerEventHandler('jumpToFolder', files[0]);
+
+    expect(storageStore.selectedDirectories()[deviceId]).toEqual({
+      deviceId,
+      storageType: StorageType.Usb,
+      path: '/music/',
+    });
+    expect(storageStore.getSearchState(deviceId)()).toBeNull();
+    expect(folderOpened).toHaveBeenCalledTimes(1);
+    expect(launchFileWithContext).not.toHaveBeenCalled();
   });
 
   it('launches a file with Search launch mode on double-click', async () => {
