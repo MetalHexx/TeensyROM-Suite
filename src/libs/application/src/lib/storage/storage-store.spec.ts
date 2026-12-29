@@ -1752,6 +1752,43 @@ describe('StorageStore (NgRx Signal Store)', () => {
       expect(store.navigationHistory()[deviceId].history).toEqual(before);
     });
 
+    it('starts the history at the storage on screen, not at the one loaded beside it', async () => {
+      const deviceId = 'start-up-test';
+
+      // Start-up loads both storages and leaves the first on screen.
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/')));
+      await store.initializeStorage({ deviceId, storageType: StorageType.Sd });
+      await store.initializeStorage({ deviceId, storageType: StorageType.Usb });
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/games')));
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/games' });
+
+      await store.navigateDirectoryBackward({ deviceId });
+
+      expect(store.selectedDirectories()[deviceId]).toEqual({
+        deviceId,
+        storageType: StorageType.Sd,
+        path: '/',
+      });
+    });
+
+    it('records a folder once, though going up drops the slash a result path ends in', async () => {
+      const deviceId = 'slash-test';
+
+      getDirectoryMock.mockReturnValue(of(createMockStorageDirectory('/')));
+      await store.initializeStorage({ deviceId, storageType: StorageType.Sd });
+      await store.navigateToDirectory({
+        deviceId,
+        storageType: StorageType.Sd,
+        path: '/music/deep/',
+      });
+      await store.navigateUpOneDirectory({ deviceId, storageType: StorageType.Sd });
+      await store.navigateToDirectory({ deviceId, storageType: StorageType.Sd, path: '/music/' });
+
+      await store.navigateDirectoryBackward({ deviceId });
+
+      expect(store.selectedDirectories()[deviceId].path).toBe('/music/deep/');
+    });
+
     it('Cross-storage navigation: forward works across storage types', async () => {
       const deviceId = 'forward-cross-test';
 

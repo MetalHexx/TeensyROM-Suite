@@ -358,6 +358,17 @@ function appendNavigationHistory(
   actionMessage: string
 ): void {
   const currentHistory = store.navigationHistory()[deviceId] || new NavigationHistory();
+
+  // Folder paths come both with and without a closing `/` (going up drops it). A second entry for
+  // the folder that is already current would make Back seem to do nothing.
+  const current = currentHistory.history[currentHistory.currentIndex];
+  if (
+    current?.storageType === visited.storageType &&
+    normalizePathForCompare(current.path) === normalizePathForCompare(visited.path)
+  ) {
+    return;
+  }
+
   const updatedHistory = new NavigationHistory(currentHistory.maxHistorySize);
 
   updatedHistory.history = [
