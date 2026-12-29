@@ -92,7 +92,7 @@ describe('PreferencesService', () => {
       expect(service.tooltipsEnabled()).toBe(false);
       expect(localStorageSpy.setItem).toHaveBeenCalledWith(
         'user-preferences',
-        JSON.stringify({ tooltipsEnabled: false, confirmReindex: true })
+        JSON.stringify({ tooltipsEnabled: false, confirmReindex: true, navMenuOpen: false })
       );
     });
 
@@ -105,7 +105,7 @@ describe('PreferencesService', () => {
       expect(service.tooltipsEnabled()).toBe(true);
       expect(localStorageSpy.setItem).toHaveBeenCalledWith(
         'user-preferences',
-        JSON.stringify({ tooltipsEnabled: true, confirmReindex: true })
+        JSON.stringify({ tooltipsEnabled: true, confirmReindex: true, navMenuOpen: false })
       );
     });
 
@@ -115,7 +115,7 @@ describe('PreferencesService', () => {
       expect(service.tooltipsEnabled()).toBe(false);
       expect(localStorageSpy.setItem).toHaveBeenCalledWith(
         'user-preferences',
-        JSON.stringify({ tooltipsEnabled: false, confirmReindex: true })
+        JSON.stringify({ tooltipsEnabled: false, confirmReindex: true, navMenuOpen: false })
       );
     });
 
@@ -172,8 +172,59 @@ describe('PreferencesService', () => {
       expect(service.confirmReindex()).toBe(false);
       expect(localStorageSpy.setItem).toHaveBeenCalledWith(
         'user-preferences',
-        JSON.stringify({ tooltipsEnabled: true, confirmReindex: false })
+        JSON.stringify({ tooltipsEnabled: true, confirmReindex: false, navMenuOpen: false })
       );
+    });
+  });
+
+  describe('navMenuOpen preference', () => {
+    it('defaults to closed when nothing is saved', () => {
+      localStorageSpy.getItem.mockReturnValue(null);
+
+      service = TestBed.inject(PreferencesService);
+
+      expect(service.navMenuOpen()).toBe(false);
+    });
+
+    it('loads a saved open menu', () => {
+      localStorageSpy.getItem.mockReturnValue(JSON.stringify({ navMenuOpen: true }));
+
+      service = TestBed.inject(PreferencesService);
+
+      expect(service.navMenuOpen()).toBe(true);
+    });
+
+    it('saves the choice in the same entry as the other preferences', () => {
+      localStorageSpy.getItem.mockReturnValue(JSON.stringify({ tooltipsEnabled: false }));
+      service = TestBed.inject(PreferencesService);
+
+      service.setNavMenuOpen(true);
+
+      expect(service.navMenuOpen()).toBe(true);
+      expect(localStorageSpy.setItem).toHaveBeenCalledWith(
+        'user-preferences',
+        JSON.stringify({ tooltipsEnabled: false, confirmReindex: true, navMenuOpen: true })
+      );
+    });
+
+    it('starts closed and still opens when storage cannot be used', () => {
+      localStorageSpy.getItem.mockImplementation(() => {
+        throw new Error('SecurityError');
+      });
+      localStorageSpy.setItem.mockImplementation(() => {
+        throw new Error('SecurityError');
+      });
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockReturnValue();
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockReturnValue();
+
+      service = TestBed.inject(PreferencesService);
+      expect(service.navMenuOpen()).toBe(false);
+
+      service.setNavMenuOpen(true);
+      expect(service.navMenuOpen()).toBe(true);
+
+      consoleWarnSpy.mockRestore();
+      consoleErrorSpy.mockRestore();
     });
   });
 

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavRailItemComponent } from './nav-rail-item.component';
 import { NavRailItem } from './nav-rail.model';
 import { By } from '@angular/platform-browser';
+import { TooltipDirective, TooltipPosition } from '../tooltip/tooltip.directive';
 
 describe('NavRailItemComponent', () => {
   let component: NavRailItemComponent;
@@ -57,6 +58,30 @@ describe('NavRailItemComponent', () => {
     it('should have tabindex="0"', () => {
       const itemElement = fixture.debugElement.query(By.css('.nav-rail-item'));
       expect(itemElement.attributes['tabindex']).toBe('0');
+    });
+  });
+
+  describe('tooltip', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('item', mockItem);
+      fixture.detectChanges();
+    });
+
+    const tooltip = () =>
+      fixture.debugElement
+        .query(By.css('.nav-rail-item'))
+        .injector.get(TooltipDirective)
+        .libTooltip();
+
+    it('has none unless asked to', () => {
+      expect(tooltip()).toBeUndefined();
+    });
+
+    it('names the item beside it when asked to', () => {
+      fixture.componentRef.setInput('showTooltip', true);
+      fixture.detectChanges();
+
+      expect(tooltip()).toEqual({ body: 'Home', position: TooltipPosition.Right });
     });
   });
 

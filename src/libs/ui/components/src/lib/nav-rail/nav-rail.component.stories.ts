@@ -17,12 +17,13 @@ const meta: Meta<NavRailComponent> = {
     docs: {
       description: {
         component:
-          'Vertical navigation rail for tablet/desktop widths — collapsed to icons-only by ' +
-          'default, expanding on hover (or when pinned) to show labels. Renders a list of ' +
-          '`NavRailItemComponent` entries wrapped in a `ScalingCompactCardComponent` for ' +
-          'consistent styling and entry animation. At the phone breakpoint (below 640px), ' +
-          'hover expansion is disabled here — swap in `BottomBarComponent` instead for a ' +
-          'fixed bottom strip more appropriate for touch navigation; both share the same ' +
+          'Vertical navigation rail for tablet/desktop widths, closed (icons only) or open ' +
+          '(icons and labels). Only its button opens and closes it: it takes `isOpen` and ' +
+          'reports changes through `isOpenChange`, leaving the parent to remember the choice. ' +
+          'Renders a list of `NavRailItemComponent` entries wrapped in a ' +
+          '`ScalingCompactCardComponent`. At tablet widths it shows icons only and has no ' +
+          'button; an item whose label is hidden names itself in a tooltip. At the phone ' +
+          'breakpoint (below 640px) swap in `BottomBarComponent` instead; both share the same ' +
           'item shape (`NavRailItem`/`BottomBarItem`).',
       },
     },
@@ -38,6 +39,6 @@ export const Default: Story = {
     activeRoute: '/home',
     collapsedWidth: '56px',
     expandedWidth: '200px',
-    hoverDelayMs: 150,
+    isOpen: false,
   },
 };

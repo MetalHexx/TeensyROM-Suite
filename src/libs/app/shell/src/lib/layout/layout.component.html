@@ -5,7 +5,8 @@
     class="desktop-nav"
     [items]="menuItems"
     [activeRoute]="activeRoute()"
-    [hoverDelayMs]="600"
+    [isOpen]="preferences.navMenuOpen()"
+    (isOpenChange)="preferences.setNavMenuOpen($event)"
     (itemClick)="onNavItemClick($event)"
   ></lib-nav-rail>
 

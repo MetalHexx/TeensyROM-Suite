@@ -119,14 +119,13 @@ The application uses Angular Router with lazy-loaded feature components. All rou
 The `NavigationService` provides centralized navigation control with signals for reactive state management.
 
 **Key Methods**:
-- `navigateTo(navItem: NavItem)` - Navigate to a route and close mobile nav
-- `openNav()` - Open navigation drawer (mobile)
-- `closeNav()` - Close navigation drawer
-- `toggleNav()` - Toggle navigation drawer state
+- `navigateTo(navItem: NavItem)` - Navigate to a route
 
 **Signals**:
-- `isNavOpen` - Readonly signal for nav drawer state
 - `navItems` - Readonly signal for navigation items
+
+Whether the side menu is open is not navigation state: it is a saved preference
+(`PreferencesService.navMenuOpen`), which the layout hands to `lib-nav-rail`.
 
 **Usage Pattern**:
 ```typescript
@@ -199,7 +198,6 @@ describe('Navigation', () => {
 ✅ Use lazy loading for all feature routes
 ✅ Provide descriptive route titles in `data.title`
 ✅ Use Material Icons for consistent iconography
-✅ Close navigation drawer after navigation (mobile)
 ✅ Use `data-testid` attributes for E2E testing
 
 ### Don'ts

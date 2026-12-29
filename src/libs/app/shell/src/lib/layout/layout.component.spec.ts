@@ -38,6 +38,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { NAV_ITEMS } from '@teensyrom-nx/app/navigation';
+import { NavRailComponent } from '@teensyrom-nx/ui/components';
+import { PreferencesService } from '@teensyrom-nx/ui/styles';
 import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { TransferModalComponent } from '@teensyrom-nx/features/file-transfer';
@@ -88,6 +90,10 @@ describe('LayoutComponent', () => {
   let fixture: ComponentFixture<LayoutComponent>;
   let router: Router;
   let mockDialog: { open: ReturnType<typeof vi.fn> };
+
+  afterEach(() => {
+    localStorage.clear();
+  });
 
   beforeEach(async () => {
     mockDialog = { open: vi.fn().mockReturnValue({ close: vi.fn() }) };
@@ -166,6 +172,23 @@ describe('LayoutComponent', () => {
     it('should render nav rail component', () => {
       const navRail = fixture.debugElement.query(By.css('lib-nav-rail'));
       expect(navRail).toBeTruthy();
+    });
+
+    it('should give the nav rail the saved menu state and save its changes', () => {
+      const preferences = TestBed.inject(PreferencesService);
+      const navRail: NavRailComponent = fixture.debugElement.query(
+        By.directive(NavRailComponent)
+      ).componentInstance;
+      expect(navRail.isOpen()).toBe(false);
+
+      navRail.onToggle();
+      fixture.detectChanges();
+      expect(preferences.navMenuOpen()).toBe(true);
+      expect(navRail.isOpen()).toBe(true);
+
+      preferences.setNavMenuOpen(false);
+      fixture.detectChanges();
+      expect(navRail.isOpen()).toBe(false);
     });
 
     it('should pass menu items to nav rail', () => {

@@ -14,7 +14,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatRadioModule } from '@angular/material/radio';
-import { NavButtonComponent } from './nav-button/nav-button.component';
 import { ThemeService, PreferencesService } from '@teensyrom-nx/ui/styles';
 import { VERSION_SERVICE } from '@teensyrom-nx/domain';
 import { IconButtonComponent } from '@teensyrom-nx/ui/components';
@@ -31,7 +30,6 @@ import { TooltipConfig, TooltipTitleColor, TooltipPosition } from '@teensyrom-nx
     MatSelectModule,
     MatMenuModule,
     MatRadioModule,
-    NavButtonComponent,
     IconButtonComponent,
   ],
   templateUrl: './header.component.html',
