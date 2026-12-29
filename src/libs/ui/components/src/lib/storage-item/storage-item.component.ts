@@ -5,12 +5,17 @@ import {
   HostListener,
   HostBinding,
   ChangeDetectionStrategy,
+  ElementRef,
+  inject,
 } from '@angular/core';
 
 import { IconLabelComponent } from '../icon-label/icon-label.component';
 import { StyledIconColor } from '../styled-icon/styled-icon.component';
 
 const TAP_MOVEMENT_THRESHOLD_PX = 10;
+
+/** Controls a row may hold, which answer their own clicks, taps and keys. */
+const ROW_CONTROLS = 'button, a[href], input, select, textarea';
 
 /**
  * Height of one row: 8px of padding above and below a 24px line. A virtual-scrolled list must be
@@ -31,6 +36,9 @@ export const STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX = 43;
  * next to the label, and any content (typically `lib-storage-item-actions`) at the row's
  * trailing edge for per-row metadata and action buttons. `StorageItemActionsComponent` owns
  * that action-menu slot; the two are meant to be used together.
+ *
+ * A button, link or form field inside the row keeps its own clicks, taps and keys: the row
+ * emits nothing for them.
  *
  * Reach for `lib-storage-item` directly when a row's icon/color varies per instance and
  * no folder-specific defaults are wanted; prefer `DirectoryItemComponent` for folder rows
@@ -85,6 +93,8 @@ export class StorageItemComponent {
   /** Emitted on single click or Space key press — the row's selection-toggle action. */
   selectedChange = output<void>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   /** Set on touch end to suppress the synthetic `click` a tap generates immediately after emitting `activated`. */
   private suppressNextClick = false;
   /** Horizontal touch start position (px), used to distinguish a tap from a swipe/scroll. */
@@ -135,8 +145,10 @@ export class StorageItemComponent {
   }
 
   /** Emits `selectedChange` on host click, unless suppressed by a just-handled tap or the row is disabled. */
-  @HostListener('click')
-  onClick(): void {
+  @HostListener('click', ['$event'])
+  onClick(event: Event): void {
+    if (this.isFromRowControl(event)) return;
+
     if (this.suppressNextClick) {
       this.suppressNextClick = false;
       return;
@@ -147,9 +159,9 @@ export class StorageItemComponent {
   }
 
   /** Emits `activated` on host double-click, unless the row is disabled. */
-  @HostListener('dblclick')
-  onDoubleClick(): void {
-    if (!this.disabled()) {
+  @HostListener('dblclick', ['$event'])
+  onDoubleClick(event: Event): void {
+    if (!this.disabled() && !this.isFromRowControl(event)) {
       this.activated.emit();
     }
   }
@@ -166,7 +178,8 @@ export class StorageItemComponent {
   /** Emits `activated` for a tap (movement under the threshold) and suppresses the resulting synthetic click. */
   @HostListener('touchend', ['$event'])
   onTouchEnd(event: TouchEvent): void {
-    if (this.disabled()) return;
+    // A control's tap has to be left alone: cancelling it would cancel the control's click.
+    if (this.disabled() || this.isFromRowControl(event)) return;
 
     const touch = event.changedTouches[0];
     if (!touch) return;
@@ -182,9 +195,9 @@ export class StorageItemComponent {
   }
 
   /** Emits `activated` on `Enter`, unless the row is disabled. */
-  @HostListener('keydown.enter')
-  onEnterKey(): void {
-    if (!this.disabled()) {
+  @HostListener('keydown.enter', ['$event'])
+  onEnterKey(event: Event): void {
+    if (!this.disabled() && !this.isFromRowControl(event)) {
       this.activated.emit();
     }
   }
@@ -192,9 +205,16 @@ export class StorageItemComponent {
   /** Emits `selectedChange` on `Space`, unless the row is disabled. */
   @HostListener('keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (!this.disabled() && (event.code === 'Space' || event.key === ' ')) {
+    if (this.disabled() || this.isFromRowControl(event)) return;
+
+    if (event.code === 'Space' || event.key === ' ') {
       event.preventDefault(); // Prevent scrolling
       this.selectedChange.emit();
     }
+  }
+
+  private isFromRowControl(event: Event): boolean {
+    const control = (event.target as Element | null)?.closest(ROW_CONTROLS);
+    return !!control && this.host.nativeElement.contains(control);
   }
 }
