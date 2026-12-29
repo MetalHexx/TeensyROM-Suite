@@ -69,8 +69,9 @@ public class DeepSidDatabase : IDeepSidDatabase
 
     private static List<DeepSidRecord> ReadDeepSidJson(string filePath)
     {
-        var json = File.ReadAllText(filePath);
-        var files = JsonSerializer.Deserialize<List<DeepSidRecord>>(json, _jsonOptions);
+        // Read as a stream: the file is about 95 MB, and as one string it takes twice that.
+        using var stream = File.OpenRead(filePath);
+        var files = JsonSerializer.Deserialize<List<DeepSidRecord>>(stream, _jsonOptions);
 
         if (files == null)
         {
