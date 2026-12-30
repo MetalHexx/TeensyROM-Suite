@@ -414,6 +414,28 @@ describe('StorageItemComponent', () => {
     });
   });
 
+  describe('a mouse after a tap', () => {
+    it('is answered at the first click', () => {
+      fixture.componentRef.setInput('icon', 'folder');
+      fixture.componentRef.setInput('label', 'Test');
+      fixture.detectChanges();
+      const touches = [{ clientX: 100, clientY: 100 } as Touch];
+      const row = fixture.nativeElement as HTMLElement;
+      row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches }));
+      // A browser follows a tap whose default is prevented with no click of its own.
+      row.dispatchEvent(
+        new TouchEvent('touchend', { bubbles: true, cancelable: true, changedTouches: touches })
+      );
+      let selected = 0;
+      component.selectedChange.subscribe(() => selected++);
+
+      row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      row.click();
+
+      expect(selected).toBe(1);
+    });
+  });
+
   describe('Template Rendering', () => {
     it('should render label text', () => {
       fixture.componentRef.setInput('icon', 'folder');
@@ -588,7 +610,8 @@ describe('Row controls', () => {
     const end = tap(text);
 
     expect(end.defaultPrevented).toBe(true);
-    expect(host.selected).toBe(3);
+    // Enter selects too, as the double-click and tap that also activate do.
+    expect(host.selected).toBe(4);
     expect(host.activated).toBe(3);
   });
 });

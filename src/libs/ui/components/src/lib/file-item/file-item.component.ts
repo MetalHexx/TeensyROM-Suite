@@ -13,8 +13,8 @@ import { TooltipConfig, TooltipDirective, TooltipPosition } from '../tooltip/too
  * cannot run it, and its size and storage. A list that is not showing one folder, such as search
  * results, also asks for the file's folder path and a button to go there.
  *
- * It wraps `StorageItemComponent`, so a click or tap selects, and a tap, double-click or Enter
- * activates. The folder button keeps its own clicks, taps and keys.
+ * It wraps `StorageItemComponent`, so a click, tap, Space or Enter selects, and a tap, double-click
+ * or Enter activates. The folder button keeps its own clicks, taps and keys.
  *
  * Reach for `lib-file-item` for any row that stands for a file. Use `lib-directory-item` for
  * folders.
@@ -63,7 +63,7 @@ export class FileItemComponent {
    */
   deferFolderButton = input<boolean>(false);
 
-  /** A click, tap or Space on the row. */
+  /** A click, tap, Space or Enter on the row. */
   selectedChange = output<void>();
   /** A double-click, tap or Enter on the row. */
   activated = output<void>();

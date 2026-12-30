@@ -87,7 +87,7 @@ export class StorageItemComponent {
   /** Emitted on double-click, single tap (touch), or Enter key press — the row's primary "open/play" action. */
   activated = output<void>();
 
-  /** Emitted on single click, single tap (touch), or Space key press — the row's selection action. */
+  /** Emitted on single click, single tap (touch), Space or Enter — the row's selection action. */
   selectedChange = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -155,6 +155,15 @@ export class StorageItemComponent {
     }
   }
 
+  /**
+   * A mouse in use again: the click it is about to make is its own. A tap whose default was
+   * prevented is followed by no click, which would otherwise leave this one to be swallowed.
+   */
+  @HostListener('mousedown')
+  onMouseDown(): void {
+    this.suppressNextClick = false;
+  }
+
   /** Emits `activated` on host double-click, unless the row is disabled. */
   @HostListener('dblclick', ['$event'])
   onDoubleClick(event: Event): void {
@@ -195,10 +204,11 @@ export class StorageItemComponent {
     }
   }
 
-  /** Emits `activated` on `Enter`, unless the row is disabled. */
+  /** `Enter` selects and activates, as a tap does, unless the row is disabled. */
   @HostListener('keydown.enter', ['$event'])
   onEnterKey(event: Event): void {
     if (!this.disabled() && !this.isFromRowControl(event)) {
+      this.selectedChange.emit();
       this.activated.emit();
     }
   }
