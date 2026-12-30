@@ -88,4 +88,4 @@ Read a reference only when its activity is chosen.
 
 ## Version
 
-Agent version: 1.0.0-beta.4
+Agent version: 1.0.0-beta.5
