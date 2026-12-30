@@ -37,7 +37,7 @@ To use the mixer from another device, open the secure address `https://<computer
 
 ## Load tunes
 
-Browse the SD and USB storage of every connected cart, along with your saved sets, or search the storage you have open. Load a tune onto either deck, or load a whole set onto a deck.
+Browse the SD and USB storage of every connected cart, along with your saved sets, or search the storage you have open. Load a tune onto either deck, or load a whole set onto a deck. Tunes with the newer v5 SID header load too.
 
 ## Play a deck
 

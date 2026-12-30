@@ -4,6 +4,59 @@ Release notes for TeensyROM Suite, newest first. Releases before 1.0.0-beta.1 sh
 
 <!-- release.yml publishes the section under each "## [version]" heading as that release's GitHub notes. Write it before tagging: the release fails without it. -->
 
+## [1.0.0-beta.5](https://github.com/MetalHexx/TeensyROM-Suite/releases/tag/v1.0.0-beta.5) - 2026-12-30
+
+> **Firmware Requirement**: TeensyROM firmware **0.8.0.9** or later is required for this release.
+
+### New
+
+- **[Go to folder](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/trom-ui.md#search-and-filter)**: search results and play history in Trom UI show each file's folder, with a button to open it
+- **[Indexing results](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#index-your-storage)**: Trom UI and Trom Terminal now show what was indexed, what was skipped and why
+- **[SID v5 files](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/dj-mixer.md#load-tunes)**: the DJ Mixer can load tunes with the v5 SID header, which some HVSC tunes now use
+
+### Fixes and improvements
+
+**Indexing**
+- A folder that can't be read, usually from a corrupted SD card, no longer makes the whole index fail. It's skipped, and indexing only stops if 10 items can't be read
+- Trom UI and Trom Terminal now agree on whether storage is indexed, without a page refresh
+- Closing the browser or Trom Terminal no longer stops an index
+- A cart that's indexing refuses other commands until it's done. Watch folders wait, then send their files
+
+**Trom UI**
+- The side menu opens and closes with a button instead of on hover, and stays that way after a reload
+- File lists look and work the same in the Player, File Transfer and DJ Mixer
+- Tapping a folder in the DJ Mixer opens it
+- File lists no longer show blank rows after you close search results or play history
+- Tunes with a fraction of a second in their length no longer play for three minutes
+- Previous in shuffle mode no longer restarts the current file first
+- Old search results no longer come back after you clear a search or open a folder
+- Games with several images now cycle through all of them
+- The default CRT effect on images is lighter
+- Redo in Settings restores your latest change, and undo now covers audio settings
+- Audio streaming follows your saved Opus setting after a reload
+
+**Trom Terminal**
+- A damaged settings file no longer stops `trom` from starting. It keeps a copy and uses the defaults
+
+**Platform and security**
+- Trom API and Trom Terminal are upgraded from .NET 9 to .NET 11, and Trom UI from Angular 19 to Angular 22
+- The upgrades clear all known security advisories in the packages Trom UI ships with
+
+### Contributors
+
+Thank you to everyone who contributed to this release:
+
+- **Leland Green** (@lelandg): .NET 11 upgrade, security scan and fixes, and Trom Terminal settings fixes
+- **Wes Biggs** (@wesbiggs): lower idle processor use and startup memory in Trom API
+- **Tyler Hardison** (@mchineboy): a prototype Electron desktop app, which we'll build on for a later release
+- **Travis Smith** (@SensoriumEmbedded): updated firmware download link
+- **kniknoo**: testing and feedback, including finding that the TeensyROM firmware shuts off Ethernet when you launch some EasyFlash games, so the suite can't reach the cart over the network until you return to the TeensyROM menu. The fix is coming in the next TeensyROM firmware release
+
+### Install or update
+
+- **Update**: run `trom update`, or see [how to update](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#update)
+- **New install**: see [getting started](https://github.com/MetalHexx/TeensyROM-Suite/blob/main/docs/getting-started.md#install)
+
 ## [1.0.0-beta.4](https://github.com/MetalHexx/TeensyROM-Suite/releases/tag/v1.0.0-beta.4) - 2026-11-30
 
 > **Firmware Requirement**: TeensyROM firmware **0.8.0.9** or later is required for this release.
