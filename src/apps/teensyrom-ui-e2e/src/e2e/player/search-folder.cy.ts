@@ -125,7 +125,7 @@ describe('Go to a search result folder', () => {
   it('shows the folder path and goes to the folder, and Back returns to the one before', () => {
     openPlayer('/games');
     search();
-    cy.get(`${result} .result-path`).should('have.text', '/music/');
+    cy.get(`${result} .file-path`).should('have.text', '/music/');
 
     cy.get(`${result} ${JUMP}`).click();
 
@@ -179,10 +179,10 @@ describe('Go to a search result folder', () => {
     expectInView(wanted.path);
   });
 
-  it('finds the playing result far down a long list of rows of differing heights', () => {
-    // Every fourth name is long enough to wrap at tablet width, so the rows are not all one height.
+  it('finds the playing result far down a long list', () => {
+    // Every fourth name is far too long for its row, which cuts it short rather than grow.
     const many = Array.from({ length: 300 }, (_, index) => {
-      const long = index % 4 === 0 ? ' with a very long subtitle that has to wrap'.repeat(3) : '';
+      const long = index % 4 === 0 ? ' with a very long subtitle that cannot fit'.repeat(3) : '';
       const title = `Tune ${String(index).padStart(3, '0')}${long}`;
       return generateFileItem({
         name: `${title}.sid`,
