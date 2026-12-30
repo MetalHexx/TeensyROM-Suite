@@ -10,12 +10,7 @@ import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, type StorageDirectoryState } from '@teensyrom-nx/application';
 import { FileItemType, StorageType, type DirectoryItem, type FileItem } from '@teensyrom-nx/domain';
-import {
-  DirectoryItemComponent,
-  IconButtonComponent,
-  StorageItemActionsComponent,
-  StorageItemComponent,
-} from '@teensyrom-nx/ui/components';
+import { DirectoryItemComponent, FileItemComponent } from '@teensyrom-nx/ui/components';
 import { createTestFileItem } from '@teensyrom-nx/testing/fixtures';
 import { DjDirectoryListingComponent } from './dj-directory-listing.component';
 import { DjDirectoryTrailComponent } from './dj-directory-trail.component';
@@ -139,6 +134,12 @@ describe('DjDirectoryListingComponent', () => {
     await fixture.whenStable();
   };
 
+  /** The file rows on screen, in list order. */
+  const fileRows = (): FileItemComponent[] =>
+    fixture.debugElement
+      .queryAll(By.directive(FileItemComponent))
+      .map((row) => row.componentInstance as FileItemComponent);
+
   it('shows the "select a storage" empty state with no active storage', async () => {
     await setup(null);
 
@@ -223,30 +224,38 @@ describe('DjDirectoryListingComponent', () => {
 
   it('selects a file row and dispatches nothing to the store', async () => {
     await setup(active, {
-      'device-1-SD': stateWith({ directory: { directories: [], files: [mockFile], path: '/' } }),
+      'device-1-SD': stateWith({
+        directory: { directories: [], files: [mockFile, mockImageFile], path: '/' },
+      }),
     });
 
-    const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent));
-    storageItem.componentInstance.selectedChange.emit();
+    fileRows()[0].selectedChange.emit();
+    fileRows()[0].activated.emit();
     fixture.detectChanges();
 
-    expect(component.isSelected({ ...mockFile, itemType: 'file' })).toBe(true);
+    expect(fileRows().map((row) => row.selected())).toEqual([true, false]);
     expect(navigateToDirectory).not.toHaveBeenCalled();
   });
 
-  it("renders a file row's icon, label, and formatted size", async () => {
-    await setup(active, {
-      'device-1-SD': stateWith({ directory: { directories: [], files: [mockFile], path: '/' } }),
-    });
+  it("gives a file row the shown directory's storage, with no folder path or button", async () => {
+    await setup(
+      { deviceId: 'device-1', storageType: StorageType.Usb },
+      {
+        'device-1-USB': stateWith({
+          storageType: StorageType.Usb,
+          directory: { directories: [], files: [mockFile], path: '/' },
+        }),
+      }
+    );
 
-    const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent))
-      .componentInstance as StorageItemComponent;
-    expect(storageItem.icon()).toBe('music_note');
-    expect(storageItem.label()).toBe('song.sid');
-    expect(fixture.nativeElement.querySelector('.actions-label').textContent.trim()).toBe('4.0 KB');
+    const [row] = fileRows();
+    expect(row.file()).toEqual(expect.objectContaining(mockFile));
+    expect(row.storageType()).toBe(StorageType.Usb);
+    expect(row.showFolder()).toBe(false);
+    expect(row.selected()).toBe(false);
   });
 
-  it('lists an unknown file with the generic icon and does not make it draggable', async () => {
+  it('does not make an unknown file draggable', async () => {
     const unknownFile = createTestFileItem({
       name: 'b.bin',
       path: '/b.bin',
@@ -258,10 +267,6 @@ describe('DjDirectoryListingComponent', () => {
       }),
     });
 
-    const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent))
-      .componentInstance as StorageItemComponent;
-    expect(storageItem.label()).toBe('b.bin');
-    expect(storageItem.icon()).toBe('insert_drive_file');
     expect(
       fixture.nativeElement.querySelector('.listing-row').getAttribute('draggable')
     ).toBeNull();
@@ -289,7 +294,7 @@ describe('DjDirectoryListingComponent', () => {
       const emitted: void[] = [];
       component.dragStarted.subscribe(() => emitted.push(undefined));
 
-      const row = fixture.nativeElement.querySelector('.listing-row') as HTMLElement;
+      const row = fixture.nativeElement.querySelector('.listing-row lib-file-item') as HTMLElement;
       const { dataTransfer } = createFakeDataTransfer();
       row.dispatchEvent(dragStartEvent(dataTransfer));
 
@@ -428,26 +433,22 @@ describe('DjDirectoryListingComponent', () => {
       }
     );
 
-    it('renders a row per result with its path and gives each row actions its own storage', async () => {
+    it('gives each result a row with its path, its folder shown and its own storage', async () => {
       await withSearch(searchStateWith({ results: [sdSong, usbSong] }));
 
       expect(rowPaths()).toEqual(['/music/usb-tune.sid', '/music/usb-tune.sid']);
-      const storages = fixture.debugElement
-        .queryAll(By.directive(StorageItemActionsComponent))
-        .map((d) => (d.componentInstance as StorageItemActionsComponent).storageType());
-      expect(storages).toEqual([StorageType.Sd, StorageType.Usb]);
-      expect(fixture.nativeElement.querySelector('.result-path').textContent.trim()).toBe('/music');
+      expect(fileRows().map((row) => row.file())).toEqual([sdSong, usbSong]);
+      expect(fileRows().map((row) => row.showFolder())).toEqual([true, true]);
+      expect(fileRows().map((row) => row.storage())).toEqual([StorageType.Sd, StorageType.Usb]);
     });
 
     it('selects a result on click without selecting its twin on the other storage', async () => {
       await withSearch(searchStateWith({ results: [sdSong, usbSong] }));
 
-      const items = fixture.debugElement.queryAll(By.directive(StorageItemComponent));
-      items[1].componentInstance.selectedChange.emit();
+      fileRows()[1].selectedChange.emit();
       fixture.detectChanges();
 
-      expect(component.isSelectedResult(usbSong)).toBe(true);
-      expect(component.isSelectedResult(sdSong)).toBe(false);
+      expect(fileRows().map((row) => row.selected())).toEqual([false, true]);
     });
 
     it('makes only song results draggable', async () => {
@@ -496,6 +497,7 @@ describe('DjDirectoryListingComponent', () => {
       });
       await withSearch(searchStateWith({ results: [unplaced] }));
 
+      expect(fileRows()[0].storage()).toBe(StorageType.Sd);
       const { dataTransfer } = createFakeDataTransfer();
       resultRows()[0].dispatchEvent(dragStartEvent(dataTransfer));
 
@@ -518,8 +520,7 @@ describe('DjDirectoryListingComponent', () => {
     it("jumps to the result's parent folder on the result's own storage", async () => {
       await withSearch(searchStateWith({ results: [usbSong] }));
 
-      const button = fixture.debugElement.query(By.directive(IconButtonComponent));
-      button.componentInstance.buttonClick.emit();
+      fileRows()[0].folderRequested.emit();
 
       expect(navigateToDirectory).toHaveBeenCalledWith({
         deviceId: 'device-1',

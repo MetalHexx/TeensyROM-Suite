@@ -18,6 +18,12 @@ export interface UserPreferences {
    * @default true
    */
   confirmReindex: boolean;
+
+  /**
+   * Whether the side menu is open, showing each item's name.
+   * @default false
+   */
+  navMenuOpen: boolean;
 }
 
 /**
@@ -26,6 +32,7 @@ export interface UserPreferences {
 const DEFAULT_PREFERENCES: UserPreferences = {
   tooltipsEnabled: true,
   confirmReindex: true,
+  navMenuOpen: false,
 };
 
 const STORAGE_KEY = 'user-preferences';
@@ -92,6 +99,18 @@ export class PreferencesService {
    */
   setConfirmReindex(value: boolean): void {
     this.updatePreference('confirmReindex', value);
+  }
+
+  /**
+   * Read-only signal: whether the side menu is open
+   */
+  readonly navMenuOpen = computed(() => this._preferences().navMenuOpen);
+
+  /**
+   * Sets whether the side menu is open and persists to localStorage
+   */
+  setNavMenuOpen(open: boolean): void {
+    this.updatePreference('navMenuOpen', open);
   }
 
   /**

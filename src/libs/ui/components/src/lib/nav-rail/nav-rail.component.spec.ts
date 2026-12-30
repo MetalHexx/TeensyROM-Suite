@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { BreakpointObserver, type BreakpointState } from '@angular/cdk/layout';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { NavRailComponent } from './nav-rail.component';
 import { NavRailItem } from './nav-rail.model';
+import { TooltipDirective } from '../tooltip/tooltip.directive';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 
 // Test host component for testing input/output bindings
@@ -15,29 +18,35 @@ import { vi } from 'vitest';
     <lib-nav-rail
       [items]="items()"
       [activeRoute]="activeRoute()"
+      [isOpen]="isOpen()"
+      (isOpenChange)="onIsOpenChange($event)"
       (itemClick)="onItemClick($event)"
-      (pinClick)="onPinClick($event)"
     />
   `,
 })
 class TestHostComponent {
   items = signal<NavRailItem[]>([]);
   activeRoute = signal<string>('');
+  isOpen = signal(false);
   clickedItem: NavRailItem | null = null;
-  pinnedState: boolean | null = null;
+  openChanges: boolean[] = [];
 
   onItemClick(item: NavRailItem): void {
     this.clickedItem = item;
   }
 
-  onPinClick(isPinned: boolean): void {
-    this.pinnedState = isPinned;
+  /** Feeds the change back, as the app shell does. */
+  onIsOpenChange(open: boolean): void {
+    this.openChanges.push(open);
+    this.isOpen.set(open);
   }
 }
 
 describe('NavRailComponent', () => {
   let hostComponent: TestHostComponent;
   let hostFixture: ComponentFixture<TestHostComponent>;
+  /** Whether the window is at a width where the rail shows icons only. */
+  let iconsOnlyWidth: BehaviorSubject<BreakpointState>;
 
   const mockItems: NavRailItem[] = [
     { name: 'Home', icon: 'home', route: '/home' },
@@ -45,10 +54,24 @@ describe('NavRailComponent', () => {
     { name: 'About', icon: 'info', route: '/about' },
   ];
 
+  const setIconsOnlyWidth = (matches: boolean) =>
+    iconsOnlyWidth.next({ matches, breakpoints: {} });
+
   beforeEach(async () => {
+    iconsOnlyWidth = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
+
     await TestBed.configureTestingModule({
       imports: [TestHostComponent, NavRailComponent],
-      providers: [provideNoopAnimations()],
+      providers: [
+        provideNoopAnimations(),
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: () => iconsOnlyWidth,
+            isMatched: () => iconsOnlyWidth.value.matches,
+          },
+        },
+      ],
     }).compileComponents();
 
     hostFixture = TestBed.createComponent(TestHostComponent);
@@ -243,57 +266,18 @@ describe('NavRailComponent', () => {
   });
 
   describe('Width Styling', () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it('should apply expanded class to nav when isExpanded is true', () => {
+    it('should apply the expanded class only while open', () => {
       hostComponent.items.set(mockItems);
       hostFixture.detectChanges();
-
-      const navRailDebug = hostFixture.debugElement.query(By.directive(NavRailComponent));
-      const component = navRailDebug.componentInstance;
       const nav = hostFixture.debugElement.query(By.css('.nav-rail'));
-
-      // Initially not expanded
       expect(nav.classes['expanded']).toBeFalsy();
 
-      // Trigger expansion
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
+      hostComponent.isOpen.set(true);
       hostFixture.detectChanges();
-
       expect(nav.classes['expanded']).toBeTruthy();
 
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should remove expanded class from nav when isExpanded is false', () => {
-      hostComponent.items.set(mockItems);
+      hostComponent.isOpen.set(false);
       hostFixture.detectChanges();
-
-      const navRailDebug = hostFixture.debugElement.query(By.directive(NavRailComponent));
-      const component = navRailDebug.componentInstance;
-
-      // Expand first
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      hostFixture.detectChanges();
-
-      const nav = hostFixture.debugElement.query(By.css('.nav-rail'));
-      expect(nav.classes['expanded']).toBeTruthy();
-
-      // Collapse
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-      hostFixture.detectChanges();
-
       expect(nav.classes['expanded']).toBeFalsy();
     });
 
@@ -357,453 +341,111 @@ describe('NavRailComponent', () => {
     });
   });
 
-  describe('Hover Expansion', () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    let component: NavRailComponent;
+  describe('Menu button', () => {
+    let rail: HTMLElement;
 
     beforeEach(() => {
       hostComponent.items.set(mockItems);
       hostFixture.detectChanges();
-
-      const navRailDebug = hostFixture.debugElement.query(By.directive(NavRailComponent));
-      component = navRailDebug.componentInstance;
-    });
-
-    it('should not expand before delay completes', () => {
-      component.onMouseEnter();
-      vi.advanceTimersByTime(100); // Less than default 150ms delay
-      expect(component.isExpanded()).toBe(false);
-
-      // Clean up timer
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should expand after delay completes', () => {
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150); // At default delay
-      expect(component.isExpanded()).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should set isHovering to true on mouse enter', () => {
-      expect(component.isHovering()).toBe(false);
-      component.onMouseEnter();
-      expect(component.isHovering()).toBe(true);
-
-      // Clean up timer
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should set isHovering to false on mouse leave', () => {
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150); // Let it expand
-      expect(component.isHovering()).toBe(true);
-
-      component.onMouseLeave();
-      expect(component.isHovering()).toBe(false);
-
-      // Clean up timer
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should cancel expansion when mouse leaves before delay', () => {
-      component.onMouseEnter();
-      vi.advanceTimersByTime(100); // Less than delay
-      component.onMouseLeave();
-      vi.advanceTimersByTime(100); // Let any remaining timers complete
-      expect(component.isExpanded()).toBe(false);
-    });
-
-    it('should not collapse before delay completes', () => {
-      // First expand
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-
-      // Leave but not long enough
-      component.onMouseLeave();
-      vi.advanceTimersByTime(100); // Less than delay
-      expect(component.isExpanded()).toBe(true);
-
-      // Clean up timer
-      vi.advanceTimersByTime(100);
-    });
-
-    it('should collapse after delay completes', () => {
-      // First expand
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-
-      // Leave and wait for collapse
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(false);
-    });
-
-    it('should cancel collapse when mouse re-enters before delay', () => {
-      // First expand
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-
-      // Start leaving
-      component.onMouseLeave();
-      vi.advanceTimersByTime(100); // Less than delay
-
-      // Re-enter before collapse
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-
-      // Should still be expanded
-      expect(component.isExpanded()).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should handle rapid hover-leave sequences without state change', () => {
-      // Quick pass through
-      component.onMouseEnter();
-      vi.advanceTimersByTime(50);
-      component.onMouseLeave();
-      vi.advanceTimersByTime(50);
-      component.onMouseEnter();
-      vi.advanceTimersByTime(50);
-      component.onMouseLeave();
-      vi.advanceTimersByTime(50);
-
-      // Should not have expanded
-      expect(component.isExpanded()).toBe(false);
-    });
-
-    it('should clean up timers on destroy', () => {
-      // Start expansion timer
-      component.onMouseEnter();
-      vi.advanceTimersByTime(50); // Timer is pending
-
-      // Destroy should clean up without errors
-      hostFixture.destroy();
-
-      // No remaining timers should cause issues
-      vi.advanceTimersByTime(200);
-      expect(component.isExpanded()).toBe(false);
-    });
-  });
-
-  describe('Redraw without a manual refresh', () => {
-    let rail: HTMLElement;
-
-    beforeEach(async () => {
-      hostComponent.items.set(mockItems);
-      // Settle on real timers first: a redraw still pending there would block the faked ones.
-      await hostFixture.whenStable();
-      vi.useFakeTimers();
       rail = hostFixture.debugElement.query(By.directive(NavRailComponent)).nativeElement;
     });
 
-    afterEach(() => {
-      vi.useRealTimers();
+    const button = () => rail.querySelector('.nav-rail__toggle button') as HTMLButtonElement;
+    const icon = () => (button().querySelector('mat-icon') as HTMLElement).textContent?.trim();
+    const tooltipText = () =>
+      hostFixture.debugElement
+        .query(By.css('.nav-rail__toggle button'))
+        .injector.get(TooltipDirective)
+        .libTooltip()?.body;
+
+    it('offers to open a closed menu', () => {
+      expect(button().getAttribute('aria-label')).toBe('Open menu');
+      expect(button().getAttribute('aria-expanded')).toBe('false');
+      expect(tooltipText()).toBe('Open menu');
+      expect(icon()).toBe('keyboard_double_arrow_right');
     });
 
-    it('shows the expanded rail after a hover', async () => {
-      rail.dispatchEvent(new MouseEvent('mouseenter'));
-      await vi.advanceTimersByTimeAsync(200);
+    it('offers to close a menu it is told is open', () => {
+      hostComponent.isOpen.set(true);
+      hostFixture.detectChanges();
 
+      expect(button().getAttribute('aria-label')).toBe('Close menu');
+      expect(button().getAttribute('aria-expanded')).toBe('true');
+      expect(tooltipText()).toBe('Close menu');
+      expect(icon()).toBe('keyboard_double_arrow_left');
+    });
+
+    it('opens and closes the menu, reporting each change', async () => {
+      button().click();
+      await hostFixture.whenStable();
       expect(rail.querySelector('.nav-rail')?.classList).toContain('expanded');
+      expect(button().getAttribute('aria-label')).toBe('Close menu');
+
+      button().click();
+      await hostFixture.whenStable();
+      expect(rail.querySelector('.nav-rail')?.classList).not.toContain('expanded');
+
+      expect(hostComponent.openChanges).toEqual([true, false]);
     });
 
-    it('passes the new tooltip text to the pin button after a click', async () => {
-      const iconButton = hostFixture.debugElement.query(
-        By.css('.nav-rail__pin-button lib-icon-button')
-      );
+    it.each([false, true])(
+      'is the only thing that changes the menu: hovering and items leave open=%s alone',
+      async (open) => {
+        hostComponent.isOpen.set(open);
+        await hostFixture.whenStable();
 
-      rail.querySelector<HTMLButtonElement>('.nav-rail__pin-button button')?.click();
-      await vi.advanceTimersByTimeAsync(200);
+        // Faked once settled: a redraw still pending on real timers would block the faked ones.
+        vi.useFakeTimers();
+        rail.dispatchEvent(new MouseEvent('mouseenter'));
+        await vi.advanceTimersByTimeAsync(2000);
+        rail.dispatchEvent(new MouseEvent('mouseleave'));
+        await vi.advanceTimersByTimeAsync(2000);
+        vi.useRealTimers();
+        (rail.querySelector('.nav-rail-item') as HTMLElement).click();
+        await hostFixture.whenStable();
 
-      expect(iconButton.componentInstance.tooltip().body).toBe('Unpin navigation');
-    });
+        expect(rail.querySelector('.nav-rail')?.classList.contains('expanded')).toBe(open);
+        expect(hostComponent.openChanges).toEqual([]);
+      }
+    );
   });
 
-  describe('Pin Button Functionality', () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    let component: NavRailComponent;
-
+  describe('Item tooltips', () => {
     beforeEach(() => {
       hostComponent.items.set(mockItems);
       hostFixture.detectChanges();
-
-      const navRailDebug = hostFixture.debugElement.query(By.directive(NavRailComponent));
-      component = navRailDebug.componentInstance;
     });
 
-    it('should render the pin button in the template', () => {
-      const pinButton = hostFixture.debugElement.query(By.css('.nav-rail__pin-button'));
-      expect(pinButton).toBeTruthy();
+    const itemTooltips = () =>
+      hostFixture.debugElement
+        .queryAll(By.css('.nav-rail-item'))
+        .map((item) => item.injector.get(TooltipDirective).libTooltip()?.body);
+
+    const names = ['Home', 'Settings', 'About'];
+    const none = [undefined, undefined, undefined];
+
+    it('names each item while the menu is closed', () => {
+      expect(itemTooltips()).toEqual(names);
     });
 
-    it('should render lib-icon-button component for pin', () => {
-      const iconButton = hostFixture.debugElement.query(By.css('.nav-rail__pin-button lib-icon-button'));
-      expect(iconButton).toBeTruthy();
+    it('has none while the labels are on screen', () => {
+      hostComponent.isOpen.set(true);
+      hostFixture.detectChanges();
+
+      expect(itemTooltips()).toEqual(none);
     });
 
-    it('should toggle isPinned state from false to true', () => {
-      expect(component.isPinned()).toBe(false);
+    it('names each item in an open menu at a width that shows icons only', async () => {
+      hostComponent.isOpen.set(true);
+      await hostFixture.whenStable();
 
-      component.onPinClick();
-      hostFixture.detectChanges();
+      setIconsOnlyWidth(true);
+      await hostFixture.whenStable();
+      expect(itemTooltips()).toEqual(names);
 
-      expect(component.isPinned()).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should toggle isPinned state from true to false', () => {
-      // First pin it
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isPinned()).toBe(true);
-
-      // Then unpin it
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isPinned()).toBe(false);
-    });
-
-    it('should emit pinClick output event with correct boolean value on first click', () => {
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      expect(hostComponent.pinnedState).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should emit pinClick output event with correct boolean value on second click', () => {
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(hostComponent.pinnedState).toBe(true);
-
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(hostComponent.pinnedState).toBe(false);
-    });
-
-    it('should expand rail immediately when pinned', () => {
-      expect(component.isExpanded()).toBe(false);
-
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      expect(component.isPinned()).toBe(true);
-      expect(component.isExpanded()).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should not collapse rail on mouse leave when pinned', () => {
-      // Pin the rail
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      hostFixture.detectChanges();
-      expect(component.isExpanded()).toBe(true);
-
-      // Leave
-      component.onMouseLeave();
-      vi.advanceTimersByTime(200); // Wait longer than collapse delay
-      hostFixture.detectChanges();
-
-      // Should still be expanded since it's pinned
-      expect(component.isExpanded()).toBe(true);
-      expect(component.isPinned()).toBe(true);
-    });
-
-    it('should collapse rail on mouse leave when unpinned', () => {
-      // Pin first to expand
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      expect(component.isExpanded()).toBe(true);
-
-      // Unpin
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isPinned()).toBe(false);
-
-      // Leave with delay
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-      hostFixture.detectChanges();
-
-      // Should be collapsed
-      expect(component.isExpanded()).toBe(false);
-    });
-
-    it('should update pin button color to highlight when pinned', () => {
-      const navRailDebug = hostFixture.debugElement.query(By.directive(NavRailComponent));
-      const iconButton = hostFixture.debugElement.query(By.css('.nav-rail__pin-button lib-icon-button'));
-
-      // Initial color should be 'normal'
-      expect(iconButton.componentInstance.color()).toBe('normal');
-
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      // After pinning, color should be 'highlight'
-      expect(iconButton.componentInstance.color()).toBe('highlight');
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should update pin button color back to normal when unpinned', () => {
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isPinned()).toBe(true);
-
-      const iconButton = hostFixture.debugElement.query(By.css('.nav-rail__pin-button lib-icon-button'));
-      expect(iconButton.componentInstance.color()).toBe('highlight');
-
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      expect(iconButton.componentInstance.color()).toBe('normal');
-    });
-
-    it('should update tooltip to "Unpin navigation" when pinned', () => {
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      expect(component.pinTooltip().body).toBe('Unpin navigation');
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-    });
-
-    it('should update tooltip to "Pin navigation" when unpinned', () => {
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.pinTooltip().body).toBe('Unpin navigation');
-
-      component.onPinClick();
-      hostFixture.detectChanges();
-
-      expect(component.pinTooltip().body).toBe('Pin navigation');
-    });
-
-    it('should not expand on mouse enter when already pinned', () => {
-      // Pin first
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      hostFixture.detectChanges();
-      expect(component.isExpanded()).toBe(true);
-
-      // Leave and wait for collapse attempt
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-
-      // Enter again - should not trigger unnecessary expansion since already expanded and pinned
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-    });
-
-    it('should allow hover expansion when unpinned even after being pinned', () => {
-      // Pin
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      expect(component.isExpanded()).toBe(true);
-
-      // Unpin with hover to stay expanded
-      component.onMouseEnter();
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isPinned()).toBe(false);
-      expect(component.isExpanded()).toBe(true);
-
-      // Leave should collapse
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(false);
-
-      // Re-enter should expand via hover delay
-      component.onMouseEnter();
-      vi.advanceTimersByTime(150);
-      expect(component.isExpanded()).toBe(true);
-    });
-
-    it('should keep rail expanded when unpinning while hovering', () => {
-      // Pin first
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      expect(component.isExpanded()).toBe(true);
-
-      // Enter (start hovering)
-      component.onMouseEnter();
-      hostFixture.detectChanges();
-      expect(component.isHovering()).toBe(true);
-
-      // Unpin while hovering - should stay expanded
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isExpanded()).toBe(true);
-      expect(component.isPinned()).toBe(false);
-    });
-
-    it('should collapse rail when unpinning without hover', () => {
-      // Pin first
-      component.onPinClick();
-      vi.advanceTimersByTime(0);
-      expect(component.isExpanded()).toBe(true);
-      expect(component.isHovering()).toBe(false);
-
-      // Unpin without hovering - should collapse
-      component.onPinClick();
-      hostFixture.detectChanges();
-      expect(component.isExpanded()).toBe(false);
-      expect(component.isPinned()).toBe(false);
-    });
-
-    it('should trigger pin click by clicking the icon button', () => {
-      const iconButton = hostFixture.debugElement.query(By.css('.nav-rail__pin-button lib-icon-button'));
-      expect(component.isPinned()).toBe(false);
-
-      iconButton.componentInstance.buttonClick.emit();
-      hostFixture.detectChanges();
-
-      expect(component.isPinned()).toBe(true);
-
-      // Clean up
-      component.onMouseLeave();
-      vi.advanceTimersByTime(150);
+      setIconsOnlyWidth(false);
+      await hostFixture.whenStable();
+      expect(itemTooltips()).toEqual(none);
     });
   });
 });

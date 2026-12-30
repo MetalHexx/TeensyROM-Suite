@@ -266,6 +266,52 @@ describe('TooltipDirective', () => {
       );
     });
 
+    it('should show the text current when the delay ends', () => {
+      hostElement.nativeElement.dispatchEvent(new Event('mouseenter'));
+      component.tooltipConfig.set({ body: 'Changed meanwhile' });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+
+      expect(mockTooltipService.createTooltip).toHaveBeenCalledTimes(1);
+      expect(mockTooltipService.createTooltip.mock.calls[0][0]).toEqual({
+        body: 'Changed meanwhile',
+      });
+    });
+
+    it('should replace a tooltip on screen when its text changes', () => {
+      hostElement.nativeElement.dispatchEvent(new Event('mouseenter'));
+      vi.advanceTimersByTime(500);
+
+      component.tooltipConfig.set({ body: 'New text' });
+      fixture.detectChanges();
+
+      expect(mockTooltipService.destroyTooltip).toHaveBeenCalledTimes(1);
+      expect(mockTooltipService.createTooltip).toHaveBeenCalledTimes(2);
+      expect(mockTooltipService.createTooltip.mock.calls[1][0]).toEqual({ body: 'New text' });
+    });
+
+    it('should leave a tooltip on screen alone when its text is unchanged', () => {
+      hostElement.nativeElement.dispatchEvent(new Event('mouseenter'));
+      vi.advanceTimersByTime(500);
+
+      component.tooltipConfig.set({ body: 'Test tooltip', position: TooltipPosition.Top });
+      fixture.detectChanges();
+
+      expect(mockTooltipService.destroyTooltip).not.toHaveBeenCalled();
+      expect(mockTooltipService.createTooltip).toHaveBeenCalledTimes(1);
+    });
+
+    it('should remove a tooltip on screen that no longer has anything to say', () => {
+      hostElement.nativeElement.dispatchEvent(new Event('mouseenter'));
+      vi.advanceTimersByTime(500);
+
+      component.tooltipConfig.set({});
+      fixture.detectChanges();
+
+      expect(mockTooltipService.destroyTooltip).toHaveBeenCalledTimes(1);
+      expect(mockTooltipService.createTooltip).toHaveBeenCalledTimes(1);
+    });
+
     it('should handle position changes', () => {
       // Show with Top position
       component.tooltipConfig.set({

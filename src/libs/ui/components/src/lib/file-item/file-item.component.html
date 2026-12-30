@@ -1,0 +1,46 @@
+<lib-storage-item
+  [icon]="icon()"
+  iconColor="normal"
+  [label]="file().name"
+  [selected]="selected()"
+  (selectedChange)="selectedChange.emit()"
+  (activated)="activated.emit()"
+>
+  @if (isIncompatible()) {
+    <mat-icon storageItemAfterLabel class="incompatible-icon" [libTooltip]="incompatibleTooltip">
+      sentiment_very_dissatisfied
+    </mat-icon>
+  }
+  @if (showFolder()) {
+    <span storageItemAfterLabel class="file-path"
+      ><bdi dir="ltr">{{ file().parentPath }}</bdi></span
+    >
+  }
+
+  <lib-storage-item-actions [label]="details()" [storageType]="storage()">
+    @if (showFolder()) {
+      <span class="folder-slot">
+        @if (deferFolderButton()) {
+          @defer (on viewport) {
+            <ng-container *ngTemplateOutlet="folderButton" />
+          } @placeholder {
+            <span class="folder-placeholder"></span>
+          }
+        } @else {
+          <ng-container *ngTemplateOutlet="folderButton" />
+        }
+      </span>
+    }
+  </lib-storage-item-actions>
+</lib-storage-item>
+
+<ng-template #folderButton>
+  <lib-icon-button
+    icon="folder_open"
+    ariaLabel="Go to containing folder"
+    [tooltip]="folderTooltip"
+    variant="rounded-transparent"
+    size="small"
+    (buttonClick)="folderRequested.emit()"
+  ></lib-icon-button>
+</ng-template>

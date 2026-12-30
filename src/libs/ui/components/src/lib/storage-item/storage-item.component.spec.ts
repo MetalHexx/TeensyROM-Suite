@@ -389,12 +389,11 @@ describe('StorageItemComponent', () => {
       expect(emitted).toBe(false);
     });
 
-    it('should suppress click after tap to prevent duplicate selectedChange', () => {
+    it('selects and then activates on a tap, once each though a click follows', () => {
       fixture.detectChanges();
-      let selectedCount = 0;
-      component.selectedChange.subscribe(() => {
-        selectedCount++;
-      });
+      const emitted: string[] = [];
+      component.selectedChange.subscribe(() => emitted.push('selected'));
+      component.activated.subscribe(() => emitted.push('activated'));
 
       const touchStart = new TouchEvent('touchstart', {
         bubbles: true,
@@ -411,7 +410,29 @@ describe('StorageItemComponent', () => {
       fixture.nativeElement.dispatchEvent(touchEnd);
 
       fixture.nativeElement.click();
-      expect(selectedCount).toBe(0);
+      expect(emitted).toEqual(['selected', 'activated']);
+    });
+  });
+
+  describe('a mouse after a tap', () => {
+    it('is answered at the first click', () => {
+      fixture.componentRef.setInput('icon', 'folder');
+      fixture.componentRef.setInput('label', 'Test');
+      fixture.detectChanges();
+      const touches = [{ clientX: 100, clientY: 100 } as Touch];
+      const row = fixture.nativeElement as HTMLElement;
+      row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches }));
+      // A browser follows a tap whose default is prevented with no click of its own.
+      row.dispatchEvent(
+        new TouchEvent('touchend', { bubbles: true, cancelable: true, changedTouches: touches })
+      );
+      let selected = 0;
+      component.selectedChange.subscribe(() => selected++);
+
+      row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      row.click();
+
+      expect(selected).toBe(1);
     });
   });
 
@@ -487,3 +508,111 @@ describe('Content Projection', () => {
     expect(icon).toBeTruthy();
   });
 });
+
+describe('Row controls', () => {
+  @Component({
+    template: `
+      <lib-storage-item
+        icon="music_note"
+        label="Test Song"
+        (selectedChange)="selected = selected + 1"
+        (activated)="activated = activated + 1"
+      >
+        <span storageItemAfterLabel class="row-text">/music</span>
+        <lib-storage-item-actions>
+          <button type="button" (click)="pressed = pressed + 1"><span class="icon">x</span></button>
+        </lib-storage-item-actions>
+      </lib-storage-item>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [StorageItemComponent, StorageItemActionsComponent],
+  })
+  class RowWithButtonComponent {
+    selected = 0;
+    activated = 0;
+    pressed = 0;
+  }
+
+  function render() {
+    const fixture = TestBed.createComponent(RowWithButtonComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    return {
+      host: fixture.componentInstance,
+      // The button's own child: where a real click or tap on the icon lands.
+      icon: element.querySelector('button .icon') as HTMLElement,
+      button: element.querySelector('button') as HTMLElement,
+      text: element.querySelector('.row-text') as HTMLElement,
+    };
+  }
+
+  function tap(target: HTMLElement): TouchEvent {
+    const touches = [{ clientX: 100, clientY: 100 } as Touch];
+    target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches }));
+    const end = new TouchEvent('touchend', {
+      bubbles: true,
+      cancelable: true,
+      changedTouches: touches,
+    });
+    target.dispatchEvent(end);
+    return end;
+  }
+
+  function keydown(target: HTMLElement, key: string): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  it('gives a click on its button to the button alone', () => {
+    const { host, icon } = render();
+
+    icon.click();
+
+    expect(host.pressed).toBe(1);
+    expect(host.selected).toBe(0);
+  });
+
+  it('does not activate for a double-click on its button', () => {
+    const { host, icon } = render();
+
+    icon.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+    expect(host.activated).toBe(0);
+  });
+
+  it('leaves a tap on its button to the browser, so that the button is clicked', () => {
+    const { host, icon } = render();
+
+    const end = tap(icon);
+
+    expect(end.defaultPrevented).toBe(false);
+    expect(host.activated).toBe(0);
+  });
+
+  it.each(['Enter', ' '])('leaves the "%s" key on its button to the button', (key) => {
+    const { host, button } = render();
+
+    const event = keydown(button, key);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(host.activated).toBe(0);
+    expect(host.selected).toBe(0);
+  });
+
+  it('still answers clicks, taps and keys elsewhere on the row', () => {
+    const { host, text } = render();
+
+    text.click();
+    text.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    keydown(text, 'Enter');
+    keydown(text, ' ');
+    const end = tap(text);
+
+    expect(end.defaultPrevented).toBe(true);
+    // Enter selects too, as the double-click and tap that also activate do.
+    expect(host.selected).toBe(4);
+    expect(host.activated).toBe(3);
+  });
+});
+

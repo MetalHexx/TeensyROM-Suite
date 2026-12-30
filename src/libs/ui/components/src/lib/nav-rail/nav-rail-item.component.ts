@@ -1,5 +1,6 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { TooltipConfig, TooltipDirective, TooltipPosition } from '../tooltip/tooltip.directive';
 import { NavRailItem } from './nav-rail.model';
 
 /**
@@ -22,7 +23,7 @@ import { NavRailItem } from './nav-rail.model';
 @Component({
   selector: 'lib-nav-rail-item',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [MatIconModule, TooltipDirective],
   templateUrl: './nav-rail-item.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './nav-rail-item.component.scss',
@@ -39,10 +40,19 @@ export class NavRailItemComponent {
   /** Whether this item represents the currently active route (default: `false`). Controls the item's active/highlighted styling. */
   isActive = input<boolean>(false);
 
+  /** Whether to name the item in a tooltip, for when its label is not on screen (default: `false`). */
+  showTooltip = input<boolean>(false);
+
   // --- Outputs ---
 
   /** Emitted when the item is clicked or activated via keyboard */
   itemClick = output<NavRailItem>();
+
+  // --- Derived State ---
+
+  readonly tooltip = computed<TooltipConfig | undefined>(() =>
+    this.showTooltip() ? { body: this.item().name, position: TooltipPosition.Right } : undefined
+  );
 
   // --- Methods ---
 

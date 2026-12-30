@@ -1,10 +1,18 @@
-import { signal } from '@angular/core';
+import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { of, throwError, NEVER } from 'rxjs';
 import { StorageStore, type IPlayerContext, type LaunchedFile } from '@teensyrom-nx/application';
 import { createMockStorageService, createTestFileItem } from '@teensyrom-nx/testing/fixtures';
-import { STORAGE_SERVICE, LaunchMode, type FileItem, type IStorageService } from '@teensyrom-nx/domain';
+import {
+  STORAGE_SERVICE,
+  LaunchMode,
+  StorageType,
+  type FileItem,
+  type IStorageService,
+} from '@teensyrom-nx/domain';
+import { FileItemComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { SearchResultsComponent } from './search-results.component';
 
@@ -18,15 +26,30 @@ describe('SearchResultsComponent', () => {
       escape: (value: string) => value,
     };
     Element.prototype.scrollIntoView = vi.fn();
+    // A real row's deferred folder button watches for the row to be in view, which jsdom cannot do.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   function render(
     searchServiceOverrides: Partial<IStorageService> = {},
-    playerContext: Partial<IPlayerContext> = {}
+    playerContext: Partial<IPlayerContext> = {},
+    realChildren: Type<unknown>[] = []
   ) {
     const result = renderPlayerComponent(SearchResultsComponent, {
       inputs: { deviceId },
       playerContext,
+      realChildren,
       providers: [
         { provide: STORAGE_SERVICE, useValue: createMockStorageService(searchServiceOverrides) },
       ],
@@ -34,8 +57,16 @@ describe('SearchResultsComponent', () => {
     return { ...result, storageStore: TestBed.inject(StorageStore) };
   }
 
-  async function renderWithResults(files: FileItem[], playerContext: Partial<IPlayerContext> = {}) {
-    const rendered = render({ search: vi.fn().mockReturnValue(of(files)) }, playerContext);
+  async function renderWithResults(
+    files: FileItem[],
+    playerContext: Partial<IPlayerContext> = {},
+    realChildren: Type<unknown>[] = []
+  ) {
+    const rendered = render(
+      { search: vi.fn().mockReturnValue(of(files)) },
+      playerContext,
+      realChildren
+    );
     await rendered.storageStore.searchFiles({ deviceId, searchText: 'test' });
     rendered.fixture.detectChanges();
     return rendered;
@@ -87,6 +118,40 @@ describe('SearchResultsComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.file-list-item')).toHaveLength(2);
   });
 
+  it('gives each row its file, with its folder path and a deferred button to go there', async () => {
+    const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
+    const { fixture } = await renderWithResults(files, {}, [FileItemComponent]);
+
+    const rows = fixture.debugElement
+      .queryAll(By.directive(FileItemComponent))
+      .map((row) => row.componentInstance as FileItemComponent);
+
+    expect(rows.map((row) => row.file())).toEqual(files);
+    expect(rows.every((row) => row.showFolder() && row.deferFolderButton())).toBe(true);
+  });
+
+  it('selects a result when its row is clicked, and launches it on a double-click', async () => {
+    const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
+    const launchFileWithContext = vi.fn().mockResolvedValue(undefined);
+    const { component, fixture } = await renderWithResults(files, { launchFileWithContext }, [
+      FileItemComponent,
+    ]);
+    const row: HTMLElement = fixture.nativeElement.querySelectorAll('lib-storage-item')[1];
+
+    row.click();
+    fixture.detectChanges();
+
+    expect(component.selectedItem()).toBe(files[1]);
+    expect(row.classList).toContain('selected');
+    expect(launchFileWithContext).not.toHaveBeenCalled();
+
+    row.dispatchEvent(new MouseEvent('dblclick'));
+
+    expect(launchFileWithContext).toHaveBeenCalledWith(
+      expect.objectContaining({ file: files[1], launchMode: LaunchMode.Search })
+    );
+  });
+
   it('sets selectedItem when a file is selected', async () => {
     const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
     const { component } = await renderWithResults(files);
@@ -95,6 +160,39 @@ describe('SearchResultsComponent', () => {
     component.onFileSelected(files[0]);
 
     expect(component.selectedItem()).toEqual(files[0]);
+  });
+
+  it("goes to a result's folder on the result's own storage, without launching it", async () => {
+    const files = [
+      createTestFileItem({
+        path: '/music/a.sid',
+        parentPath: '/music/',
+        storageType: StorageType.Usb,
+      }),
+    ];
+    const launchFileWithContext = vi.fn();
+    const { component, fixture, storageStore } = render(
+      { search: vi.fn().mockReturnValue(of(files)) },
+      { launchFileWithContext }
+    );
+    // SD is being viewed, and the result is on USB.
+    await storageStore.initializeStorage({ deviceId, storageType: StorageType.Sd });
+    await storageStore.searchFiles({ deviceId, searchText: 'test' });
+    fixture.detectChanges();
+    expect(storageStore.selectedDirectories()[deviceId].storageType).toBe(StorageType.Sd);
+    const folderOpened = vi.fn();
+    component.folderOpened.subscribe(folderOpened);
+
+    fixture.debugElement.query(By.css('lib-file-item')).triggerEventHandler('folderRequested');
+
+    expect(storageStore.selectedDirectories()[deviceId]).toEqual({
+      deviceId,
+      storageType: StorageType.Usb,
+      path: '/music/',
+    });
+    expect(storageStore.getSearchState(deviceId)()).toBeNull();
+    expect(folderOpened).toHaveBeenCalledTimes(1);
+    expect(launchFileWithContext).not.toHaveBeenCalled();
   });
 
   it('launches a file with Search launch mode on double-click', async () => {
@@ -211,6 +309,40 @@ describe('SearchResultsComponent', () => {
 
     expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
       fixture.nativeElement.querySelector('[data-item-path="/b.sid"]'),
+    ]);
+  });
+
+  // A search spans both storages, which can hold the same path.
+  it('tells a result apart from its twin on the other storage', async () => {
+    const files = [
+      createTestFileItem({ path: '/a.sid', storageType: StorageType.Sd }),
+      createTestFileItem({ path: '/a.sid', storageType: StorageType.Usb }),
+    ];
+    const currentFile = signal<LaunchedFile | null>(null);
+    const { component, fixture } = await renderWithResults(files, {
+      getCurrentFile: vi.fn(() => currentFile.asReadonly()),
+      getLaunchMode: vi.fn(() => signal(LaunchMode.Search).asReadonly()),
+    });
+    const selected = () => files.map((file) => component.isSelected(file));
+
+    component.onFileSelected(files[1]);
+    expect(selected()).toEqual([false, true]);
+
+    component.selectedItem.set(null);
+    currentFile.set({
+      storageKey: 'device-1-USB',
+      file: files[1],
+      parentPath: '/',
+      launchedAt: Date.now(),
+      isCompatible: true,
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(files.map((file) => component.isCurrentlyPlaying(file))).toEqual([false, true]);
+    expect(selected()).toEqual([false, true]);
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
+      fixture.nativeElement.querySelectorAll('.file-list-item')[1],
     ]);
   });
 

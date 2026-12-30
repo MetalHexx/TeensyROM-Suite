@@ -16,6 +16,7 @@ import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrollin
 import { take } from 'rxjs';
 import {
   DirectoryItemComponent,
+  FileItemComponent,
   KeepDrawnDirective,
   STORAGE_ITEM_HEIGHT_PX,
   ScalingCardComponent,
@@ -30,7 +31,6 @@ import {
   StorageType,
   isLaunchable,
 } from '@teensyrom-nx/domain';
-import { FileItemComponent } from './file-item/file-item.component';
 import { DirectoryTrailContainerComponent } from '../directory-trail-container/directory-trail-container.component';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
 
@@ -81,6 +81,8 @@ import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.compone
 export class DirectoryFilesComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
+  /** Changes to bring the playing file into view again, though the folder may be the same. */
+  revealPlayingRequest = input<number>(0);
 
   /** The list currently on screen, used to scroll to the currently playing file. */
   private readonly viewport = viewChild('viewport', { read: CdkVirtualScrollViewport });
@@ -181,6 +183,7 @@ export class DirectoryFilesComponent {
 
     // Effect to automatically select and position viewport to show the currently playing file
     effect(() => {
+      this.revealPlayingRequest();
       const playingFile = this.currentPlayingFile();
       const fileContext = this.playerFileContext();
       const isLoading = this.directoryContents().isLoading;
@@ -209,7 +212,7 @@ export class DirectoryFilesComponent {
       }
 
       // Find the playing file in the current directory
-      const playingFileIndex = items.findIndex((item) => item.path === playingFile.file.path);
+      const playingFileIndex = items.findIndex((item) => this.isSameFile(item, playingFile.file));
 
       if (playingFileIndex !== -1) {
         // Select the playing file
@@ -280,7 +283,13 @@ export class DirectoryFilesComponent {
 
   isCurrentlyPlaying(item: DirectoryItem | FileItem): boolean {
     const playingFile = this.currentPlayingFile();
-    return playingFile !== null && playingFile.file.path === item.path;
+    return playingFile !== null && this.isSameFile(item, playingFile.file);
+  }
+
+  /** SD and USB can hold the same paths, so the storage shown has to be the file's own too. */
+  private isSameFile(item: DirectoryItem | FileItem, file: FileItem): boolean {
+    if (item.path !== file.path) return false;
+    return !file.storageType || file.storageType === this.selectedDirectoryState()?.storageType;
   }
 
   hasCurrentFileError = computed(() => this.playerContext.getError(this.deviceId())() !== null);

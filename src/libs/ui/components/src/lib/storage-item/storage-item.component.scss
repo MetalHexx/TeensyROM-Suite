@@ -23,9 +23,11 @@
   min-height: 24px;
 
   // Ensure icon aligns perfectly with text
+  // May be narrower than its text, so that a long name is cut with an ellipsis.
   lib-icon-label {
     display: flex;
     align-items: center;
+    min-width: 0;
   }
 }
 

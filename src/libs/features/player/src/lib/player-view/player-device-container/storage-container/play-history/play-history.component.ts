@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   input,
+  output,
   inject,
   computed,
   signal,
@@ -10,15 +11,32 @@ import {
   afterNextRender,
 } from '@angular/core';
 
-import { PLAYER_CONTEXT, IPlayerContext, HistoryEntry } from '@teensyrom-nx/application';
-import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/ui/components';
-import { HistoryEntryComponent } from './history-entry/history-entry.component';
+import {
+  StorageStore,
+  StorageKeyUtil,
+  PLAYER_CONTEXT,
+  IPlayerContext,
+  HistoryEntry,
+} from '@teensyrom-nx/application';
+import { StorageType } from '@teensyrom-nx/domain';
+import {
+  ScalingCardComponent,
+  EmptyStateMessageComponent,
+  FileItemComponent,
+} from '@teensyrom-nx/ui/components';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
+
+/** A launch time as its row shows it, such as "3:45 PM". */
+const LAUNCH_TIME_FORMAT = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
 
 @Component({
   selector: 'lib-play-history',
   imports: [
-    HistoryEntryComponent,
+    FileItemComponent,
     ScalingCardComponent,
     EmptyStateMessageComponent,
     SearchToolbarComponent,
@@ -31,7 +49,11 @@ export class PlayHistoryComponent {
   deviceId = input.required<string>();
   animationTrigger = input<boolean>(true);
 
+  /** Emitted once the view has been sent to a played file's folder. */
+  folderOpened = output<void>();
+
   private readonly injector = inject(Injector);
+  private readonly storageStore = inject(StorageStore);
   private readonly playerContext: IPlayerContext = inject(PLAYER_CONTEXT);
 
   // Computed signal for play history
@@ -97,6 +119,25 @@ export class PlayHistoryComponent {
 
     // Navigate to this position in history
     await this.playerContext.navigateToHistoryPosition(deviceId, actualIndex);
+  }
+
+  /** Shows a played file's folder on the storage it was played from. */
+  onJumpToFolder(entry: HistoryEntry): void {
+    void this.storageStore.navigateToDirectory({
+      deviceId: this.deviceId(),
+      storageType: this.storageTypeOf(entry),
+      path: entry.file.parentPath,
+    });
+    this.folderOpened.emit();
+  }
+
+  /** The file's own storage, or for a file that does not say, the one it was launched from. */
+  storageTypeOf(entry: HistoryEntry): StorageType {
+    return entry.file.storageType ?? StorageKeyUtil.parse(entry.storageKey).storageType;
+  }
+
+  launchTimeOf(entry: HistoryEntry): string {
+    return LAUNCH_TIME_FORMAT.format(entry.timestamp);
   }
 
   isSelected(entry: HistoryEntry): boolean {

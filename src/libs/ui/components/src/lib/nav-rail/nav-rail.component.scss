@@ -37,7 +37,7 @@
     width: var(--nav-rail-expanded-width, 200px);
   }
 
-  // Force collapsed width on tablet (no expansion allowed)
+  // Tablet widths are icons only, open or not
   @media (min-width: 640px) and (max-width: 1279px) {
     width: var(--nav-rail-collapsed-width, 56px) !important;
   }
@@ -53,7 +53,7 @@
   flex: 1;
 }
 
-.nav-rail__pin-button {
+.nav-rail__toggle {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -65,7 +65,7 @@
   width: var(--nav-rail-collapsed-width, 56px);
   flex-shrink: 0;
 
-  // Hide pin button on tablet (collapsed only, no expansion)
+  // No button on tablet: the rail stays icons only
   @media (min-width: 640px) and (max-width: 1279px) {
     display: none;
   }

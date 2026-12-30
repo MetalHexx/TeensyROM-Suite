@@ -12,7 +12,7 @@ Angular Router navigation standards for TeensyROM: centralized nav configuration
 - Adding a new navigation menu item or route
 - Wiring a new feature's lazy-loaded route into `app.routes.ts`
 - Deciding whether a route needs a resolver for pre-activation initialization
-- Using `NavigationService` to navigate or control the mobile nav drawer
+- Using `NavigationService` to navigate
 - Writing E2E tests for navigation/menu behavior
 
 ## Centralized Navigation Configuration
@@ -54,7 +54,7 @@ Set `data.title` for page titles/nav context. Default route redirects to `'devic
 
 **Location**: `src/libs/app/navigation/src/lib/navigation.service.ts`
 
-Key methods: `navigateTo(navItem)`, `openNav()`, `closeNav()`, `toggleNav()`. Signals: `isNavOpen`, `navItems`. Always close the mobile nav drawer after navigating.
+Key method: `navigateTo(navItem)`. Signal: `navItems`. Whether the side menu is open is a saved preference (`PreferencesService.navMenuOpen`), not navigation state.
 
 ## Route Resolvers
 

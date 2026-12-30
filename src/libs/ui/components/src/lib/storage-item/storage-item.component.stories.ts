@@ -13,7 +13,8 @@ const meta: Meta<StorageItemComponent> = {
           'icon, label, selection state, and full keyboard/touch accessibility. Owns row ' +
           'selection (click, tap, and keyboard handling live on this component) while ' +
           '`StorageItemActionsComponent`, projected as content, owns the trailing metadata ' +
-          'label and per-row action buttons; the two are meant to be used together. Uses ' +
+          'label and per-row action buttons; the two are meant to be used together. A ' +
+          'button, link or field inside the row keeps its own clicks, taps and keys. Uses ' +
           'the `selectable-item` mixin from the `style-guide` skill for its hover/selected/' +
           'active/disabled visual states. Prefer `DirectoryItemComponent` or ' +
           '`StorageDeviceItemComponent` when the row is a folder or a top-level device, ' +

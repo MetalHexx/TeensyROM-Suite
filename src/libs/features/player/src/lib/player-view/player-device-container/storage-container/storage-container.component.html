@@ -7,13 +7,22 @@
       ></lib-directory-tree-container>
     </div>
     <div class="right-container">
-      <lib-search-results [deviceId]="deviceId()" [animationTrigger]="hasActiveSearch()">
+      <lib-search-results
+        [deviceId]="deviceId()"
+        [animationTrigger]="hasActiveSearch()"
+        (folderOpened)="onFolderOpened()"
+      >
       </lib-search-results>
-      <lib-play-history [deviceId]="deviceId()" [animationTrigger]="shouldShowHistory()">
+      <lib-play-history
+        [deviceId]="deviceId()"
+        [animationTrigger]="shouldShowHistory()"
+        (folderOpened)="onFolderOpened()"
+      >
       </lib-play-history>
       <lib-directory-files
         [deviceId]="deviceId()"
         [animationTrigger]="!hasActiveSearch() && !shouldShowHistory()"
+        [revealPlayingRequest]="revealPlayingRequest()"
       >
       </lib-directory-files>
     </div>

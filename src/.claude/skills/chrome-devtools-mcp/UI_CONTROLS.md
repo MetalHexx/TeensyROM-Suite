@@ -71,7 +71,7 @@ To see every state without hardware, open `/dev/index-states`.
 | Devices | `devices` | `"Devices"` | `/devices` |
 | Settings | `settings` | `"Settings"` | `/settings` |
 
-Active item: `aria-current="page"`. Nav rail is hover-expandable (600ms) and pinnable via `"Pin navigation rail"`.
+Active item: `aria-current="page"`. The nav rail opens and closes with its button, `"Open menu"` / `"Close menu"` (`aria-expanded`), and the choice is remembered. Tablet widths (640–1279px) are icons only with no button.
 
 ---
 

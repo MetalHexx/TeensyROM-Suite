@@ -3,8 +3,10 @@ import {
   ElementRef,
   HostListener,
   OnDestroy,
+  effect,
   inject,
   input,
+  untracked,
   PLATFORM_ID,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
@@ -104,6 +106,8 @@ export class TooltipDirective implements OnDestroy {
   private platformId = inject(PLATFORM_ID);
   /** The currently rendered tooltip element, or `null` when none is shown. */
   private currentTooltip: HTMLElement | null = null;
+  /** What the tooltip on screen was made from, to tell whether a new configuration says otherwise. */
+  private shownConfig: TooltipConfig | undefined;
   /** Pending show-tooltip timeout id, or `null` when none is scheduled. */
   private showTimeout: ReturnType<typeof setTimeout> | null = null;
   /** Whether the current device supports touch, used to disable mouse-based tooltip behavior. */
@@ -124,6 +128,12 @@ export class TooltipDirective implements OnDestroy {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (navigator as any).msMaxTouchPoints > 0;
     }
+
+    // A tooltip on screen keeps up with its text, as on a toggle button that was just clicked.
+    effect(() => {
+      const config = this.libTooltip();
+      untracked(() => this.refresh(config));
+    });
   }
 
   /**
@@ -162,12 +172,9 @@ export class TooltipDirective implements OnDestroy {
     const delay = config.delay ?? 500;
 
     this.showTimeout = setTimeout(() => {
-      this.currentTooltip = this.tooltipRendererService.createTooltip(
-        config,
-        this.elementRef.nativeElement,
-        config.position ?? TooltipPosition.Top
-      );
       this.showTimeout = null;
+      // Read again: the text can change while the delay runs out, as when the button is clicked.
+      this.create(this.libTooltip());
     }, delay);
   }
 
@@ -205,6 +212,27 @@ export class TooltipDirective implements OnDestroy {
     if (this.isTouchDevice) {
       return;
     }
+  }
+
+  /** Puts a tooltip on screen, unless there is nothing for it to say. */
+  private create(config: TooltipConfig | undefined): void {
+    if (!config?.title && !config?.body) return;
+
+    this.currentTooltip = this.tooltipRendererService.createTooltip(
+      config,
+      this.elementRef.nativeElement,
+      config.position ?? TooltipPosition.Top
+    );
+    this.shownConfig = config;
+  }
+
+  /** Replaces the tooltip on screen when its title or body is no longer what it shows. */
+  private refresh(config: TooltipConfig | undefined): void {
+    if (!this.currentTooltip) return;
+    if (config?.title === this.shownConfig?.title && config?.body === this.shownConfig?.body) return;
+
+    this.cancelAndHide();
+    this.create(config);
   }
 
   /**

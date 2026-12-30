@@ -4,12 +4,6 @@
   display: block;
 }
 
-// Hidden: Nav rail provides navigation, hamburger menu no longer needed.
-// Preserved for potential future mobile implementation.
-lib-nav-button {
-  display: none;
-}
-
 mat-toolbar {
   display: flex;
   align-items: center;

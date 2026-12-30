@@ -62,9 +62,9 @@ Video is optional but recommended.
 
 ## Search and filter
 
-- **Search everything at once:** one search across the indexed SD and USB storage of every connected cart. Index your storage first; [getting started](getting-started.md#index-your-storage) shows how.
+- **Search a whole cart:** one search across a cart's indexed SD and USB storage. Index your storage first; [getting started](getting-started.md#index-your-storage) shows how.
 - **Phrases and required words:** the [search syntax](getting-started.md#search-syntax) supports quoted phrases and required words.
-- **Results:** browse and launch search results.
+- **Results:** browse and launch search results. Each shows the folder it is in, and its folder button takes you there.
 - **File type filters:** All, Games, Music, Images or Demos.
 - **Banned files and folders:** hide files and folders from browsing, search and shuffle. See [bans](getting-started.md#bans).
 
@@ -72,7 +72,7 @@ Video is optional but recommended.
 
 - **History:** every launched file is recorded with a timestamp.
 - **History navigation:** step backwards and forwards through what you played.
-- **Relaunch:** browse the history and launch from it.
+- **Relaunch:** browse the history and launch from it. Each entry shows the folder the file is in, and its folder button takes you there.
 - **Favorites:** mark files as favorites and toggle them at any time.
 
 ## File browser and navigation

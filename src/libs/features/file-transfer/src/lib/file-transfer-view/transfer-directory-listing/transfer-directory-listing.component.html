@@ -38,28 +38,24 @@
       <div class="viewport-wrapper">
         <cdk-virtual-scroll-viewport
           libKeepDrawn
-          [itemSize]="resultHeight"
+          [itemSize]="rowHeight"
           class="listing-viewport scroll-edge-end"
           minBufferPx="200"
           maxBufferPx="400"
         >
           <div
-            *cdkVirtualFor="let result of searchResults(); trackBy: trackResultByPath"
-            class="listing-row disabled-row"
+            *cdkVirtualFor="let result of searchResults(); trackBy: trackResultByKey"
+            class="listing-row"
             [attr.data-item-path]="result.path"
           >
-            <lib-storage-item [icon]="existingFileIcon" [label]="result.name" [disabled]="true">
-              <span storageItemAfterLabel class="result-path">{{ result.parentPath }}</span>
-              <lib-storage-item-actions>
-                <lib-icon-button
-                  icon="folder_open"
-                  ariaLabel="Go to containing folder"
-                  variant="rounded-transparent"
-                  size="small"
-                  (buttonClick)="onJumpToDirectory(result)"
-                ></lib-icon-button>
-              </lib-storage-item-actions>
-            </lib-storage-item>
+            <lib-file-item
+              [file]="result"
+              [storageType]="storageType()"
+              [selected]="isSelectedResult(result)"
+              [showFolder]="true"
+              (selectedChange)="onResultSelected(result)"
+              (folderRequested)="onJumpToDirectory(result)"
+            ></lib-file-item>
           </div>
         </cdk-virtual-scroll-viewport>
       </div>
@@ -81,10 +77,8 @@
         maxBufferPx="400"
       >
         <div
-          *cdkVirtualFor="let row of rows(); trackBy: trackByPath; let i = index"
+          *cdkVirtualFor="let row of rows(); trackBy: trackByPath"
           class="listing-row"
-          [class.divider-before]="showDivider() && i === folderCount()"
-          [class.disabled-row]="!isDirectoryRow(row)"
           [attr.data-item-path]="row.path"
         >
           @if (isDirectoryRow(row)) {
@@ -95,11 +89,12 @@
             (itemDoubleClicked)="onDirectoryActivated($event)"
           ></lib-directory-item>
           } @else {
-          <lib-storage-item
-            [icon]="existingFileIcon"
-            [label]="row.name"
-            [disabled]="true"
-          ></lib-storage-item>
+          <lib-file-item
+            [file]="row"
+            [storageType]="storageType()"
+            [selected]="isSelected(row)"
+            (selectedChange)="onFileSelected(row)"
+          ></lib-file-item>
           }
         </div>
       </cdk-virtual-scroll-viewport>

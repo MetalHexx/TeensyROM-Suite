@@ -2,6 +2,7 @@
   class="nav-rail-item"
   [class.active]="isActive()"
   [class.expanded]="isExpanded()"
+  [libTooltip]="tooltip()"
   (click)="onClick()"
   (keydown.enter)="onClick()"
   (keydown.space)="onClick()"

@@ -33,6 +33,7 @@ import {
   BottomBarComponent,
   BottomBarItem,
 } from '@teensyrom-nx/ui/components';
+import { PreferencesService } from '@teensyrom-nx/ui/styles';
 
 @Component({
   selector: 'lib-layout',
@@ -57,6 +58,7 @@ export class LayoutComponent {
   readonly router = inject(Router);
   readonly route = inject(ActivatedRoute);
   readonly dialog = inject(MatDialog);
+  readonly preferences = inject(PreferencesService);
   // Eager construction: nothing else injects this guard, and providedIn: 'root' alone never
   // instantiates it — without this, the device-mid-transfer playback protection silently never runs.
   private readonly transferPlaybackGuard = inject(TransferPlaybackGuard);

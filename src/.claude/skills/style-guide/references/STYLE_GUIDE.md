@@ -559,7 +559,7 @@ const phoneBreakpoint = getComputedStyle(document.documentElement)
 
 **Used In:**
 
-- [`file-item.component.html`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-files/file-item/file-item.component.html) - Prevents text selection on file double-click
+- [`storage-item.component.html`](../../../../libs/ui/components/src/lib/storage-item/storage-item.component.html) - Prevents text selection when a list row is double-clicked
 - [`directory-item.component.html`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-files/directory-item/directory-item.component.html) - Prevents text selection on directory double-click
 - [`directory-tree-node.component.html`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-tree/directory-tree-node/directory-tree-node.component.html) - Prevents text selection on tree node interactions
 
@@ -1007,7 +1007,6 @@ const phoneBreakpoint = getComputedStyle(document.documentElement)
 - [`storage-item.component.scss`](../../../../libs/ui/components/src/lib/storage-item/storage-item.component.scss) - Base storage item component with hover/selection/active states
 - [`directory-tree-node.component.scss`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-tree/directory-tree-node/directory-tree-node.component.scss) - Tree node selection and hover
 - [`directory-item.component.scss`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-files/directory-item/directory-item.component.scss) - Directory list item selection
-- [`file-item.component.scss`](../../../../libs/features/player/src/lib/player-view/player-device-container/storage-container/directory-files/file-item/file-item.component.scss) - File list item selection
 
 **Best Practice:** Use this mixin for any interactive list item that needs hover feedback, selection state, and/or active highlighting. The mixin provides:
 

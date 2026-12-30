@@ -29,21 +29,24 @@
     </lib-empty-state-message>
     } @if (searchResults().length > 0) {
     <div class="search-results-list">
-      @for (file of searchResults(); track file.path) {
+      @for (file of searchResults(); track resultKey(file)) {
       <div
         class="file-list-item list-item-highlight"
         [attr.data-item-path]="file.path"
         [attr.data-is-playing]="isCurrentlyPlaying(file)"
         [attr.data-has-error]="hasPlayerError() && isCurrentlyPlaying(file)"
       >
-        <lib-search-item
-          [fileItem]="file"
+        <!-- Every result is drawn, up to a thousand, so a row's folder button is deferred. -->
+        <lib-file-item
+          [file]="file"
           [selected]="isSelected(file)"
-          [isPlaying]="isCurrentlyPlaying(file)"
-          (itemSelected)="onFileSelected(file)"
-          (itemDoubleClick)="onFileDoubleClick(file)"
+          [showFolder]="true"
+          [deferFolderButton]="true"
+          (selectedChange)="onFileSelected(file)"
+          (activated)="onFileDoubleClick(file)"
+          (folderRequested)="onJumpToFolder(file)"
         >
-        </lib-search-item>
+        </lib-file-item>
       </div>
       }
     </div>

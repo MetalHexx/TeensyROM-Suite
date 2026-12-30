@@ -87,13 +87,9 @@
   overflow-x: hidden;
 }
 
-// A result's containing folder, dimmed and ellipsised beside its name.
-.result-path {
-  color: var(--color-dimmed-light);
-  font-size: 0.85em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  margin-left: var(--spacing-sm);
+// The list shrinks its rows' box to fit them, so a row must not count its contents towards its width:
+// a long name or path would make every row wider than the list and clip the folder button.
+.listing-row {
+  margin-right: var(--spacing-lg);
+  contain: inline-size;
 }

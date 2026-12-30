@@ -130,11 +130,10 @@ function expectListAsTallAsItsRows(list: string, lastPath: string): void {
       });
     });
 
-  cy.get(list).then(($list) => {
-    $list[0].scrollTop = $list[0].scrollHeight;
-  });
-  nextFrames();
   cy.get(list).should(($list) => {
+    // Scrolled again on each try: the page above the list may still be taking its room, which
+    // shortens the list and leaves a scroll made before then short of the end.
+    $list[0].scrollTop = $list[0].scrollHeight;
     const rows = $list[0].querySelectorAll(ROW);
     const last = rows[rows.length - 1];
     expect(last.getAttribute('data-item-path'), 'last row drawn').to.equal(lastPath);
