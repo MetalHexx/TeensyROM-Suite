@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.incompatible-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: var(--spacing-sm);
+  font-size: 18px;
+  color: var(--color-error);
+  cursor: help;
+}
+
+// The folder the file is in. It takes only the room the name leaves, so it is what gives way, and is
+// cut from the front (the right-to-left box, with the path itself left-to-right inside), so that the
+// folders nearest the file are what stay.
+.file-path {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: var(--spacing-sm);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  font-size: 0.85em;
+  color: var(--color-dimmed-light);
+}
+
+// The folder button's place, the same size before and after a deferred button arrives: a row that
+// changed height then would throw off any scroll to a row further down. No taller than the row's
+// line, so a row with a button is as tall as one without.
+.folder-slot {
+  display: flex;
+  align-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+// What the slot shows the observer until then.
+.folder-placeholder {
+  width: 100%;
+  height: 100%;
+}
