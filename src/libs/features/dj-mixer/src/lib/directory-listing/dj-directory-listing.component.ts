@@ -14,8 +14,6 @@ import { ScrollingModule } from '@angular/cdk/scrolling';
 import { StorageStore, type StorageDirectoryState } from '@teensyrom-nx/application';
 import {
   FileItemType,
-  formatFileSize,
-  getFileIcon,
   type DirectoryItem,
   type FileItem,
   type StorageType,
@@ -24,14 +22,9 @@ import {
   DirectoryItemComponent,
   DragChipComponent,
   EmptyStateMessageComponent,
-  IconButtonComponent,
+  FileItemComponent,
   KeepDrawnDirective,
   STORAGE_ITEM_HEIGHT_PX,
-  STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX,
-  StorageItemActionsComponent,
-  StorageItemComponent,
-  TooltipPosition,
-  type TooltipConfig,
 } from '@teensyrom-nx/ui/components';
 import { activeStorageKey, type ActiveStorage } from '../active-storage';
 import { setDjFileDragData } from '../drag/dj-file-drag';
@@ -56,10 +49,8 @@ type ListingRow = DirectoryRow | FileRow;
     DjDirectoryTrailComponent,
     DjSearchToolbarComponent,
     DirectoryItemComponent,
-    StorageItemComponent,
-    StorageItemActionsComponent,
+    FileItemComponent,
     EmptyStateMessageComponent,
-    IconButtonComponent,
     DragChipComponent,
     KeepDrawnDirective,
   ],
@@ -92,7 +83,6 @@ export class DjDirectoryListingComponent {
   );
 
   protected readonly rowHeight = STORAGE_ITEM_HEIGHT_PX;
-  protected readonly resultHeight = STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX;
 
   readonly isLoading = computed(() => this.entry()?.isLoading ?? false);
   readonly error = computed(() => this.entry()?.error ?? null);
@@ -121,15 +111,6 @@ export class DjDirectoryListingComponent {
 
   private readonly selectedPath = signal<string | null>(null);
   private readonly selectedResult = signal<{ path: string; storageType?: StorageType } | null>(null);
-
-  /** The jump button sits at the card's right edge, so its tooltip opens to the left. */
-  protected readonly jumpTooltip: TooltipConfig = {
-    body: 'Go to containing folder',
-    position: TooltipPosition.Left,
-  };
-
-  protected readonly getFileIcon = getFileIcon;
-  protected readonly formatFileSize = formatFileSize;
 
   trackByPath = (_index: number, row: ListingRow): string => row.path;
 
