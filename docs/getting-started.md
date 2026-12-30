@@ -94,7 +94,7 @@ Give each cart a name you will recognise. Rename it in Trom UI, or in Trom Termi
 
 Indexing reads your SD and USB storage once, so search, random launch and shuffle can cover everything on the cart. Without an index they only know the folders you have opened.
 
-Index from Trom UI, or run `trom index build` in Trom Terminal.
+Index from Trom UI, or run `trom index build` in Trom Terminal. When it finishes, you see what was indexed and anything that had to be skipped.
 
 Index again after you change files on the cart outside the suite, such as swapping files in with a card reader. Otherwise they look like they are missing.
 
@@ -128,7 +128,7 @@ Banning a file or folder hides it from browsing, search and shuffle. The list st
 - `trom update --check` only reports whether a newer release is out.
 - `trom update --yes` updates without asking.
 - A stable install updates to stable releases. A pre-release install, such as a beta, also updates to newer pre-releases.
-- On a Homebrew install, `trom update` runs Homebrew for you. `brew upgrade teensyrom-suite` works too.
+- On a Homebrew install, `trom update` runs Homebrew for you. `brew upgrade teensyrom-suite` works too. If Homebrew says the tap isn't trusted, run `brew trust --tap` with the tap name it prints, then update again.
 - [Trom Agent](trom-agent.md) tells you when a new release is out as a session starts, and updates the suite once you agree. You can also ask it to.
 
 `trom` checks for a new release once a day and prints a line when one is out. The guided menu shows it under the logo, with an "Update to" entry for the new version. Turn the check off with `trom settings set update-check false`, or with Toggle Update Check in the guided menu's Settings.
