@@ -16,6 +16,7 @@ import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrollin
 import { take } from 'rxjs';
 import {
   DirectoryItemComponent,
+  FileItemComponent,
   KeepDrawnDirective,
   STORAGE_ITEM_HEIGHT_PX,
   ScalingCardComponent,
@@ -30,7 +31,6 @@ import {
   StorageType,
   isLaunchable,
 } from '@teensyrom-nx/domain';
-import { FileItemComponent } from './file-item/file-item.component';
 import { DirectoryTrailContainerComponent } from '../directory-trail-container/directory-trail-container.component';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
 

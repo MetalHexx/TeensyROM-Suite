@@ -13,14 +13,17 @@ import {
 
 import { StorageStore, PLAYER_CONTEXT, IPlayerContext } from '@teensyrom-nx/application';
 import { FileItem, LaunchMode, PlayerFilterType } from '@teensyrom-nx/domain';
-import { SearchItemComponent } from './search-item/search-item.component';
 import { SearchToolbarComponent } from '../search-toolbar/search-toolbar.component';
-import { ScalingCardComponent, EmptyStateMessageComponent } from '@teensyrom-nx/ui/components';
+import {
+  ScalingCardComponent,
+  EmptyStateMessageComponent,
+  FileItemComponent,
+} from '@teensyrom-nx/ui/components';
 
 @Component({
   selector: 'lib-search-results',
   imports: [
-    SearchItemComponent,
+    FileItemComponent,
     SearchToolbarComponent,
     ScalingCardComponent,
     EmptyStateMessageComponent,

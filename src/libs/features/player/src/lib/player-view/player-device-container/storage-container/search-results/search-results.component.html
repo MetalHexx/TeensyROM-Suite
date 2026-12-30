@@ -36,15 +36,17 @@
         [attr.data-is-playing]="isCurrentlyPlaying(file)"
         [attr.data-has-error]="hasPlayerError() && isCurrentlyPlaying(file)"
       >
-        <lib-search-item
-          [fileItem]="file"
+        <!-- Every result is drawn, up to a thousand, so a row's folder button is deferred. -->
+        <lib-file-item
+          [file]="file"
           [selected]="isSelected(file)"
-          [isPlaying]="isCurrentlyPlaying(file)"
-          (itemSelected)="onFileSelected(file)"
-          (itemDoubleClick)="onFileDoubleClick(file)"
-          (jumpToFolder)="onJumpToFolder($event)"
+          [showFolder]="true"
+          [deferFolderButton]="true"
+          (selectedChange)="onFileSelected(file)"
+          (activated)="onFileDoubleClick(file)"
+          (folderRequested)="onJumpToFolder(file)"
         >
-        </lib-search-item>
+        </lib-file-item>
       </div>
       }
     </div>

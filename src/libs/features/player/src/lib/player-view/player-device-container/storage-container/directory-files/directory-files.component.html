@@ -72,10 +72,11 @@
           </lib-directory-item>
           } @else {
           <lib-file-item
-            [fileItem]="item"
+            [file]="item"
+            [storageType]="directoryContents().storageType"
             [selected]="isSelected(item)"
-            (itemSelected)="onItemSelected($event)"
-            (itemDoubleClick)="onFileDoubleClick($event)"
+            (selectedChange)="onItemSelected(item)"
+            (activated)="onFileDoubleClick(item)"
           >
           </lib-file-item>
           }

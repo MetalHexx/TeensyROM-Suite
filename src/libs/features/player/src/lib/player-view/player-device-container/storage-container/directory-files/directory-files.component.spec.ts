@@ -16,14 +16,13 @@ import {
   type StorageDirectory,
 } from '@teensyrom-nx/domain';
 import {
+  FileItemComponent,
   KeepDrawnDirective,
   STORAGE_ITEM_HEIGHT_PX,
-  StorageItemComponent,
 } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { createMockStorageService, createTestFileItem, createTestStorageDirectory } from '@teensyrom-nx/testing/fixtures';
 import { DirectoryFilesComponent } from './directory-files.component';
-import { FileItemComponent } from './file-item/file-item.component';
 
 describe('DirectoryFilesComponent', () => {
   const deviceId = 'device-1';
@@ -41,6 +40,7 @@ describe('DirectoryFilesComponent', () => {
 
   interface RenderOverrides {
     realChildren?: Type<unknown>[];
+    files?: FileItem[];
   }
 
   function render(playerContext: Partial<IPlayerContext> = {}, overrides: RenderOverrides = {}) {
@@ -53,11 +53,14 @@ describe('DirectoryFilesComponent', () => {
         {
           provide: STORAGE_SERVICE,
           useValue: createMockStorageService({
-            getDirectory: vi
-              .fn()
-              .mockReturnValue(
-                of(createTestStorageDirectory({ directories: [directoryItem], files: [fileItem] }))
-              ),
+            getDirectory: vi.fn().mockReturnValue(
+              of(
+                createTestStorageDirectory({
+                  directories: [directoryItem],
+                  files: overrides.files ?? [fileItem],
+                })
+              )
+            ),
           }),
         },
       ],
@@ -177,24 +180,59 @@ describe('DirectoryFilesComponent', () => {
     expect(component.selectedItem()).toBeNull();
   });
 
-  it('launches a file when a real dblclick DOM event fires on the rendered file item', async () => {
-    const launchFileWithContext = vi.fn().mockResolvedValue(undefined);
-    const { fixture } = await renderWithStorageLevelContent(
-      { launchFileWithContext },
+  describe('file rows', () => {
+    async function renderFileRow(playerContext: Partial<IPlayerContext> = {}, files?: FileItem[]) {
       // Files are only rendered via the real `*cdkVirtualFor` directive.
-      { realChildren: [ScrollingModule, FileItemComponent, StorageItemComponent] }
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      const rendered = await renderWithStorageLevelContent(playerContext, {
+        realChildren: [ScrollingModule, FileItemComponent],
+        files,
+      });
+      rendered.fixture.detectChanges();
+      await rendered.fixture.whenStable();
+      rendered.fixture.detectChanges();
 
-    fixture.nativeElement
-      .querySelector('lib-storage-item')
-      .dispatchEvent(new MouseEvent('dblclick'));
+      const row = rendered.fixture.debugElement.query(By.directive(FileItemComponent));
+      return {
+        ...rendered,
+        row: row.componentInstance as FileItemComponent,
+        element: row.nativeElement.querySelector('lib-storage-item') as HTMLElement,
+      };
+    }
 
-    expect(launchFileWithContext).toHaveBeenCalledWith(
-      expect.objectContaining({ deviceId, file: expect.objectContaining({ path: fileItem.path }) })
-    );
+    it('gives a row its file and the shown storage, with no folder path or button', async () => {
+      const unlabelled = createTestFileItem({ name: 'a.sid', path: '/a.sid' });
+      const { row } = await renderFileRow({}, [unlabelled]);
+
+      expect(row.file()).toEqual(expect.objectContaining(unlabelled));
+      expect(row.storageType()).toBe(StorageType.Sd);
+      expect(row.showFolder()).toBe(false);
+    });
+
+    it('selects a file, without launching it, when its row is clicked', async () => {
+      const launchFileWithContext = vi.fn();
+      const { component, fixture, element } = await renderFileRow({ launchFileWithContext });
+
+      element.click();
+      fixture.detectChanges();
+
+      expect(component.selectedItem()?.path).toBe(fileItem.path);
+      expect(element.classList).toContain('selected');
+      expect(launchFileWithContext).not.toHaveBeenCalled();
+    });
+
+    it('launches a file when its row is double-clicked', async () => {
+      const launchFileWithContext = vi.fn().mockResolvedValue(undefined);
+      const { element } = await renderFileRow({ launchFileWithContext });
+
+      element.dispatchEvent(new MouseEvent('dblclick'));
+
+      expect(launchFileWithContext).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deviceId,
+          file: expect.objectContaining({ path: fileItem.path }),
+        })
+      );
+    });
   });
 
   it('reports selection state per item', async () => {

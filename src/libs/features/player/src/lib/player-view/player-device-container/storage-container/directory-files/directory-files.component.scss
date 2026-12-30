@@ -80,5 +80,8 @@
 // The list-item-highlight class applies border-radius that extends beyond
 // the normal selected state due to this component's special padding requirements
 .file-list-item {
+  // The virtual list's content wrapper is as wide as its widest row's content, so one long name
+  // would widen every row past the list. Rows take no part in that width.
+  contain: inline-size;
   margin-right: var(--spacing-lg);
 }

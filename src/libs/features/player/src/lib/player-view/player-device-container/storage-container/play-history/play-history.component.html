@@ -25,14 +25,19 @@
         [attr.data-is-playing]="isCurrentlyPlaying(entry)"
         [attr.data-has-error]="hasPlayerError() && isCurrentlyPlaying(entry)"
       >
-        <lib-history-entry
-          [entry]="entry"
+        <lib-file-item
+          [file]="entry.file"
+          [storageType]="storageTypeOf(entry)"
+          [compatible]="entry.isCompatible"
           [selected]="isSelected(entry)"
-          [isCurrentlyPlaying]="isCurrentlyPlaying(entry)"
-          (entrySelected)="onEntrySelected(entry)"
-          (entryDoubleClick)="onEntryDoubleClick(entry, i)"
+          [showFolder]="true"
+          [deferFolderButton]="true"
+          [time]="launchTimeOf(entry)"
+          (selectedChange)="onEntrySelected(entry)"
+          (activated)="onEntryDoubleClick(entry, i)"
+          (folderRequested)="onJumpToFolder(entry)"
         >
-        </lib-history-entry>
+        </lib-file-item>
       </div>
       }
     </div>

@@ -91,13 +91,16 @@ describe('StorageContainerComponent', () => {
     expect(toggleHistoryView).not.toHaveBeenCalled();
   });
 
-  it('closes play history and asks for the playing file when a result folder is opened', () => {
-    const { component, fixture } = render();
-    historyVisible.set(true);
+  it.each(['lib-search-results', 'lib-play-history'])(
+    'closes play history and asks for the playing file when %s opens a folder',
+    (list) => {
+      const { component, fixture } = render();
+      historyVisible.set(true);
 
-    fixture.debugElement.query(By.css('lib-search-results')).triggerEventHandler('folderOpened');
+      fixture.debugElement.query(By.css(list)).triggerEventHandler('folderOpened');
 
-    expect(toggleHistoryView).toHaveBeenCalledWith('device-1');
-    expect(component.revealPlayingRequest()).toBe(1);
-  });
+      expect(toggleHistoryView).toHaveBeenCalledWith('device-1');
+      expect(component.revealPlayingRequest()).toBe(1);
+    }
+  );
 });

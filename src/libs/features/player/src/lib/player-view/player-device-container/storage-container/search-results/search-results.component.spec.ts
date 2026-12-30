@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
@@ -12,6 +12,7 @@ import {
   type FileItem,
   type IStorageService,
 } from '@teensyrom-nx/domain';
+import { FileItemComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { SearchResultsComponent } from './search-results.component';
 
@@ -25,15 +26,30 @@ describe('SearchResultsComponent', () => {
       escape: (value: string) => value,
     };
     Element.prototype.scrollIntoView = vi.fn();
+    // A real row's deferred folder button watches for the row to be in view, which jsdom cannot do.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   function render(
     searchServiceOverrides: Partial<IStorageService> = {},
-    playerContext: Partial<IPlayerContext> = {}
+    playerContext: Partial<IPlayerContext> = {},
+    realChildren: Type<unknown>[] = []
   ) {
     const result = renderPlayerComponent(SearchResultsComponent, {
       inputs: { deviceId },
       playerContext,
+      realChildren,
       providers: [
         { provide: STORAGE_SERVICE, useValue: createMockStorageService(searchServiceOverrides) },
       ],
@@ -41,8 +57,16 @@ describe('SearchResultsComponent', () => {
     return { ...result, storageStore: TestBed.inject(StorageStore) };
   }
 
-  async function renderWithResults(files: FileItem[], playerContext: Partial<IPlayerContext> = {}) {
-    const rendered = render({ search: vi.fn().mockReturnValue(of(files)) }, playerContext);
+  async function renderWithResults(
+    files: FileItem[],
+    playerContext: Partial<IPlayerContext> = {},
+    realChildren: Type<unknown>[] = []
+  ) {
+    const rendered = render(
+      { search: vi.fn().mockReturnValue(of(files)) },
+      playerContext,
+      realChildren
+    );
     await rendered.storageStore.searchFiles({ deviceId, searchText: 'test' });
     rendered.fixture.detectChanges();
     return rendered;
@@ -94,6 +118,40 @@ describe('SearchResultsComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.file-list-item')).toHaveLength(2);
   });
 
+  it('gives each row its file, with its folder path and a deferred button to go there', async () => {
+    const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
+    const { fixture } = await renderWithResults(files, {}, [FileItemComponent]);
+
+    const rows = fixture.debugElement
+      .queryAll(By.directive(FileItemComponent))
+      .map((row) => row.componentInstance as FileItemComponent);
+
+    expect(rows.map((row) => row.file())).toEqual(files);
+    expect(rows.every((row) => row.showFolder() && row.deferFolderButton())).toBe(true);
+  });
+
+  it('selects a result when its row is clicked, and launches it on a double-click', async () => {
+    const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
+    const launchFileWithContext = vi.fn().mockResolvedValue(undefined);
+    const { component, fixture } = await renderWithResults(files, { launchFileWithContext }, [
+      FileItemComponent,
+    ]);
+    const row: HTMLElement = fixture.nativeElement.querySelectorAll('lib-storage-item')[1];
+
+    row.click();
+    fixture.detectChanges();
+
+    expect(component.selectedItem()).toBe(files[1]);
+    expect(row.classList).toContain('selected');
+    expect(launchFileWithContext).not.toHaveBeenCalled();
+
+    row.dispatchEvent(new MouseEvent('dblclick'));
+
+    expect(launchFileWithContext).toHaveBeenCalledWith(
+      expect.objectContaining({ file: files[1], launchMode: LaunchMode.Search })
+    );
+  });
+
   it('sets selectedItem when a file is selected', async () => {
     const files = [createTestFileItem({ path: '/a.sid' }), createTestFileItem({ path: '/b.sid' })];
     const { component } = await renderWithResults(files);
@@ -125,9 +183,7 @@ describe('SearchResultsComponent', () => {
     const folderOpened = vi.fn();
     component.folderOpened.subscribe(folderOpened);
 
-    fixture.debugElement
-      .query(By.css('lib-search-item'))
-      .triggerEventHandler('jumpToFolder', files[0]);
+    fixture.debugElement.query(By.css('lib-file-item')).triggerEventHandler('folderRequested');
 
     expect(storageStore.selectedDirectories()[deviceId]).toEqual({
       deviceId,

@@ -1,14 +1,18 @@
-import { signal } from '@angular/core';
+import { signal, type Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import {
   StorageKeyUtil,
+  StorageStore,
   type HistoryEntry,
   type IPlayerContext,
   type LaunchedFile,
   type PlayHistory,
 } from '@teensyrom-nx/application';
-import { createTestFileItem } from '@teensyrom-nx/testing/fixtures';
-import { StorageType } from '@teensyrom-nx/domain';
+import { createMockStorageService, createTestFileItem } from '@teensyrom-nx/testing/fixtures';
+import { STORAGE_SERVICE, StorageType } from '@teensyrom-nx/domain';
+import { FileItemComponent } from '@teensyrom-nx/ui/components';
 import { renderPlayerComponent } from '../../../../../testing/render-player-component';
 import { PlayHistoryComponent } from './play-history.component';
 
@@ -29,13 +33,42 @@ describe('PlayHistoryComponent', () => {
   beforeEach(() => {
     // The auto-scroll effect calls Element.scrollIntoView, which jsdom doesn't implement.
     Element.prototype.scrollIntoView = vi.fn();
+    // A real row's deferred folder button watches for the row to be in view, which jsdom cannot do.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
   });
 
-  function render(playerContext: Partial<IPlayerContext> = {}) {
-    return renderPlayerComponent(PlayHistoryComponent, {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function render(playerContext: Partial<IPlayerContext> = {}, realChildren: Type<unknown>[] = []) {
+    const result = renderPlayerComponent(PlayHistoryComponent, {
       inputs: { deviceId },
       playerContext,
+      realChildren,
+      providers: [{ provide: STORAGE_SERVICE, useValue: createMockStorageService() }],
     });
+    return { ...result, storageStore: TestBed.inject(StorageStore) };
+  }
+
+  /** Renders `entries` with the real row, and returns the rows as drawn: newest first. */
+  function renderRows(entries: HistoryEntry[], playerContext: Partial<IPlayerContext> = {}) {
+    const history = signal<PlayHistory>({ entries, currentPosition: -1 }).asReadonly();
+    const rendered = render(
+      { getPlayHistory: vi.fn().mockReturnValue(history), ...playerContext },
+      [FileItemComponent]
+    );
+    const rows = rendered.fixture.debugElement
+      .queryAll(By.directive(FileItemComponent))
+      .map((row) => row.componentInstance as FileItemComponent);
+    return { ...rendered, rows };
   }
 
   it('creates the component', () => {
@@ -59,7 +92,7 @@ describe('PlayHistoryComponent', () => {
     });
 
     expect(fixture.nativeElement.querySelector('.history-list')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('lib-history-entry')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('lib-file-item')).toHaveLength(3);
   });
 
   it('displays entries newest-first', () => {
@@ -147,6 +180,85 @@ describe('PlayHistoryComponent', () => {
       fixture.nativeElement.querySelector('.history-list-item[data-index="1"]'),
     ]);
   });
+
+  it("gives each row the entry's file and compatibility, its folder and a deferred button", () => {
+    const entries = [
+      createTestHistoryEntry({ timestamp: 1000 }),
+      createTestHistoryEntry({ timestamp: 2000, isCompatible: false }),
+    ];
+    const { rows } = renderRows(entries);
+
+    expect(rows.map((row) => row.file())).toEqual([entries[1].file, entries[0].file]);
+    expect(rows.map((row) => row.compatible())).toEqual([false, true]);
+    expect(rows.every((row) => row.showFolder() && row.deferFolderButton())).toBe(true);
+  });
+
+  it('gives each row the time its file was launched', () => {
+    const timestamp = new Date(2025, 9, 9, 15, 45, 0).getTime();
+    const { rows } = renderRows([createTestHistoryEntry({ timestamp })]);
+
+    expect(rows[0].time()).toMatch(/^3:45\s*PM$/);
+  });
+
+  it('selects an entry when its row is clicked, and plays it from history on a double-click', () => {
+    const entries = [
+      createTestHistoryEntry({ timestamp: 1000 }),
+      createTestHistoryEntry({ timestamp: 2000 }),
+      createTestHistoryEntry({ timestamp: 3000 }),
+    ];
+    const navigateToHistoryPosition = vi.fn().mockResolvedValue(undefined);
+    const { component, fixture } = renderRows(entries, { navigateToHistoryPosition });
+    // The newest entry is drawn first.
+    const row: HTMLElement = fixture.nativeElement.querySelector('lib-storage-item');
+
+    row.click();
+    fixture.detectChanges();
+
+    expect(component.selectedEntry()).toBe(entries[2]);
+    expect(row.classList).toContain('selected');
+    expect(navigateToHistoryPosition).not.toHaveBeenCalled();
+
+    row.dispatchEvent(new MouseEvent('dblclick'));
+
+    expect(navigateToHistoryPosition).toHaveBeenCalledWith(deviceId, 2);
+  });
+
+  // Each was launched from USB: a file that names a storage of its own is believed over that.
+  it.each([
+    { kind: 'a file that names its storage', own: StorageType.Sd, expected: StorageType.Sd },
+    { kind: 'a file that does not', own: undefined, expected: StorageType.Usb },
+  ])(
+    'puts $kind on $expected, and goes to its folder there without launching it',
+    ({ own, expected }) => {
+      const entry = createTestHistoryEntry({
+        file: createTestFileItem({ parentPath: '/music/', storageType: own }),
+      });
+      const launchFileWithContext = vi.fn();
+      const navigateToHistoryPosition = vi.fn();
+      const { component, rows, storageStore } = renderRows([entry], {
+        launchFileWithContext,
+        navigateToHistoryPosition,
+      });
+      const navigateToDirectory = vi
+        .spyOn(storageStore, 'navigateToDirectory')
+        .mockImplementation(async () => undefined);
+      const folderOpened = vi.fn();
+      component.folderOpened.subscribe(folderOpened);
+
+      expect(rows[0].storageType()).toBe(expected);
+      rows[0].folderRequested.emit();
+
+      expect(navigateToDirectory).toHaveBeenCalledWith({
+        deviceId,
+        storageType: expected,
+        path: '/music/',
+      });
+      expect(folderOpened).toHaveBeenCalledTimes(1);
+      expect(launchFileWithContext).not.toHaveBeenCalled();
+      expect(navigateToHistoryPosition).not.toHaveBeenCalled();
+      expect(component.selectedEntry()).toBeNull();
+    }
+  );
 
   it('selects an entry on single-click', () => {
     const entries = [createTestHistoryEntry({ timestamp: 1000 }), createTestHistoryEntry({ timestamp: 2000 })];

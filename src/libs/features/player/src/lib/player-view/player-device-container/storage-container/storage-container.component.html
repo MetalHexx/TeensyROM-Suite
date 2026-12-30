@@ -13,7 +13,11 @@
         (folderOpened)="onFolderOpened()"
       >
       </lib-search-results>
-      <lib-play-history [deviceId]="deviceId()" [animationTrigger]="shouldShowHistory()">
+      <lib-play-history
+        [deviceId]="deviceId()"
+        [animationTrigger]="shouldShowHistory()"
+        (folderOpened)="onFolderOpened()"
+      >
       </lib-play-history>
       <lib-directory-files
         [deviceId]="deviceId()"
