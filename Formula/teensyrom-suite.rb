@@ -2,16 +2,16 @@ class TeensyromSuite < Formula
   desc "TeensyROM Suite: Trom UI, Trom Terminal and Trom API for your TeensyROM"
   homepage "https://github.com/MetalHexx/TeensyROM-Suite"
   license "MIT"
-  version "1.0.0-beta.4"
+  version "1.0.0-beta.5"
 
   on_arm do
     url "https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v#{version}/TeensyROM-Suite-#{version}-osx-arm64.tar.gz"
-    sha256 "3f64521cd5803bc7852dddc6b99ebf2a71e4a61d959de9acf61044fb3df2f253"
+    sha256 "62dd37820d3e1bcfa414bed2078a83a70d225fe62c87947e3176c1d01485a2f7"
   end
 
   on_intel do
     url "https://github.com/MetalHexx/TeensyROM-Suite/releases/download/v#{version}/TeensyROM-Suite-#{version}-osx-x64.tar.gz"
-    sha256 "370ecbe0b47e5dc2ee0a47a101671df9e1bb7aaa82ac929c37e77973766cd78a"
+    sha256 "36f00de2bb88d6cf867625629596763c9abc4ff9465affef99ace4bfba76545c"
   end
 
   depends_on :macos
