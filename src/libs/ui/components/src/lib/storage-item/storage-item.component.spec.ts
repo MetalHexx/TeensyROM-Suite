@@ -389,12 +389,11 @@ describe('StorageItemComponent', () => {
       expect(emitted).toBe(false);
     });
 
-    it('should suppress click after tap to prevent duplicate selectedChange', () => {
+    it('selects and then activates on a tap, once each though a click follows', () => {
       fixture.detectChanges();
-      let selectedCount = 0;
-      component.selectedChange.subscribe(() => {
-        selectedCount++;
-      });
+      const emitted: string[] = [];
+      component.selectedChange.subscribe(() => emitted.push('selected'));
+      component.activated.subscribe(() => emitted.push('activated'));
 
       const touchStart = new TouchEvent('touchstart', {
         bubbles: true,
@@ -411,7 +410,7 @@ describe('StorageItemComponent', () => {
       fixture.nativeElement.dispatchEvent(touchEnd);
 
       fixture.nativeElement.click();
-      expect(selectedCount).toBe(0);
+      expect(emitted).toEqual(['selected', 'activated']);
     });
   });
 
@@ -589,7 +588,7 @@ describe('Row controls', () => {
     const end = tap(text);
 
     expect(end.defaultPrevented).toBe(true);
-    expect(host.selected).toBe(2);
+    expect(host.selected).toBe(3);
     expect(host.activated).toBe(3);
   });
 });

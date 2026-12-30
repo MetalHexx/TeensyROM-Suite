@@ -90,12 +90,12 @@ export class StorageItemComponent {
   /** Emitted on double-click, single tap (touch), or Enter key press — the row's primary "open/play" action. */
   activated = output<void>();
 
-  /** Emitted on single click or Space key press — the row's selection-toggle action. */
+  /** Emitted on single click, single tap (touch), or Space key press — the row's selection action. */
   selectedChange = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Set on touch end to suppress the synthetic `click` a tap generates immediately after emitting `activated`. */
+  /** Set on touch end to suppress the synthetic `click` of a tap, which has already been answered. */
   private suppressNextClick = false;
   /** Horizontal touch start position (px), used to distinguish a tap from a swipe/scroll. */
   private touchStartX = 0;
@@ -175,7 +175,10 @@ export class StorageItemComponent {
     }
   }
 
-  /** Emits `activated` for a tap (movement under the threshold) and suppresses the resulting synthetic click. */
+  /**
+   * A tap (movement under the threshold) both selects and activates, as a click and double-click
+   * would with a mouse, and suppresses the resulting synthetic click.
+   */
   @HostListener('touchend', ['$event'])
   onTouchEnd(event: TouchEvent): void {
     // A control's tap has to be left alone: cancelling it would cancel the control's click.
@@ -190,6 +193,7 @@ export class StorageItemComponent {
     if (moveX < TAP_MOVEMENT_THRESHOLD_PX && moveY < TAP_MOVEMENT_THRESHOLD_PX) {
       event.preventDefault();
       this.suppressNextClick = true;
+      this.selectedChange.emit();
       this.activated.emit();
     }
   }
