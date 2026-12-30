@@ -86,6 +86,14 @@ function inToolbar(label: string): void {
   cy.get(`${PLAYER_TOOLBAR_SELECTORS.toolbar}:visible [aria-label="${label}"]`).click();
 }
 
+/** The cards above the list take their room a moment after the page does, moving every row. */
+function openFileTransfer(): void {
+  cy.visit(APP_ROUTES.fileTransfer);
+  cy.get('lib-transfers-card', wait).should(($card) => {
+    expect($card[0].offsetHeight, 'height of the cards above the list').to.be.greaterThan(0);
+  });
+}
+
 const playerRow = (list: string, folder: string) => (name: string) =>
   `${list} [data-item-path="${`${folder}/${name}`.replace('//', '/')}"]`;
 
@@ -149,7 +157,7 @@ const LISTS: FileList[] = [
     list: 'lib-transfer-directory-listing cdk-virtual-scroll-viewport',
     row: playerRow('lib-transfer-directory-listing', '/'),
     showsFolder: false,
-    open: () => cy.visit(APP_ROUTES.fileTransfer),
+    open: () => openFileTransfer(),
   },
   {
     name: "File Transfer's search results",
@@ -157,7 +165,7 @@ const LISTS: FileList[] = [
     row: playerRow('lib-transfer-directory-listing', DEEP),
     showsFolder: true,
     open: () => {
-      cy.visit(APP_ROUTES.fileTransfer);
+      openFileTransfer();
       search();
     },
   },
@@ -202,8 +210,11 @@ function expectRowFits(list: FileList, name: string): void {
   });
 }
 
-/** A path too long for its room loses its start, not its end. */
+/** The path gives way first, and loses its start rather than its end. */
 function expectPathCutFromTheFront(row: string): void {
+  cy.get(`${row} .icon-label-text`).should(($name) => {
+    expect($name[0].scrollWidth, 'a short name stays whole').to.be.at.most($name[0].clientWidth);
+  });
   cy.get(`${row} .file-path`).should(($path) => {
     const path = $path[0];
     const text = path.querySelector('bdi')!.firstChild as Text;
@@ -312,6 +323,21 @@ describe('File rows', () => {
     cy.get('lib-play-history .history-list').should('not.exist');
     cy.get(playerRow('lib-directory-files', DEEP)(SHORT), wait).should('be.visible');
     cy.get('@launchFile.all').should('have.length', 2);
+  });
+
+  // A browser follows a tap with no click of its own, so the row must not be left ignoring one.
+  it('answers the mouse at once after a finger', () => {
+    const list = LISTS.find(({ name }) => name === "the DJ Mixer's folder")!;
+    cy.viewport(...DESKTOP);
+    setTouchEmulation(true);
+    open(list);
+    realTap(`${list.row(LONG)} .icon-label-text`);
+    cy.get(`${list.row(SHORT)} .icon-label-text`).click();
+    cy.get(`${list.row(SHORT)} lib-storage-item`).should('have.class', 'selected');
+
+    cy.get(`${list.row(LONG)} .icon-label-text`).click();
+
+    cy.get(`${list.row(LONG)} lib-storage-item`).should('have.class', 'selected');
   });
 
   it('opens a DJ Mixer folder with a tap', () => {
