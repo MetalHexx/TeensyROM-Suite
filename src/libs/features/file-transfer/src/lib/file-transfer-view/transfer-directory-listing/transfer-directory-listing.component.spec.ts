@@ -4,8 +4,9 @@ import { Component, input, signal, ChangeDetectionStrategy } from '@angular/core
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, StorageDirectoryState, SearchState } from '@teensyrom-nx/application';
-import { DirectoryItem, FileItem, FileItemType, StorageType } from '@teensyrom-nx/domain';
-import { DirectoryItemComponent, StorageItemComponent, IconButtonComponent } from '@teensyrom-nx/ui/components';
+import { DirectoryItem, FileItem, StorageType } from '@teensyrom-nx/domain';
+import { DirectoryItemComponent, FileItemComponent } from '@teensyrom-nx/ui/components';
+import { createTestFileItem } from '@teensyrom-nx/testing/fixtures';
 import { TransferDirectoryListingComponent } from './transfer-directory-listing.component';
 import { DirectoryTrailContainerComponent } from '../directory-trail-container/directory-trail-container.component';
 import { TransferSearchToolbarComponent } from './transfer-search-toolbar/transfer-search-toolbar.component';
@@ -31,12 +32,17 @@ class MockTransferSearchToolbarComponent {
 }
 
 const mockDirectory: DirectoryItem = { name: 'Games', path: '/games' };
-const mockFile: FileItem = { name: 'existing.sid', path: '/existing.sid' } as FileItem;
-const mockResult: FileItem = {
+const mockFile = createTestFileItem({
+  name: 'existing.sid',
+  path: '/existing.sid',
+  parentPath: '/',
+});
+const otherFile = createTestFileItem({ name: 'other.sid', path: '/other.sid', parentPath: '/' });
+const mockResult = createTestFileItem({
   name: 'aces-high.sid',
   path: '/music/iron-maiden/aces-high.sid',
   parentPath: '/music/iron-maiden',
-} as FileItem;
+});
 
 function stateWith(overrides: Partial<StorageDirectoryState>): StorageDirectoryState {
   return {
@@ -102,6 +108,12 @@ describe('TransferDirectoryListingComponent', () => {
     fixture.detectChanges();
   };
 
+  /** The file rows on screen, in list order. */
+  const fileRows = (): FileItemComponent[] =>
+    fixture.debugElement
+      .queryAll(By.directive(FileItemComponent))
+      .map((row) => row.componentInstance as FileItemComponent);
+
   it('creates', async () => {
     await setup(stateWith({ directory: { directories: [mockDirectory], files: [], path: '/' } }));
     expect(component).toBeTruthy();
@@ -156,64 +168,65 @@ describe('TransferDirectoryListingComponent', () => {
     });
   });
 
-  describe('existing file rows', () => {
-    it('renders existing files as disabled storage items with no activation wiring', async () => {
-      await setup(stateWith({ directory: { directories: [], files: [mockFile], path: '/' } }));
-      fixture.detectChanges();
-
-      const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent));
-      expect(storageItem).toBeTruthy();
-      expect(storageItem.componentInstance.disabled()).toBe(true);
-      expect(storageItem.componentInstance.label()).toBe('existing.sid');
-
-      // Activating the disabled row must never reach the store — nothing in this iteration
-      // compares a dropped file against existing files.
-      storageItem.componentInstance.activated.emit();
-      storageItem.componentInstance.selectedChange.emit();
-      expect(mockStorageStore.navigateToDirectory).not.toHaveBeenCalled();
-    });
-
-    it('lists an unknown file with the generic icon', async () => {
-      const unknownFile = {
-        name: 'b.bin',
-        path: '/b.bin',
-        type: FileItemType.Unknown,
-      } as FileItem;
-      await setup(stateWith({ directory: { directories: [], files: [unknownFile], path: '/' } }));
-      fixture.detectChanges();
-
-      const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent));
-      expect(storageItem.componentInstance.label()).toBe('b.bin');
-      expect(storageItem.componentInstance.icon()).toBe('insert_drive_file');
-    });
-
-    it('applies the disabled-row class to existing file rows for dimmed visual treatment', async () => {
-      await setup(stateWith({ directory: { directories: [], files: [mockFile], path: '/' } }));
-      fixture.detectChanges();
-
-      const fileRow = fixture.debugElement.query(By.css('.listing-row'));
-      expect(fileRow.nativeElement.classList.contains('disabled-row')).toBe(true);
-    });
-  });
-
-  describe('divider', () => {
-    it('is absent when the directory holds only folders', async () => {
-      await setup(stateWith({ directory: { directories: [mockDirectory], files: [], path: '/' } }));
-      expect(component.showDivider()).toBe(false);
-    });
-
-    it('is absent when the directory holds only files', async () => {
-      await setup(stateWith({ directory: { directories: [], files: [mockFile], path: '/' } }));
-      expect(component.showDivider()).toBe(false);
-    });
-
-    it('is present when both folders and files exist, and rows list folders before files', async () => {
+  describe('file rows', () => {
+    it('lists folders before files', async () => {
       await setup(
         stateWith({ directory: { directories: [mockDirectory], files: [mockFile], path: '/' } })
       );
 
-      expect(component.showDivider()).toBe(true);
       expect(component.rows().map((r) => r.itemType)).toEqual(['directory', 'file']);
+    });
+
+    it("gives a file row the shown directory's storage, with no folder path or button", async () => {
+      await setup(
+        stateWith({
+          storageType: StorageType.Usb,
+          directory: { directories: [], files: [mockFile], path: '/' },
+        })
+      );
+      fixture.detectChanges();
+
+      const [row] = fileRows();
+      expect(row.file()).toEqual(expect.objectContaining(mockFile));
+      expect(row.storageType()).toBe(StorageType.Usb);
+      expect(row.showFolder()).toBe(false);
+      expect(row.selected()).toBe(false);
+    });
+
+    it('selects one file at a time, and navigates nowhere', async () => {
+      await setup(
+        stateWith({ directory: { directories: [], files: [mockFile, otherFile], path: '/' } })
+      );
+      fixture.detectChanges();
+
+      fileRows()[0].selectedChange.emit();
+      fileRows()[0].activated.emit();
+      fixture.detectChanges();
+      expect(fileRows().map((row) => row.selected())).toEqual([true, false]);
+
+      fileRows()[1].selectedChange.emit();
+      fixture.detectChanges();
+      expect(fileRows().map((row) => row.selected())).toEqual([false, true]);
+      expect(mockStorageStore.navigateToDirectory).not.toHaveBeenCalled();
+    });
+
+    it('moves the selection between a folder and a file', async () => {
+      await setup(
+        stateWith({ directory: { directories: [mockDirectory], files: [mockFile], path: '/' } })
+      );
+      fixture.detectChanges();
+      const folder = fixture.debugElement.query(By.directive(DirectoryItemComponent))
+        .componentInstance as DirectoryItemComponent;
+
+      folder.itemSelected.emit(mockDirectory);
+      fixture.detectChanges();
+      expect(folder.selected()).toBe(true);
+      expect(fileRows()[0].selected()).toBe(false);
+
+      fileRows()[0].selectedChange.emit();
+      fixture.detectChanges();
+      expect(folder.selected()).toBe(false);
+      expect(fileRows()[0].selected()).toBe(true);
     });
   });
 
@@ -253,31 +266,39 @@ describe('TransferDirectoryListingComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.debugElement.query(By.directive(DirectoryItemComponent))).toBeFalsy();
-      const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent));
-      expect(storageItem).toBeTruthy();
-      expect(storageItem.componentInstance.label()).toBe('aces-high.sid');
-      expect(storageItem.componentInstance.disabled()).toBe(true);
+      expect(fileRows().map((row) => row.file())).toEqual([mockResult]);
+      expect(fileRows()[0].showFolder()).toBe(true);
     });
 
-    it('renders result rows dimmed and inert, with no activation wiring', async () => {
-      await setup(stateWith({}), false, searchStateWith({ results: [mockResult] }));
+    it('selects a result without selecting its twin on the other storage', async () => {
+      const sdTwin = { ...mockResult, storageType: StorageType.Sd };
+      const usbTwin = { ...mockResult, storageType: StorageType.Usb };
+      await setup(stateWith({}), false, searchStateWith({ results: [sdTwin, usbTwin] }));
       fixture.detectChanges();
 
-      const resultRow = fixture.debugElement.query(By.css('.listing-row'));
-      expect(resultRow.nativeElement.classList.contains('disabled-row')).toBe(true);
+      expect(fileRows().map((row) => row.storage())).toEqual([StorageType.Sd, StorageType.Usb]);
+      expect(fileRows().map((row) => row.selected())).toEqual([false, false]);
 
-      const storageItem = fixture.debugElement.query(By.directive(StorageItemComponent));
-      storageItem.componentInstance.activated.emit();
-      storageItem.componentInstance.selectedChange.emit();
+      fileRows()[1].selectedChange.emit();
+      fileRows()[1].activated.emit();
+      fixture.detectChanges();
+      expect(fileRows().map((row) => row.selected())).toEqual([false, true]);
+
+      fileRows()[0].selectedChange.emit();
+      fixture.detectChanges();
+      expect(fileRows().map((row) => row.selected())).toEqual([true, false]);
       expect(mockStorageStore.navigateToDirectory).not.toHaveBeenCalled();
     });
 
-    it("shows enough of the result's path to identify where it lives", async () => {
-      await setup(stateWith({}), false, searchStateWith({ results: [mockResult] }));
+    it("gives a result without its own storage the shown directory's", async () => {
+      await setup(
+        stateWith({ storageType: StorageType.Usb }),
+        false,
+        searchStateWith({ results: [mockResult] })
+      );
       fixture.detectChanges();
 
-      const pathText = fixture.nativeElement.querySelector('.result-path');
-      expect(pathText.textContent).toContain('/music/iron-maiden');
+      expect(fileRows()[0].storage()).toBe(StorageType.Usb);
     });
 
     it('the jump-to-directory affordance navigates using the parentPath and current storageType', async () => {
@@ -288,9 +309,7 @@ describe('TransferDirectoryListingComponent', () => {
       );
       fixture.detectChanges();
 
-      const jumpButton = fixture.debugElement.query(By.directive(IconButtonComponent));
-      expect(jumpButton).toBeTruthy();
-      jumpButton.componentInstance.buttonClick.emit();
+      fileRows()[0].folderRequested.emit();
 
       expect(mockStorageStore.navigateToDirectory).toHaveBeenCalledWith({
         deviceId: 'device-1',
@@ -314,8 +333,7 @@ describe('TransferDirectoryListingComponent', () => {
       );
       fixture.detectChanges();
 
-      const jumpButton = fixture.debugElement.query(By.directive(IconButtonComponent));
-      jumpButton.componentInstance.buttonClick.emit();
+      fileRows()[0].folderRequested.emit();
 
       expect(mockStorageStore.navigateToDirectory).toHaveBeenCalledWith({
         deviceId: 'device-1',

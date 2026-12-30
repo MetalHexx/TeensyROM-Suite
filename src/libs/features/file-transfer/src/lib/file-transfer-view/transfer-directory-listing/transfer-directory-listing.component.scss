@@ -67,27 +67,9 @@
   overflow-x: hidden;
 }
 
+// The list shrinks its rows' box to fit them, so a row must not count its contents towards its width:
+// a long name or path would make every row wider than the list and clip the folder button.
 .listing-row {
   margin-right: var(--spacing-lg);
-
-  &.divider-before {
-    border-top: 1px solid var(--border-dimmed, rgba(255, 255, 255, 0.1));
-  }
-
-  &.disabled-row {
-    opacity: 0.5;
-
-    /* Suppress hover affordance for disabled existing-file rows */
-    lib-storage-item {
-      cursor: default;
-
-      &:hover {
-        background-color: transparent;
-      }
-    }
-  }
-}
-
-.result-path {
-  @include mixins.result-path;
+  contain: inline-size;
 }
