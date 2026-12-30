@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Component, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, signal, ChangeDetectionStrategy, type WritableSignal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { StorageStore, StorageDirectoryState, SearchState } from '@teensyrom-nx/application';
@@ -73,6 +73,8 @@ function searchStateWith(overrides: Partial<SearchState>): SearchState {
 describe('TransferDirectoryListingComponent', () => {
   let fixture: ComponentFixture<TransferDirectoryListingComponent>;
   let component: TransferDirectoryListingComponent;
+  /** The folder on screen; set it to show another. */
+  let shown: WritableSignal<StorageDirectoryState | null>;
   let mockStorageStore: {
     isDeviceLevelView: ReturnType<typeof vi.fn>;
     getSelectedDirectoryState: ReturnType<typeof vi.fn>;
@@ -85,9 +87,10 @@ describe('TransferDirectoryListingComponent', () => {
     isDeviceLevel = false,
     searchState: SearchState | null = null
   ) => {
+    shown = signal(state);
     mockStorageStore = {
       isDeviceLevelView: vi.fn(() => signal(isDeviceLevel).asReadonly()),
-      getSelectedDirectoryState: vi.fn(() => signal(state).asReadonly()),
+      getSelectedDirectoryState: vi.fn(() => shown.asReadonly()),
       getSearchState: vi.fn(() => signal(searchState).asReadonly()),
       navigateToDirectory: vi.fn(),
     };
@@ -208,6 +211,24 @@ describe('TransferDirectoryListingComponent', () => {
       fixture.detectChanges();
       expect(fileRows().map((row) => row.selected())).toEqual([false, true]);
       expect(mockStorageStore.navigateToDirectory).not.toHaveBeenCalled();
+    });
+
+    // SD and USB, and two carts, can hold the same path.
+    it.each([
+      ['storage', { storageType: StorageType.Usb }],
+      ['folder', { currentPath: '/games' }],
+    ])('starts another %s with nothing selected', async (_kind, elsewhere) => {
+      const directory = { directories: [], files: [mockFile], path: '/' };
+      await setup(stateWith({ directory }));
+      fixture.detectChanges();
+      fileRows()[0].selectedChange.emit();
+      fixture.detectChanges();
+      expect(fileRows()[0].selected()).toBe(true);
+
+      shown.set(stateWith({ directory, ...elsewhere }));
+      fixture.detectChanges();
+
+      expect(fileRows()[0].selected()).toBe(false);
     });
 
     it('moves the selection between a folder and a file', async () => {

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { StorageStore } from '@teensyrom-nx/application';
@@ -90,7 +98,11 @@ export class TransferDirectoryListingComponent {
   readonly searchError = computed(() => this.searchState()?.error ?? null);
   readonly searchResults = computed<FileItem[]>(() => this.searchState()?.results ?? []);
 
-  private readonly selectedPath = signal<string | null>(null);
+  /** The row selected in the folder on screen. Another folder, storage or device starts with none. */
+  private readonly selectedPath = linkedSignal<string, string | null>({
+    source: () => this.listing(),
+    computation: () => null,
+  });
   private readonly selectedResult = signal<{ path: string; storageType?: StorageType } | null>(
     null
   );
