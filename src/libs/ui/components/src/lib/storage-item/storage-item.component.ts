@@ -23,9 +23,6 @@ const ROW_CONTROLS = 'button, a[href], input, select, textarea';
  */
 export const STORAGE_ITEM_HEIGHT_PX = 40;
 
-/** Height of a row ending in a small icon button: the button sits on a text line, which adds 3px. */
-export const STORAGE_ITEM_WITH_BUTTON_HEIGHT_PX = 43;
-
 /**
  * A single row for storage entries — files, folders, devices — with an icon, a label,
  * selection/active/disabled visual states, and full keyboard and touch support. Owns row

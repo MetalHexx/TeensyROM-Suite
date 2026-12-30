@@ -133,18 +133,3 @@ $bp-desktop: 1600px; // At and above: full desktop layout (≥ 1280px)
   font-size: 0.56rem;
   letter-spacing: 0.1em;
 }
-
-// ─────────────────────────────────────────────
-//  Result Path Mixin
-// ─────────────────────────────────────────────
-
-// A search result's containing folder, dimmed and ellipsised beside its name.
-@mixin result-path {
-  color: var(--color-dimmed-light);
-  font-size: 0.85em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  margin-left: var(--spacing-sm);
-}
