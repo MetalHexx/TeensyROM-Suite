@@ -312,6 +312,40 @@ describe('SearchResultsComponent', () => {
     ]);
   });
 
+  // A search spans both storages, which can hold the same path.
+  it('tells a result apart from its twin on the other storage', async () => {
+    const files = [
+      createTestFileItem({ path: '/a.sid', storageType: StorageType.Sd }),
+      createTestFileItem({ path: '/a.sid', storageType: StorageType.Usb }),
+    ];
+    const currentFile = signal<LaunchedFile | null>(null);
+    const { component, fixture } = await renderWithResults(files, {
+      getCurrentFile: vi.fn(() => currentFile.asReadonly()),
+      getLaunchMode: vi.fn(() => signal(LaunchMode.Search).asReadonly()),
+    });
+    const selected = () => files.map((file) => component.isSelected(file));
+
+    component.onFileSelected(files[1]);
+    expect(selected()).toEqual([false, true]);
+
+    component.selectedItem.set(null);
+    currentFile.set({
+      storageKey: 'device-1-USB',
+      file: files[1],
+      parentPath: '/',
+      launchedAt: Date.now(),
+      isCompatible: true,
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(files.map((file) => component.isCurrentlyPlaying(file))).toEqual([false, true]);
+    expect(selected()).toEqual([false, true]);
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
+      fixture.nativeElement.querySelectorAll('.file-list-item')[1],
+    ]);
+  });
+
   it('resolves a null search state to safe defaults', () => {
     const { component } = render();
 

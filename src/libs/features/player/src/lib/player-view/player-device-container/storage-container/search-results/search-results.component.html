@@ -29,7 +29,7 @@
     </lib-empty-state-message>
     } @if (searchResults().length > 0) {
     <div class="search-results-list">
-      @for (file of searchResults(); track file.path) {
+      @for (file of searchResults(); track resultKey(file)) {
       <div
         class="file-list-item list-item-highlight"
         [attr.data-item-path]="file.path"

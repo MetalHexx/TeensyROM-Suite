@@ -128,14 +128,14 @@ export class SearchResultsComponent {
       }
 
       // Find the playing file in the search results
-      const playingFileItem = results.find((item) => item.path === playingFile.file.path);
+      const playingIndex = results.findIndex((item) => this.isSameFile(item, playingFile.file));
 
-      if (playingFileItem) {
+      if (playingIndex !== -1) {
         // Select the playing file
-        this.selectedItem.set(playingFileItem);
+        this.selectedItem.set(results[playingIndex]);
 
         // Scroll to the selected file
-        this.scrollToSelectedFile(playingFile.file.path);
+        this.scrollToRow(playingIndex);
       }
     });
   }
@@ -175,8 +175,14 @@ export class SearchResultsComponent {
     this.folderOpened.emit();
   }
 
+  /** A search spans both storages, so the same path can appear twice; the storage keeps them apart. */
+  resultKey(file: FileItem): string {
+    return `${file.storageType ?? ''}:${file.path}`;
+  }
+
   isSelected(file: FileItem): boolean {
-    return this.selectedItem()?.path === file.path;
+    const selected = this.selectedItem();
+    return selected !== null && this.isSameFile(selected, file);
   }
 
   isCurrentlyPlaying(file: FileItem): boolean {
@@ -184,10 +190,18 @@ export class SearchResultsComponent {
     const launchMode = this.currentLaunchMode();
 
     // Only highlight if file is playing AND we're in Search mode
-    return playingFile?.file.path === file.path && launchMode === LaunchMode.Search;
+    return (
+      !!playingFile && this.isSameFile(file, playingFile.file) && launchMode === LaunchMode.Search
+    );
   }
 
-  private scrollToSelectedFile(filePath: string): void {
+  /** A file that does not say its storage is taken to be on either. */
+  private isSameFile(a: FileItem, b: FileItem): boolean {
+    if (a.path !== b.path) return false;
+    return !a.storageType || !b.storageType || a.storageType === b.storageType;
+  }
+
+  private scrollToRow(index: number): void {
     // Skip scroll-into-view at phone breakpoint to prevent the page from
     // jumping away from the player/file-image area to the file list.
     if (window.matchMedia?.('(max-width: 639px)')?.matches) {
@@ -196,10 +210,10 @@ export class SearchResultsComponent {
 
     afterNextRender(
       () => {
-        // Find the DOM element for the selected file using the data attribute
-        const targetElement = document.querySelector(
-          `.file-list-item[data-item-path="${CSS.escape(filePath)}"]`
-        );
+        // By position: two rows can have the same path.
+        const targetElement = document.querySelectorAll('.search-results-list .file-list-item')[
+          index
+        ];
 
         if (targetElement) {
           targetElement.scrollIntoView({
